@@ -4,6 +4,7 @@ import { createClient } from "../../../lib/supabase/server";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
 import Footer from "../../components/Footer";
+import ReadingProgress from "../../components/ReadingProgress";
 
 type Article = {
   id: string;
@@ -194,40 +195,68 @@ export default async function Article({
 
   /*
    * =====================================================
-   * MORE STORIES
+   * MORE STORIES — related by section first, recency fills
+   * the remainder (Phase 2 discovery behaviour).
    * =====================================================
    */
 
-  const {
-    data: recommendationArticles,
-  } = await supabase
-    .from("articles")
-    .select(
-      `
+  type RecommendationRow = {
+    id: string;
+    title: string;
+    slug: string;
+    cover_image_id: string | null;
+    published_at: string | null;
+  };
+
+  const recommendationFields = `
         id,
         title,
         slug,
         cover_image_id,
         published_at
-      `
-    )
-    .eq("status", "published")
-    .neq("id", typedArticle.id)
-    .order("published_at", {
-      ascending: false,
-      nullsFirst: false,
-    })
-    .limit(3);
+      `;
 
-  const recommendations =
-    (recommendationArticles ??
-      []) as Array<{
-      id: string;
-      title: string;
-      slug: string;
-      cover_image_id: string | null;
-      published_at: string | null;
-    }>;
+  const collected = new Map<string, RecommendationRow>();
+
+  if (typedArticle.category_id) {
+    const { data: sameCategory } = await supabase
+      .from("articles")
+      .select(recommendationFields)
+      .eq("status", "published")
+      .eq("category_id", typedArticle.category_id)
+      .neq("id", typedArticle.id)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .limit(3);
+
+    ((sameCategory ?? []) as RecommendationRow[]).forEach((row) =>
+      collected.set(row.id, row)
+    );
+  }
+
+  if (collected.size < 3) {
+    const excludeIds = Array.from(collected.keys());
+    excludeIds.unshift(typedArticle.id);
+
+    const { data: latestOthers } = await supabase
+      .from("articles")
+      .select(recommendationFields)
+      .eq("status", "published")
+      .not("id", "in", `(${excludeIds.join(",")})`)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .limit(3 - collected.size);
+
+    ((latestOthers ?? []) as RecommendationRow[]).forEach((row) =>
+      collected.set(row.id, row)
+    );
+  }
+
+  const recommendations = Array.from(collected.values());
 
   const recommendationMediaIds =
     Array.from(
@@ -312,6 +341,16 @@ export default async function Article({
       supabase
     );
 
+  /*
+   * View counting (migration 0002). Fire-and-forget: if the
+   * migration isn't applied yet the RPC errors silently.
+   */
+  void Promise.resolve(
+    supabase.rpc("increment_article_views", {
+      p_slug: typedArticle.slug,
+    })
+  ).catch(() => undefined);
+
   const readMinutes = readingTimeMinutes(
     typedArticle.content
   );
@@ -332,6 +371,8 @@ export default async function Article({
 
   return (
     <main>
+      <ReadingProgress />
+
       {/* =====================================================
           HEADER
           ===================================================== */}

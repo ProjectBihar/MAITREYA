@@ -91,3 +91,21 @@ Tiptap's drag-handle extension is paid; hand-rolling ProseMirror drag layers
 was judged disproportionate. Bubble menu, slash menu, markdown shortcuts,
 inline image uploads w/ metadata panel, autosave, ⌘S/⌘↵ shipped instead.
 **Status:** Adopted; revisit trigger recorded in TD-17.
+
+## D-15 · 2026-08-23 — Type system: Newsreader + Tiro Devanagari Hindi (both OFL)
+- **Decision:** single variable serif (Newsreader, optical sizing) serves
+  display AND text; Devanagari-capable Tiro loaded but preloading disabled
+  until the Hindi edition. Commercial faces from the old stack (P22 Mackinac,
+  IvarText) dropped — unlicensed and unverifiable.
+- **Rationale:** ₹0 constraint (D-09) rules out commercial licensing; Newsreader
+  was designed for immersive on-screen reading; opsz axis delivers the
+  display/text contrast the two-family stack pretended to have.
+- **Alternatives:** Fraunces display + Lora text (heavier bundle, two files more);
+  keeping CDN fonts (licensing/GDPR/reliability risk — TD-06).
+- **Status:** Implemented Phase 2.
+
+## D-16 · 2026-08-23 — Headless browser verification as standing practice
+Client-side behaviors are verified via Playwright against a dev-only harness
+route (`app/editor-harness`, 404s in production). First run caught a real bug:
+StarterKit's `# ` rule targets H1 while schema allowed only H2/H3 → silent no-op.
+**Status:** Adopted; script at `scripts/e2e-editor.mjs`.

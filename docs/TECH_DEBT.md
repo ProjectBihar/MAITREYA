@@ -26,6 +26,12 @@ a visible alert banner renders in the dashboard. Founder must set the variable.
 
 ## Open
 
+### TD-18 · Migration 0002 (view counts) not yet applied to cloud DB
+`supabase/migrations/0002_article_views.sql` is written but must be run by the
+founder in the Supabase SQL editor. Until applied: `increment_article_views`
+RPC errors silently per article view, and homepage Most Read uses its
+recency-minus-lead fallback. No user-visible breakage.
+
 ### TD-04 · Git history contains `.next/` + `node_modules` artifacts — **MITIGATED 2026-08-23**
 Untracked from index and excluded going forward; old history untouched (acceptable).
 
@@ -36,9 +42,11 @@ Untracked from index and excluded going forward; old history untouched (acceptab
 - **RESOLVED 2026-08-23:** single shared parser (`lib/content-model.ts → parseInlineSegments`)
   now feeds both legacy rendering and legacy→Tiptap conversion; bold renders everywhere.
 
-### TD-06 · Font stack misconfigured
-- Calluna loaded but unused (`app/layout.tsx:5-8`); body font "IvarText" declared never loaded → silent Georgia fallback; P22 Mackinac via third-party CDN import (`globals.css:1`) = licensing/reliability/GDPR risk + render-blocking.
-- **Fix:** Phase 2 self-hosted pairing.
+### TD-06 · Font stack misconfigured — **RESOLVED 2026-08-23 (Phase 2)**
+Third-party CDN import removed; phantom IvarText references removed.
+Self-hosted via `next/font/local`: **Newsreader** variable (display+text,
+OFL) + **Tiro Devanagari Hindi** reserved for Hindi edition (D-08/D-15).
+Verified: zero `onlinewebfonts` refs in built CSS; both font CSS vars present.
 
 ### TD-07 · Unbounded homepage query
 - `page.tsx:189-209` fetches ALL published articles every request, no limit/pagination.
@@ -59,6 +67,10 @@ Untracked from index and excluded going forward; old history untouched (acceptab
 | TD-16 | RLS policies unverifiable from repo | no SQL in version control | TD-09 fix documents policies |
 
 ## P3 — Strategic gaps (tracked, not debt proper)
+
+### TD-19 · Footnote support deferred (Phase 2 scope decision)
+Free-tier Tiptap has no footnotes extension; a custom node + renderer pair is
+queued. Essays can carry sources as inline links meanwhile (Aeon-style).
 
 Analytics absence · search absence · accessibility systemic layers (skip link,
 focus-visible system, reduced-motion) · i18n groundwork · institutional pages.

@@ -1,6 +1,6 @@
 # Current State
 
-**Last updated:** 2026-08-23 (after Phase 1 execution)
+**Last updated:** 2026-08-23 (after Phase 2 core execution)
 **Rule:** This file always reflects the latest verified state of the repository.
 Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
@@ -11,14 +11,14 @@ Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 The project is a pre-launch online magazine ("Project Bihar Journal") built on
 Next.js 14 App Router + Supabase. The core editorial loop — write, publish,
 read — works end-to-end against live Supabase; the build passes. Phase 0
-stabilized everything (TS, auth allowlist, ESLint). Phase 1 replaced the
-hand-rolled editor with **Tiptap** (bubble menu, slash commands, inline image
-uploads with alt/caption/credit panel), unified the two duplicated admin forms
-into one (~5.6k lines deleted), added autosave + ⌘S/⌘↵ + word count/read time,
-introduced a light-editorial admin shell (sidebar route groups), and shipped a
-dual-format content renderer (legacy blocks + Tiptap JSON) shared by the public
-article page and admin preview.
-Composite maturity: **~52% of an MVP-quality publication; ~25% of the world-class bar.**
+stabilized everything (TS, auth allowlist, ESLint). Phase 1 shipped the Tiptap
+newsroom (bubble/slash menus, inline images with metadata panel, autosave,
+⌘S/⌘↵), unified admin forms, dual-format renderer, and a light-editorial shell
+— all **browser-verified headlessly via a dev-only harness (18/18 checks)**.
+Phase 2 core shipped self-hosted editorial fonts (Newsreader + Devanagari
+reserve), drop caps, reading progress bar, related-by-section stories, and the
+views-based Most Read path (pending migration 0002 on cloud DB).
+Composite maturity: **~58% of an MVP-quality publication; ~30% of the world-class bar.**
 
 ## Existing features (verified)
 
@@ -79,10 +79,17 @@ None blocking the build. Watch items:
 
 ## Current priorities (locked sequence)
 
-Master roadmap phases 0→7 (see `ROADMAP.md`): **Phase 0 ✅ · Phase 1 ✅**
-(drag-reorder deferred → TD-17). Next up: **2 Reader experience** →
-**3 Dashboard + discoverability** → **4 SEO** → **5 Performance** →
-**6 Newsletter** → **7 Power tools**.
+Master roadmap phases 0→7 (see `ROADMAP.md`): **Phase 0 ✅ · Phase 1 ✅ ·
+Phase 2 core ✅** (footnotes deferred TD-19; views migration pending founder
+TD-18). Next up: **3 Dashboard + discoverability** → **4 SEO** →
+**5 Performance** → **6 Newsletter** → **7 Power tools**.
+
+## Verification log (Phase 2, 2026-08-23)
+
+- tsc 0 · lint clean · build green
+- Built CSS contains zero third-party font CDN references;
+  `--font-newsreader` and `--font-tiro-devanagari` both declared
+- Prod smoke: home 200 · bad slug 404 · admin routes gated
 
 ## Verification log (Phase 1, 2026-08-23)
 

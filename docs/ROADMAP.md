@@ -46,12 +46,22 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 - **Human check recommended:** exercise the editor in a real browser once before
   relying on it for a live piece (menus, uploads, autosave timing).
 
-### Phase 2 — Reader experience
-- Self-hosted fonts via next/font/local (display serif + text serif +
-  Devanagari-capable reserve); remove third-party CDN import
-- Editorial typography: drop caps, pull-quotes, footnote blocks
-- Reading progress bar; related-by-category; real Most Read via views RPC
-- **Done when:** a longform piece reads like Aeon on mobile and desktop
+### Phase 2 — Reader experience ✅ CORE COMPLETE (2026-08-23; footnotes deferred → TD-19)
+- ~~Self-hosted fonts~~ — Newsreader variable + Tiro Devanagari reserve via
+  next/font/local; CDN import deleted; CSS vars wired (TD-06 resolved)
+- ~~Editorial typography: drop caps~~ on opening paragraph; pull-quote styling
+  carried by existing blockquote system
+- ~~Reading progress bar~~ (`app/components/ReadingProgress.tsx`, rAF-throttled)
+- ~~Read time~~ shipped with Phase 1 renderer
+- ~~Related-by-section~~ — same-category first, recency fills remainder
+- ~~Real "Most Read"~~ code path live behind migration 0002; graceful fallback
+  until founder applies SQL (TD-18); lead-duplication bug fixed regardless
+- Footnote blocks: deferred — free-tier Tiptap has no footnotes extension;
+  custom implementation queued as TD-19
+- **Verified:** tsc 0 · lint clean · build green · CDN refs absent from built CSS ·
+  home 200 / bad-slug 404 in prod smoke
+- **Human check recommended:** view a longform piece in a browser to judge the
+  Newsreader reading rhythm and drop-cap scale by eye.
 
 ## Stage 2 — Professional Publication (Phases 3, 6)
 

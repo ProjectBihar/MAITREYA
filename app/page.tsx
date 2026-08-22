@@ -414,6 +414,58 @@ export default async function Home() {
 
   /*
    * =====================================================
+   * MOST READ — real popularity when available
+   * =====================================================
+   *
+   * Prefers Supabase `view_count` ordering (migration 0002).
+   * Until that migration is applied the query fails and we fall
+   * back to recent-published minus the lead story, which also
+   * fixes the historical duplicate-the-lead bug.
+   */
+
+  let mostRead: ArticleWithData[] = [];
+
+  try {
+    const { data: popularRows, error: popularError } =
+      await supabase
+        .from("articles")
+        .select("id")
+        .eq("status", "published")
+        .order("view_count", {
+          ascending: false,
+        })
+        .limit(8);
+
+    if (!popularError && popularRows && popularRows.length > 0) {
+      const byId = new Map(
+        articlesWithData.map((article) => [article.id, article])
+      );
+
+      mostRead = popularRows
+        .map((row) => byId.get((row as { id: string }).id))
+        .filter(
+          (article): article is ArticleWithData =>
+            Boolean(article) &&
+            article!.id !== leadArticle?.id
+        )
+        .slice(0, 3);
+    }
+  } catch {
+    mostRead = [];
+  }
+
+  if (mostRead.length < 3) {
+    mostRead = articlesWithData
+      .filter(
+        (article) =>
+          article.id !== leadArticle?.id &&
+          !mostRead.some((chosen) => chosen.id === article.id)
+      )
+      .slice(0, 3 - mostRead.length);
+  }
+
+  /*
+   * =====================================================
    * PAGE
    * =====================================================
    */
@@ -532,7 +584,7 @@ export default async function Home() {
           MOST READ
           ===================================================== */}
 
-      {articlesWithData.length > 0 && (
+      {mostRead.length > 0 && (
         <section className="collection">
           <div className="publication-width">
             <p className="collection-label">
@@ -540,8 +592,7 @@ export default async function Home() {
             </p>
 
             <div className="story-grid compact">
-              {articlesWithData
-                .slice(0, 3)
+              {mostRead
                 .map((article) => (
                   <article
                     className="story"

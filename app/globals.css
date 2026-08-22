@@ -1,5 +1,3 @@
-@import url("https://db.onlinewebfonts.com/c/9d4d074c9335825a23cce178ee03b498?family=P22+Mackinac+W01+Book");
-
 /* =========================================================
    1. DESIGN VARIABLES
    ========================================================= */
@@ -11,12 +9,20 @@
   --line: #e8e8e6;
   --blue: #e6f3f8;
 
-  --serif: "P22 Mackinac W01 Book", Georgia, serif;
-  --body: "IvarText-Regular", "Ivar Text", Georgia, serif;
+  /*
+   * Self-hosted Newsreader (next/font/local, app/layout.tsx).
+   * Optical sizing gives display contrast at headline sizes.
+   * Devanagari reserve (D-08): var(--font-tiro-devanagari) is
+   * loaded for Hindi content when the bilingual edition lands.
+   */
+  --serif:
+    var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
+  --body:
+    var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
 
   /* Article typography */
   --article-font-size: 21px;
-  --article-line-height: 1.5;
+  --article-line-height: 1.6;
   --article-width: 640px;
   --article-paragraph-space: 26px;
 }
@@ -1828,6 +1834,42 @@ button {
   font: 600 26px/1.3 var(--serif);
   letter-spacing: -0.3px;
   margin: 1.6em 0 0.5em;
+}
+
+/* =========================================================
+   20. READING EXPERIENCE (Phase 2)
+   ========================================================= */
+
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 80;
+
+  height: 2.5px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.reading-progress-fill {
+  height: 100%;
+  width: 0;
+
+  background: var(--ink);
+}
+
+/* Drop cap on the essay's opening paragraph (Aeon-style).
+   Skipped when the body opens with a figure instead of prose. */
+.article-body > p:first-of-type::first-letter {
+  float: left;
+
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 3.4em;
+  line-height: 0.82;
+
+  padding: 0.06em 0.09em 0 0;
 }
 
 .pj-editor-surface .pj-prose h3 {

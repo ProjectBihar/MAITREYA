@@ -1,0 +1,122 @@
+"use client";
+
+import {
+  FormEvent,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "../../../lib/supabase/client";
+
+export default function LoginForm() {
+  const router = useRouter();
+
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
+  const [error, setError] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
+
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    setError("");
+    setLoading(true);
+
+    const supabase =
+      createClient();
+
+    const {
+      error: signInError,
+    } =
+      await supabase.auth.signInWithPassword(
+        {
+          email,
+          password,
+        }
+      );
+
+    if (signInError) {
+      setError(
+        signInError.message
+      );
+
+      setLoading(false);
+
+      return;
+    }
+
+    router.push("/admin");
+    router.refresh();
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="admin-login-form"
+    >
+      <label htmlFor="email">
+        Email
+      </label>
+
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) =>
+          setEmail(
+            event.target.value
+          )
+        }
+        placeholder="Email address"
+        required
+      />
+
+      <label htmlFor="password">
+        Password
+      </label>
+
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) =>
+          setPassword(
+            event.target.value
+          )
+        }
+        placeholder="Password"
+        required
+      />
+
+      {error && (
+        <p
+          role="alert"
+          className="admin-login-error"
+        >
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={loading}
+      >
+        {loading
+          ? "Signing in..."
+          : "Sign in"}
+      </button>
+    </form>
+  );
+}

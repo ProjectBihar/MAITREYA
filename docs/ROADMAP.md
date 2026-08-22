@@ -1,0 +1,93 @@
+# Roadmap
+
+**Last updated:** 2026-08-23
+Sequencing locked in `DECISIONS.md` D-03/D-10. Phases execute 0→7; each phase
+gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
+
+---
+
+## Stage framework
+
+| Stage | Meaning | Exit criterion |
+|---|---|---|
+| 1. MVP | A real magazine someone can read and the founder can run | Green build, live deploy, zero broken affordances |
+| 2. Professional Publication | Reads and operates like a serious indie magazine | WYSIWYG newsroom + working newsletter + discoverability |
+| 3. World-Class Publication | The NYT/Aeon/Noema bar for craft, reach, trust | Lighthouse ≥90, OG cards live, institutional pages, analytics loop |
+| 4. Industry-Leading Platform | Reference archive for Bihar ideas; membership-ready | Hindi edition, membership path, anthology tooling |
+
+## Stage 1 — MVP (Phases 0–2)
+
+### Phase 0 — Stabilize
+- Fix all 10 TS errors: shared content-block schema (`lib/content-blocks.ts`),
+  move `Footer` out of `app/page.tsx`, fix `NewArticleForm.tsx:2001` block.url,
+  delete dead `app/journal/page.tsx`
+- Untrack `.next/` from git ✅ *(done in Batch 1)*
+- ESLint config; admin role-gap fix (allowlist or role claim)
+- **Done when:** `npm run build` green · `npm run lint` clean · publish smoke-test passes
+
+### Phase 1 — Writing experience
+- Tiptap editor (MIT core): bubble menu, `/` slash menu, markdown shortcuts,
+  drag-reorder, image upload → Storage+media, undo history
+- One-time migration: ContentBlock JSON → Tiptap JSON (few articles)
+- Unified `ArticleForm` (deletes ~5.6k duplicated lines), light-editorial admin shell
+- Autosave, ⌘B/I/K/S/↵, word count + read time, toasts/skeletons
+- **Done when:** an article written entirely in new editor renders correctly on public site
+
+### Phase 2 — Reader experience
+- Self-hosted fonts via next/font/local (display serif + text serif +
+  Devanagari-capable reserve); remove third-party CDN import
+- Editorial typography: drop caps, pull-quotes, footnote blocks
+- Reading progress bar; related-by-category; real Most Read via views RPC
+- **Done when:** a longform piece reads like Aeon on mobile and desktop
+
+## Stage 2 — Professional Publication (Phases 3, 6)
+
+### Phase 3 — Command center + discoverability
+- Rich dashboard: thumbnails, status chips, filters, duplicate/delete/publish actions
+- Media library grid; authors/categories management UI
+- Paginated `/journal` archive; category & author pages; client-side search
+- **Done when:** every reader journey home→topic→author→article works without dead ends
+
+### Phase 6 — Newsletter (design locked: DECISIONS.md D-06/D-07)
+- `subscribers` table + insert-only RLS migration; provider abstraction
+  (`EMAIL_PROVIDER`: brevo active, resend dormant); subscribe/unsubscribe/send routes;
+  typography-matched email template; publish→blast with idempotency flag + retry;
+  domain-day checklist doc
+- **Done when:** publishing emails every active subscriber once, exactly once
+
+## Stage 3 — World-Class Publication (Phases 4, 5, 7 + trust layer)
+
+### Phase 4 — SEO & distribution
+- Per-article metadata + canonicals; JSON-LD NewsArticle; @vercel/og dynamic OG images;
+  sitemap/robots/RSS; per-article SEO panel; custom 404/error/loading
+- Institutional trust pages: About, Masthead, Ethics & Corrections, Privacy/Terms, Contact
+- **Done when:** every article ships full metadata; share-cards render beautifully
+
+### Phase 5 — Performance
+- `next/image` + Supabase transforms; ISR w/ tag revalidation on publish;
+  bounded queries everywhere
+- **Done when:** Lighthouse performance ≥90 on homepage + article; Core Web Vitals green
+
+### Phase 7 — Power tools
+- Revision history (snapshot-on-publish, restore) · scheduled publishing
+  (lazy-eval pattern) · ⌘K palette
+- Analytics loop: privacy-friendly provider (Plausible/GoatCounter free tiers) or self-hosted counts
+- **Done when:** editorial mistakes are recoverable; future-dated pieces publish unattended
+
+## Stage 4 — Industry-Leading Platform (horizon, unprioritized)
+
+- Hindi edition: locale routing, translated slugs, hreflang, Devanagari typography
+- Membership path: free → supporter → member (readers-funding model like Aeon/Guardian)
+- Series/collections & anthologies; audio editions; webmentions; public API
+- Multi-author newsroom features *only if* team grows (revisits D-09 exclusion)
+
+## Success criteria ledger (Stage exit gates)
+
+| Gate | Measure |
+|---|---|
+| Build health | build+lint always green; no TS errors |
+| Reader trust | zero inert UI elements shipped |
+| Reach | sitemap+RSS+OG live before public launch |
+| Speed | CWV green on 4G/mid-tier Android |
+| Resilience | any published state recoverable (revisions) |
+| Memory | docs updated same-session as major work |

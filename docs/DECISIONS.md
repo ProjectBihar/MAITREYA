@@ -60,3 +60,16 @@ Agents must consult this log BEFORE changing architecture.
 ## D-11 · 2026-08-23 — Roadmap stage framework locked
 - MVP → Professional Publication → World-Class Publication → Industry-Leading Platform; phases 0–7 nested across Stages 1–3; Stage 4 horizon unprioritized.
 - **Status:** Adopted.
+
+## D-12 · 2026-08-23 — Admin authorization: env allowlist with graceful degrade
+- **Decision:** `/admin/*` requires the session email to appear in `ADMIN_EMAILS`
+  (comma-separated env var). Non-admin sessions are redirected to login with a
+  `denied=1` notice. When the variable is UNSET, authenticated users still pass
+  (avoiding founder lockout on fresh setups) but a server warning logs per request
+  and a red banner renders in the dashboard until configured.
+- **Rationale:** no schema changes or service-role key needed today; hardens the
+  TD-02 gap immediately; degrade-loudly beats lock-out for a solo pre-launch founder.
+- **Alternatives:** `admin_users` table + RLS check (requires cloud schema change +
+  versioning first); Supabase role claims (needs auth admin setup). Both revisit-worthy
+  if team grows; see D-09 exclusions.
+- **Status:** Implemented in Phase 0. ADMIN_EMAILS configured 2026-08-23 (verified live: warning silenced, allowlist active).

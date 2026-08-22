@@ -201,6 +201,27 @@ export default async function AdminPage() {
       </header>
 
       <section className="admin-content">
+        {!process.env.ADMIN_EMAILS && (
+          <div
+            role="alert"
+            style={{
+              padding: "14px",
+              border: "1px solid #d33",
+              background: "#fff5f5",
+              color: "#a00",
+              marginBottom: "24px",
+              fontSize: "14px",
+              lineHeight: 1.5,
+            }}
+          >
+            <strong>Security notice:</strong>{" "}
+            ADMIN_EMAILS is not configured, so any
+            authenticated Supabase user can open this
+            panel. Add it to .env.local (comma-separated
+            list) and redeploy.
+          </div>
+        )}
+
         {error ? (
           <div className="admin-message">
             <h3>Could not load articles</h3>

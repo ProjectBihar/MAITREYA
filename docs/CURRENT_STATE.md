@@ -1,6 +1,6 @@
 # Current State
 
-**Last updated:** 2026-08-23
+**Last updated:** 2026-08-23 (after Phase 0 execution)
 **Rule:** This file always reflects the latest verified state of the repository.
 Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
@@ -10,11 +10,13 @@ Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
 The project is a pre-launch online magazine ("Project Bihar Journal") built on
 Next.js 14 App Router + Supabase. The core editorial loop — write, publish,
-read — works end-to-end against live Supabase. However the build currently
-**fails TypeScript compilation (10 errors)**, one routed page is dead code,
-several public UI affordances are non-functional placeholders, and no SEO,
-search, analytics, or newsletter infrastructure exists yet.
-Composite maturity: **~38% of an MVP-quality publication; ~18% of the world-class bar.**
+read — works end-to-end against live Supabase, and **the build now passes**:
+Phase 0 (2026-08-23) fixed all 10 TypeScript errors, deleted the dead
+`/journal` route, hardened the admin gate behind an `ADMIN_EMAILS` allowlist,
+and added ESLint (clean). Remaining gaps: no SEO, search, analytics, or
+newsletter infrastructure; admin editor is still textarea-based pending the
+Tiptap rebuild.
+Composite maturity: **~45% of an MVP-quality publication; ~20% of the world-class bar.**
 
 ## Existing features (verified)
 
@@ -53,20 +55,32 @@ versioned DB migrations.
 
 ## Known issues (blocking)
 
-1. **Build fails:** 10 TS errors — see `TECH_DEBT.md` TD-01.
-2. **Dead route:** `app/journal/page.tsx` has wrong import depth, phantom
-   `params.slug` on a static route (always 404s), hardcoded story links.
-3. **Admin auth role gap:** `middleware.ts` gates `/admin/*` on *any*
-   authenticated Supabase user — no role/allowlist check (TD-02).
-4. `.next/` build artifacts committed to git despite `.gitignore`
-   (tracked before ignore existed).
+None blocking the build. Watch items:
+
+1. ~~ADMIN_EMAILS not yet configured~~ — **resolved 2026-08-23**: founder email
+   configured in `.env.local`; server warning verified gone, allowlist active.
+2. `.next/` and `node_modules/` untracked from git (2026-08-23); old history
+   still contains them — acceptable.
+3. `next-env.d.ts` remains tracked despite .gitignore listing it (pre-existing; cosmetic).
+
+## Verification log (Phase 0, 2026-08-23)
+
+- `npx tsc --noEmit` → exit 0 (was 10 errors)
+- `npm run lint` → clean (ESLint 8 + next/core-web-vitals)
+- `npm run build` → green, 7 routes + middleware compiled
+- Production smoke (`next start`, port 3111):
+  - `/` → 200, masthead + live Supabase data rendered
+  - `/journal/does-not-exist` → 404 as designed
+  - `/admin` without session → redirected to `/admin/login` (gate intact)
+  - `/admin/login` → 200
+  - Server log shows ADMIN_EMAILS security warning when unset
 
 ## Current priorities (locked sequence)
 
-Master roadmap phases 0→7 (see `ROADMAP.md`):
-**0** Stabilize → **1** Writing experience (Tiptap) → **2** Reader experience →
-**3** Dashboard + discoverability → **4** SEO → **5** Performance →
-**6** Newsletter → **7** Power tools.
+Master roadmap phases 0→7 (see `ROADMAP.md`): **Phase 0 ✅ complete.**
+Next up: **1 Writing experience** → **2 Reader experience** →
+**3 Dashboard + discoverability** → **4 SEO** → **5 Performance** →
+**6 Newsletter** → **7 Power tools**.
 
 ## Project status snapshot
 
@@ -76,11 +90,11 @@ Master roadmap phases 0→7 (see `ROADMAP.md`):
 | Analytics | 0% | No tracking exists |
 | SEO | ~10% | Static title/description only (`app/layout.tsx:10-13`) |
 | Editorial workflow | ~25% | Draft/publish + ordering only |
-| Infrastructure | ~30% | Deployable; no CI/tests/migrations |
+| Infrastructure | ~45% | Green build + lint + smoke-verified; still no CI/tests/migrations |
 | Performance | ~30% | Fully dynamic SSR, unbounded queries, raw `<img>` |
-| Security | ~40% | Good key hygiene; auth role gap; RLS unverified from repo |
+| Security | ~65% | Allowlist gate shipped (unset = permissive + loud warning); RLS still unverified from repo |
 | Accessibility | ~35% | Semantic instincts present; no skip links/focus system |
 | CMS/admin | ~55% | CRUD+uploads+preview done; duplication everywhere |
-| Public frontend | ~65% | Core works; dead route + inert elements |
-| Authentication | ~70% | Full loop; single authorization gap |
+| Public frontend | ~70% | Core works; dead route removed; inert elements remain |
+| Authentication | ~90% | Full loop + authorization allowlist; pending founder sets ADMIN_EMAILS |
 | UX | ~50% | Strong visual base; broken affordances betray it |

@@ -38,10 +38,41 @@ export async function middleware(request: NextRequest) {
       },
     }
   );
-
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  /*
+   * Authorization: an authenticated session alone is not enough.
+   * When ADMIN_EMAILS is configured, only those addresses may
+   * enter /admin. When it is NOT configured, authenticated users
+   * are still allowed (to avoid locking out a fresh setup), but
+   * every request logs a warning until the variable is set.
+   */
+  const adminEmails = (
+    process.env.ADMIN_EMAILS ?? ""
+  )
+    .split(",")
+    .map((email) =>
+      email.trim().toLowerCase()
+    )
+    .filter(Boolean);
+
+  if (adminEmails.length === 0) {
+    console.warn(
+      "[security] ADMIN_EMAILS is not set. Any authenticated Supabase user can currently access /admin."
+    );
+  }
+
+  const userEmail = user?.email
+    ? user.email.toLowerCase()
+    : null;
+
+  const isAuthorizedAdmin =
+    Boolean(user) &&
+    (adminEmails.length === 0 ||
+      (userEmail !== null &&
+        adminEmails.includes(userEmail)));
 
   const pathname = request.nextUrl.pathname;
 
@@ -52,19 +83,34 @@ export async function middleware(request: NextRequest) {
   const isLoginRoute =
     pathname === "/admin/login";
 
-  if (isAdminRoute && !isLoginRoute && !user) {
-    const loginUrl = request.nextUrl.clone();
+  if (
+    isAdminRoute &&
+    !isLoginRoute &&
+    !isAuthorizedAdmin
+  ) {
+    const blockedUrl =
+      request.nextUrl.clone();
 
-    loginUrl.pathname = "/admin/login";
-    loginUrl.searchParams.set(
+    blockedUrl.pathname = "/admin/login";
+    blockedUrl.search = "";
+    blockedUrl.searchParams.set(
       "next",
       pathname
     );
 
-    return NextResponse.redirect(loginUrl);
+    if (user) {
+      blockedUrl.searchParams.set(
+        "denied",
+        "1"
+      );
+    }
+
+    return NextResponse.redirect(
+      blockedUrl
+    );
   }
 
-  if (isLoginRoute && user) {
+  if (isLoginRoute && isAuthorizedAdmin) {
     const adminUrl = request.nextUrl.clone();
 
     adminUrl.pathname = "/admin";

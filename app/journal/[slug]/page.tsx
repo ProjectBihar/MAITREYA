@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
-import { Footer } from "../../page";
+import Footer from "../../components/Footer";
 
 type ContentBlock =
   | {
@@ -21,7 +21,8 @@ type ContentBlock =
     }
   | {
       type: "image";
-      url: string;
+      mediaId?: string;
+      url?: string;
       alt?: string;
       caption?: string;
       credit?: string;

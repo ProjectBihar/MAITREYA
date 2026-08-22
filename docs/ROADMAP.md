@@ -17,13 +17,15 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 
 ## Stage 1 — MVP (Phases 0–2)
 
-### Phase 0 — Stabilize
-- Fix all 10 TS errors: shared content-block schema (`lib/content-blocks.ts`),
-  move `Footer` out of `app/page.tsx`, fix `NewArticleForm.tsx:2001` block.url,
-  delete dead `app/journal/page.tsx`
-- Untrack `.next/` from git ✅ *(done in Batch 1)*
-- ESLint config; admin role-gap fix (allowlist or role claim)
-- **Done when:** `npm run build` green · `npm run lint` clean · publish smoke-test passes
+### Phase 0 — Stabilize ✅ COMPLETE (2026-08-23)
+- ~~Fix all 10 TS errors~~ — `Footer` → `app/components/Footer.tsx`; image-block
+  types fixed in `[slug]/page.tsx` + `NewArticleForm.tsx`
+- ~~Untrack `.next/` from git~~ — done (plus `node_modules/`)
+- ~~Delete dead `app/journal/page.tsx`~~
+- ~~ESLint config~~ — eslint@8 + next/core-web-vitals, lint clean
+- ~~Admin role-gap fix~~ — `ADMIN_EMAILS` allowlist (D-12); founder must set the var
+- **Verified:** tsc exit 0 · lint clean · build green · production smoke passed
+  (home 200 w/ live data, bad-slug 404, admin gate redirects, login renders)
 
 ### Phase 1 — Writing experience
 - Tiptap editor (MIT core): bubble menu, `/` slash menu, markdown shortcuts,

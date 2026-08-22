@@ -1,6 +1,12 @@
 import LoginForm from "./LoginForm";
 
-export default function LoginPage() {
+type LoginPageProps = {
+  searchParams: { denied?: string };
+};
+
+export default function LoginPage({
+  searchParams,
+}: LoginPageProps) {
   return (
     <main className="admin-login-page">
       <div className="admin-login-card">
@@ -13,6 +19,24 @@ export default function LoginPage() {
         <p className="admin-login-description">
           Sign in to manage the journal.
         </p>
+
+        {searchParams.denied === "1" && (
+          <p
+            role="alert"
+            style={{
+              padding: "10px 12px",
+              border: "1px solid #d33",
+              background: "#fff5f5",
+              color: "#a00",
+              fontSize: "14px",
+              lineHeight: 1.5,
+            }}
+          >
+            This account does not have admin
+            access. Ask the editor to add your
+            email to ADMIN_EMAILS.
+          </p>
+        )}
 
         <LoginForm />
       </div>

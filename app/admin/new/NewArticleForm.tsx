@@ -34,6 +34,7 @@ type ContentBlock =
   | {
       type: "image";
       mediaId?: string;
+      url?: string;
       file?: File;
       previewUrl?: string;
       alt: string;

@@ -27,13 +27,24 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 - **Verified:** tsc exit 0 · lint clean · build green · production smoke passed
   (home 200 w/ live data, bad-slug 404, admin gate redirects, login renders)
 
-### Phase 1 — Writing experience
-- Tiptap editor (MIT core): bubble menu, `/` slash menu, markdown shortcuts,
-  drag-reorder, image upload → Storage+media, undo history
-- One-time migration: ContentBlock JSON → Tiptap JSON (few articles)
-- Unified `ArticleForm` (deletes ~5.6k duplicated lines), light-editorial admin shell
-- Autosave, ⌘B/I/K/S/↵, word count + read time, toasts/skeletons
-- **Done when:** an article written entirely in new editor renders correctly on public site
+### Phase 1 — Writing experience ✅ COMPLETE (2026-08-23, drag-reorder deferred → TD-17/D-14)
+- ~~Tiptap editor~~ — StarterKit + Link + Placeholder + CharacterCount + custom
+  `articleImage` node (mediaId/caption/credit attrs)
+- ~~Bubble menu~~ (B/I/H/quote/link popover) · ~~slash menu~~ (7 blocks, keyboard nav) ·
+  markdown input rules (via StarterKit) · inline image upload → Storage+`media` ·
+  image metadata panel on node selection
+- ~~Migration~~ — dual-format strategy instead: shared renderer renders legacy AND
+  Tiptap JSON; editor self-heals articles on open/save (D-13)
+- ~~Unified ArticleForm~~ — old New/Edit forms (~5.6k duplicated lines) deleted;
+  hook + view split; cover upload preserved w/ rollback
+- ~~Autosave~~ (edit mode, debounced, silent draft saves) · ~~⌘S / ⌘↵~~ ·
+  word count + read-time statusbar · toast system
+- ~~Admin shell~~ — route groups (`(shell)` layout w/ sidebar; login & preview bare),
+  light-editorial design system (globals.css §19)
+- **Verified:** tsc 0 · lint clean · build green (editor routes 290 kB first load) ·
+  prod smoke: home 200, bad-slug 404, all /admin/* gated w/ 307, login 200
+- **Human check recommended:** exercise the editor in a real browser once before
+  relying on it for a live piece (menus, uploads, autosave timing).
 
 ### Phase 2 — Reader experience
 - Self-hosted fonts via next/font/local (display serif + text serif +

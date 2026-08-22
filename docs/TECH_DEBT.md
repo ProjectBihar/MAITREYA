@@ -32,8 +32,9 @@ Untracked from index and excluded going forward; old history untouched (acceptab
 ## P1 — Correctness / trust
 
 ### TD-05 · Inconsistent inline-format parsers
-- Paragraphs use regex lacking `**bold**` (`[slug]/page.tsx:76`); headings use a second parser that has it (line 202). Same markdown renders differently by context.
-- **Fix:** superseded entirely by Tiptap JSON rendering (Phase 1).
+- Paragraphs used a regex lacking `**bold**` while headings used a second parser with it.
+- **RESOLVED 2026-08-23:** single shared parser (`lib/content-model.ts → parseInlineSegments`)
+  now feeds both legacy rendering and legacy→Tiptap conversion; bold renders everywhere.
 
 ### TD-06 · Font stack misconfigured
 - Calluna loaded but unused (`app/layout.tsx:5-8`); body font "IvarText" declared never loaded → silent Georgia fallback; P22 Mackinac via third-party CDN import (`globals.css:1`) = licensing/reliability/GDPR risk + render-blocking.
@@ -47,7 +48,7 @@ Untracked from index and excluded going forward; old history untouched (acceptab
 
 | ID | Item | Evidence | Fix target |
 |---|---|---|---|
-| TD-08 | ~5,600 lines near-duplicated admin form code, all inline styles | NewArticleForm vs EditArticleForm | Phase 1 unified ArticleForm |
+| TD-08 | ~5,600 lines near-duplicated admin form code, all inline styles | NewArticleForm vs EditArticleForm | **RESOLVED 2026-08-23:** both deleted; unified `ArticleForm` + `useArticleForm` hook (~700 lines total) with design-system classes |
 | TD-09 | DB schema exists only in cloud; no migrations versioned | repo has no SQL files | first schema dump → `supabase/migrations/0001_*.sql` |
 | TD-10 | Fake "Most Read" duplicates lead article | `page.tsx:534-586` slice includes index 0 | Phase 2 views RPC |
 | TD-11 | Inert UI shipped: newsletter form no handler (`page.tsx:601`), menu button dead (`page.tsx:50-58`), share icons are ◯ chars (`[slug]/page.tsx:816-832`) | violates vision principle #4 ("nothing fake") | phases 3/5/6 |
@@ -62,6 +63,12 @@ Untracked from index and excluded going forward; old history untouched (acceptab
 Analytics absence · search absence · accessibility systemic layers (skip link,
 focus-visible system, reduced-motion) · i18n groundwork · institutional pages.
 Each is scheduled in ROADMAP stages rather than remediated ad hoc.
+
+### TD-17 · Editor block drag-reordering deferred (Phase 1 scope decision)
+Tiptap's polished drag-handle is a Pro (paid) extension; a hand-rolled
+ProseMirror drag layer is high-risk for marginal gain at solo scale.
+Block reordering today: cut/paste, ⌘Z history, slash-menu insertion.
+Revisit if/when D-09's ₹0 constraint lifts or custom implementation is warranted.
 
 ---
 

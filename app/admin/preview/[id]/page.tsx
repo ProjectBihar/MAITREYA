@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
+import { renderArticleContent } from "../../../../lib/render-content";
+import { readingTimeMinutes } from "../../../../lib/content-model";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,41 +12,6 @@ type PreviewPageProps = {
     id: string;
   };
 };
-
-type Author = {
-  id: string;
-  name: string;
-};
-
-type Category = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
-type ContentBlock =
-  | {
-      type: "paragraph" | "heading" | "quote";
-      text: string;
-    }
-  | {
-      type: "list";
-      style: "unordered" | "ordered";
-      items: string[];
-    }
-  | {
-      type: "link";
-      text: string;
-      url: string;
-    }
-  | {
-      type: "image";
-      mediaId: string;
-      url?: string;
-      alt: string;
-      caption: string;
-      credit: string;
-    };
 
 type Article = {
   id: string;
@@ -68,121 +34,6 @@ type CoverImage = {
   credit: string | null;
   public_url: string;
 };
-
-function getSafeLinkUrl(value: string) {
-  const url = value.trim();
-
-  if (!url) {
-    return null;
-  }
-
-  if (url.startsWith("/") || url.startsWith("#")) {
-    return url;
-  }
-
-  if (/^https?:\/\//i.test(url)) {
-    return url;
-  }
-
-  return null;
-}
-
-
-function renderInlineText(
-  text: string
-): ReactNode[] {
-  const pattern = /\[([^\]]+)\]\(([^)]+)\)|\*([^*]+)\*/g;
-  const parts: ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-
-    if (match[1] !== undefined && match[2] !== undefined) {
-      const href = getSafeLinkUrl(match[2]);
-
-      if (!href) {
-        parts.push(match[0]);
-      } else {
-        const isExternal = /^https?:\/\//i.test(href);
-
-        parts.push(
-          <a
-            key={`inline-link-${match.index}`}
-            href={href}
-            target={isExternal ? "_blank" : undefined}
-            rel={
-              isExternal
-                ? "noopener noreferrer"
-                : undefined
-            }
-          >
-            {renderInlineText(match[1])}
-          </a>
-        );
-      }
-    } else if (match[3] !== undefined) {
-      parts.push(
-        <em key={`inline-italic-${match.index}`}>
-          {match[3]}
-        </em>
-      );
-    }
-
-    lastIndex = pattern.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
-  return parts;
-}
-
-function isContentBlock(value: unknown): value is ContentBlock {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const block = value as Record<string, unknown>;
-
-  if (
-    block.type === "paragraph" ||
-    block.type === "heading" ||
-    block.type === "quote"
-  ) {
-    return typeof block.text === "string";
-  }
-
-  if (block.type === "list") {
-    return (
-      (block.style === "unordered" || block.style === "ordered") &&
-      Array.isArray(block.items) &&
-      block.items.every((item) => typeof item === "string")
-    );
-  }
-
-  if (block.type === "link") {
-    return (
-      typeof block.text === "string" &&
-      typeof block.url === "string"
-    );
-  }
-
-  if (block.type === "image") {
-    return (
-      typeof block.mediaId === "string" &&
-      typeof block.alt === "string" &&
-      typeof block.caption === "string" &&
-      typeof block.credit === "string"
-    );
-  }
-
-  return false;
-}
 
 export default async function ArticlePreviewPage({
   params,
@@ -274,48 +125,18 @@ export default async function ArticlePreviewPage({
     }
   }
 
-  const rawContent = Array.isArray(typedArticle.content)
-    ? typedArticle.content.filter(isContentBlock)
-    : [];
-
-  const inlineMediaIds = Array.from(
-    new Set(
-      rawContent
-        .filter((block) => block.type === "image")
-        .map((block) => block.mediaId)
-    )
+  /*
+   * Shared dual-format renderer — identical output to the
+   * public article page by construction.
+   */
+  const renderedContent = await renderArticleContent(
+    typedArticle.content,
+    supabase
   );
 
-  let inlineMediaMap = new Map<string, string>();
-
-  if (inlineMediaIds.length > 0) {
-    const { data: inlineMedia } = await supabase
-      .from("media")
-      .select("id, storage_path")
-      .in("id", inlineMediaIds);
-
-    inlineMediaMap = new Map(
-      (inlineMedia ?? []).map((media) => [
-        media.id as string,
-        supabase.storage
-          .from("article-images")
-          .getPublicUrl(media.storage_path).data.publicUrl,
-      ])
-    );
-  }
-
-  const content: ContentBlock[] = rawContent.map((block) => {
-    if (block.type !== "image") {
-      return block;
-    }
-
-    return {
-      ...block,
-      ...(inlineMediaMap.get(block.mediaId)
-        ? { url: inlineMediaMap.get(block.mediaId) }
-        : {}),
-    };
-  });
+  const readMinutes = readingTimeMinutes(
+    typedArticle.content
+  );
 
   const formattedDate = typedArticle.published_at
     ? new Date(typedArticle.published_at).toLocaleDateString(
@@ -385,6 +206,10 @@ export default async function ArticlePreviewPage({
                 </span>
 
                 <span>{formattedDate}</span>
+
+                <span aria-label="Reading time">
+                  {readMinutes} min read
+                </span>
               </div>
             </div>
 
@@ -414,100 +239,11 @@ export default async function ArticlePreviewPage({
           </header>
 
           <div className="article-body">
-            {content.map((block, index) => {
-              if (block.type === "heading") {
-                return <h2 key={index}>{block.text}</h2>;
-              }
-
-              if (block.type === "quote") {
-                return (
-                  <blockquote key={index}>
-                    {block.text}
-                  </blockquote>
-                );
-              }
-
-              if (block.type === "list") {
-                const ListTag =
-                  block.style === "ordered" ? "ol" : "ul";
-
-                return (
-                  <ListTag key={index}>
-                    {block.items.map((item, itemIndex) => (
-                      <li key={itemIndex}>{item}</li>
-                    ))}
-                  </ListTag>
-                );
-              }
-
-              if (block.type === "link") {
-                const href = getSafeLinkUrl(block.url);
-
-                if (!href) {
-                  return null;
-                }
-
-                const isExternal = /^https?:\/\//i.test(href);
-
-                return (
-                  <p key={index}>
-                    <a
-                      href={href}
-                      target={
-                        isExternal ? "_blank" : undefined
-                      }
-                      rel={
-                        isExternal
-                          ? "noopener noreferrer"
-                          : undefined
-                      }
-                    >
-                      {block.text}
-                    </a>
-                  </p>
-                );
-              }
-
-              if (block.type === "image") {
-                if (!block.url) {
-                  return null;
-                }
-
-                return (
-                  <figure
-                    key={index}
-                    className="article-inline-image"
-                  >
-                    <img
-                      src={block.url}
-                      alt={block.alt}
-                    />
-
-                    {(block.caption || block.credit) && (
-                      <figcaption className="article-inline-image-meta">
-                        {block.caption && (
-                          <span className="article-inline-image-caption">
-                            {block.caption}
-                          </span>
-                        )}
-
-                        {block.credit && (
-                          <span className="article-inline-image-credit">
-                            {block.credit}
-                          </span>
-                        )}
-                      </figcaption>
-                    )}
-                  </figure>
-                );
-              }
-
-              return (
-                <p key={index}>
-                  {renderInlineText(block.text)}
-                </p>
-              );
-            })}
+            {renderedContent ?? (
+              <p className="intro-paragraph">
+                This article is being prepared for publication.
+              </p>
+            )}
           </div>
         </article>
       </main>

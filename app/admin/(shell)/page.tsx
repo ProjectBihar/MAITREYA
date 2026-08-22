@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { createClient } from "../../lib/supabase/server";
-import SignOutButton from "./SignOutButton";
+import { createClient } from "../../../lib/supabase/server";
+import SignOutButton from "../SignOutButton";
 
 type Article = {
   id: string;

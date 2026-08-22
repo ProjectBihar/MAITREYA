@@ -1,6 +1,6 @@
 # Current State
 
-**Last updated:** 2026-08-23 (after Phase 0 execution)
+**Last updated:** 2026-08-23 (after Phase 1 execution)
 **Rule:** This file always reflects the latest verified state of the repository.
 Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
@@ -10,13 +10,15 @@ Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
 The project is a pre-launch online magazine ("Project Bihar Journal") built on
 Next.js 14 App Router + Supabase. The core editorial loop — write, publish,
-read — works end-to-end against live Supabase, and **the build now passes**:
-Phase 0 (2026-08-23) fixed all 10 TypeScript errors, deleted the dead
-`/journal` route, hardened the admin gate behind an `ADMIN_EMAILS` allowlist,
-and added ESLint (clean). Remaining gaps: no SEO, search, analytics, or
-newsletter infrastructure; admin editor is still textarea-based pending the
-Tiptap rebuild.
-Composite maturity: **~45% of an MVP-quality publication; ~20% of the world-class bar.**
+read — works end-to-end against live Supabase; the build passes. Phase 0
+stabilized everything (TS, auth allowlist, ESLint). Phase 1 replaced the
+hand-rolled editor with **Tiptap** (bubble menu, slash commands, inline image
+uploads with alt/caption/credit panel), unified the two duplicated admin forms
+into one (~5.6k lines deleted), added autosave + ⌘S/⌘↵ + word count/read time,
+introduced a light-editorial admin shell (sidebar route groups), and shipped a
+dual-format content renderer (legacy blocks + Tiptap JSON) shared by the public
+article page and admin preview.
+Composite maturity: **~52% of an MVP-quality publication; ~25% of the world-class bar.**
 
 ## Existing features (verified)
 
@@ -77,10 +79,18 @@ None blocking the build. Watch items:
 
 ## Current priorities (locked sequence)
 
-Master roadmap phases 0→7 (see `ROADMAP.md`): **Phase 0 ✅ complete.**
-Next up: **1 Writing experience** → **2 Reader experience** →
+Master roadmap phases 0→7 (see `ROADMAP.md`): **Phase 0 ✅ · Phase 1 ✅**
+(drag-reorder deferred → TD-17). Next up: **2 Reader experience** →
 **3 Dashboard + discoverability** → **4 SEO** → **5 Performance** →
 **6 Newsletter** → **7 Power tools**.
+
+## Verification log (Phase 1, 2026-08-23)
+
+- `npx tsc --noEmit` → exit 0
+- `npm run lint` → clean
+- `npm run build` → green; `/admin/new` + `/admin/edit/[slug]` at 290 kB first load (Tiptap bundle)
+- Prod smoke: home 200 w/ live data · bad slug 404 · every `/admin/*` route
+  gated with 307 to login without session · login page 200
 
 ## Project status snapshot
 
@@ -94,7 +104,7 @@ Next up: **1 Writing experience** → **2 Reader experience** →
 | Performance | ~30% | Fully dynamic SSR, unbounded queries, raw `<img>` |
 | Security | ~65% | Allowlist gate shipped (unset = permissive + loud warning); RLS still unverified from repo |
 | Accessibility | ~35% | Semantic instincts present; no skip links/focus system |
-| CMS/admin | ~55% | CRUD+uploads+preview done; duplication everywhere |
+| CMS/admin | ~75% | Tiptap editor + unified form + autosave shipped; media library/taxonomy UI still missing |
 | Public frontend | ~70% | Core works; dead route removed; inert elements remain |
 | Authentication | ~90% | Full loop + authorization allowlist; pending founder sets ADMIN_EMAILS |
 | UX | ~50% | Strong visual base; broken affordances betray it |

@@ -73,3 +73,21 @@ Agents must consult this log BEFORE changing architecture.
   versioning first); Supabase role claims (needs auth admin setup). Both revisit-worthy
   if team grows; see D-09 exclusions.
 - **Status:** Implemented in Phase 0. ADMIN_EMAILS configured 2026-08-23 (verified live: warning silenced, allowlist active).
+
+## D-13 · 2026-08-23 — Content-format transition: dual-format read, self-healing writes
+- **Decision:** public renderer (`lib/render-content.tsx`) supports BOTH storage
+  formats indefinitely — legacy block arrays and Tiptap JSON docs. The editor
+  converts legacy → Tiptap when an article is opened; every save thereafter
+  stores Tiptap JSON. No one-shot database migration is performed.
+- **Rationale:** zero-risk transition with no service-role key or migration
+  tooling required; articles heal to the new format as they are edited;
+  one shared renderer guarantees preview == public output by construction.
+- **Alternatives:** one-time conversion script (needs service key + backup
+  choreography for marginal benefit at current article count).
+- **Status:** Implemented in Phase 1.
+
+## D-14 · 2026-08-23 — Editor scope: drag-handle reordering deferred (see TD-17)
+Tiptap's drag-handle extension is paid; hand-rolling ProseMirror drag layers
+was judged disproportionate. Bubble menu, slash menu, markdown shortcuts,
+inline image uploads w/ metadata panel, autosave, ⌘S/⌘↵ shipped instead.
+**Status:** Adopted; revisit trigger recorded in TD-17.

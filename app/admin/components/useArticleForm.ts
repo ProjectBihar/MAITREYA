@@ -95,6 +95,16 @@ export function useArticleForm(
   const slugEditedRef = useRef(slugEdited);
   slugEditedRef.current = slugEdited;
 
+  /*
+   * Live cover identity. The `article` prop is frozen at page mount, so a
+   * second save in the same session (publish after autosave, ⌘S after
+   * publish…) reading article.cover_image_id would STOMP a freshly
+   * uploaded cover back to the page-load value. This ref tracks truth.
+   */
+  const currentCoverIdRef = useRef<string | null>(
+    article?.cover_image_id ?? null
+  );
+
   const markDirty = useCallback(() => {
     dirtyRef.current = true;
     setSaveState("dirty");
@@ -196,7 +206,7 @@ export function useArticleForm(
           ? uploadedCover.id
           : coverRemoved
             ? null
-            : (article?.cover_image_id ?? null);
+            : currentCoverIdRef.current;
 
         const wasPublished = article?.status === "published";
 
@@ -317,9 +327,15 @@ export function useArticleForm(
         setSaveState("saved");
         setCoverFile(null);
 
-        /* Reflect persisted truth: blob preview → server URL. */
-        if (uploadedCover?.publicUrl) {
-          setCoverPreview(uploadedCover.publicUrl);
+        /* Track persisted truth for every future save in this session. */
+        if (uploadedCover) {
+          currentCoverIdRef.current = uploadedCover.id;
+          if (uploadedCover.publicUrl) {
+            setCoverPreview(uploadedCover.publicUrl);
+          }
+        } else if (coverRemoved) {
+          currentCoverIdRef.current = null;
+          setCoverPreview(null);
         }
 
         /*
@@ -357,6 +373,13 @@ export function useArticleForm(
         }
 
         revalidateArticle(mode === "new" ? finalSlug : article?.slug);
+
+        /*
+         * NOTE: deliberately NO router.refresh() here. It remounts the
+         * server context and re-seeds client state from the fresh
+         * `article` prop — resurrecting a just-removed cover preview.
+         * Cover truth lives in currentCoverIdRef instead.
+         */
 
         return true;
       } catch (error) {

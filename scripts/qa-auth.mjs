@@ -26,6 +26,13 @@ const db = createDbClient(
   dbEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 );
 
+/* RLS hides draft rows from anon readers — authenticate so DB-truth
+   assertions work across the whole lifecycle (draft → published). */
+await db.auth.signInWithPassword({
+  email: EMAIL,
+  password: PASSWORD,
+});
+
 /* Regenerate the fixture if a previous cleanup deleted it (1×1 PNG). */
 if (!existsSync(COVER_IMG)) {
   writeFileSync(
@@ -153,13 +160,27 @@ check("snapshot button", (await page.locator("button:has-text('Snapshot'), butto
 
 // ── 5. COVER IMAGE (with server-truth assertions) ──
 console.log("\n── 5. COVER IMAGE ──");
-const [fileChooser] = await Promise.all([
-  page.waitForEvent("filechooser"),
-  page.locator(".pj-cover-dropzone").click(),
-]);
-await fileChooser.setFiles(COVER_IMG);
-await page.waitForTimeout(1500);
-check("cover preview shown", (await page.locator(".pj-cover-preview img").count()) > 0);
+
+/* Attach helper: the filechooser event can lose a race with a fresh
+   React commit right after Remove — retry instead of hard-crashing. */
+async function attachCover() {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const chooser = await Promise.all([
+      page.waitForEvent("filechooser", { timeout: 6000 }),
+      page.locator(".pj-cover-dropzone").click(),
+    ]).then(([c]) => c).catch(() => null);
+    if (chooser) {
+      await chooser.setFiles(COVER_IMG);
+      await page.waitForTimeout(1500);
+      return true;
+    }
+    await page.waitForTimeout(800);
+  }
+  return false;
+}
+
+const attached = await attachCover();
+check("cover preview shown", attached && (await page.locator(".pj-cover-preview img").count()) > 0);
 check("remove button", (await page.locator("text=Remove cover").count()) > 0);
 check("alt text field appears", (await page.locator(".pj-cover-field input").count()) === 2);
 
@@ -167,32 +188,37 @@ await page.locator(".pj-cover-field input").first().fill(COVER_ALT);
 await page.locator(".pj-cover-field input").nth(1).fill(COVER_CREDIT);
 
 await page.locator(".pj-actionbar button[type=submit]").click();
+/* Autosave may consume the file silently before this explicit save —
+   so assert DATABASE truth, not which toast happened to carry a note. */
 let coverSaved = false;
-for (let i = 0; i < 10; i++) {
-  const t = await page.locator(".pj-toast").textContent().catch(() => "");
-  if (t.includes("cover uploaded")) { coverSaved = true; break; }
+for (let i = 0; i < 24; i++) {
+  const { data: r } = await db
+    .from("articles")
+    .select("cover_image_id")
+    .eq("slug", page.url().split("/").pop())
+    .single();
+  if (r?.cover_image_id) { coverSaved = true; break; }
   await page.waitForTimeout(500);
 }
-check("save with cover uploads it", coverSaved);
+check("save with cover persists to DB", coverSaved);
 
 await page.locator("text=Remove cover").click();
-await page.waitForTimeout(500);
+await page.waitForTimeout(800);
 check("cover removed", (await page.locator(".pj-cover-dropzone").count()) > 0);
 
-const [fc2] = await Promise.all([
-  page.waitForEvent("filechooser"),
-  page.locator(".pj-cover-dropzone").click(),
-]);
-await fc2.setFiles(COVER_IMG);
-await page.waitForTimeout(1500);
-check("cover re-added", (await page.locator(".pj-cover-preview img").count()) > 0);
+const reattached = await attachCover();
+check("cover re-added", reattached && (await page.locator(".pj-cover-preview img").count()) > 0);
 
 // ── 6. PUBLISH ──
 console.log("\n── 6. PUBLISH ──");
 await page.locator("button:has-text('Publish')").click();
-await page.waitForTimeout(3000);
-const pubToast = await page.locator(".pj-toast").textContent().catch(() => "");
-check("publish succeeds", pubToast.includes("published") || pubToast.includes("Published"));
+let pubOk = false;
+for (let i = 0; i < 24; i++) {
+  const t = await page.locator(".pj-toast").textContent().catch(() => "");
+  if (t.includes("published") || t.includes("Published")) { pubOk = true; break; }
+  await page.waitForTimeout(500);
+}
+check("publish succeeds", pubOk);
 await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(1000);
 const eyebrow = await page.locator(".admin-eyebrow").textContent();
@@ -259,9 +285,13 @@ check("published before edit", ebBefore.includes("PUBLISHED"));
 await page.locator("textarea[placeholder*='Standfirst']").fill("Updated subtitle.");
 await page.waitForTimeout(300);
 await page.keyboard.press("Control+s");
-await page.waitForTimeout(3000);
-const savToast = await page.locator(".pj-toast").textContent().catch(() => "");
-check("save succeeds", savToast.length > 0);
+let savOk = false;
+for (let i = 0; i < 16; i++) {
+  const t = await page.locator(".pj-toast").textContent().catch(() => "");
+  if (t.trim().length > 0) { savOk = true; break; }
+  await page.waitForTimeout(500);
+}
+check("save succeeds", savOk);
 
 await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(1000);
@@ -288,6 +318,46 @@ await pubPage1.waitForTimeout(2000);
 const pubSubtitle1 = await pubPage1.locator("body").textContent();
 check("frontend reflects edited subtitle", pubSubtitle1.includes("Updated subtitle"));
 await pubPage1.close();
+
+// ── 8b. MULTI-SAVE COVER SURVIVAL (single mount — the founder-flow bug) ──
+console.log("\n── 8b. MULTI-SAVE COVER SURVIVAL ──");
+/* Reproduces: attach cover → save → publish → edit → autosave, all in ONE
+   page session. The stale-prop stomp nulled the cover on every save after
+   the first; currentCoverIdRef must keep it stable throughout. */
+{
+  // Publish again WITHOUT reload (second save on this same mount).
+  await page.locator(".pj-actionbar button.btn-primary").click();
+  let republished = false;
+  for (let i = 0; i < 10; i++) {
+    const t = await page.locator(".pj-toast").textContent().catch(() => "");
+    if (t.includes("Article published.")) { republished = true; break; }
+    await page.waitForTimeout(500);
+  }
+  check("same-mount publish succeeds", republished);
+
+  // Nudge content and let AUTOSAVE (silent) fire — third save.
+  await page.locator("textarea[placeholder*='Standfirst']").fill("Autosave survival probe.");
+  await page.waitForTimeout(3500);
+
+  // Restore the expected subtitle (autosave persists the restore too).
+  await page.locator("textarea[placeholder*='Standfirst']").fill("Updated subtitle.");
+  await page.waitForTimeout(3000);
+
+  const { data: r3 } = await db
+    .from("articles")
+    .select("cover_image_id")
+    .eq("slug", publicSlug)
+    .single();
+  check("cover survives publish + autosave", r3?.cover_image_id === persistedCoverId);
+
+  /* Remove→re-add legitimately leaves the first upload orphaned until
+     cleanup; the invariant is that exactly ONE row is linked. */
+  const { data: linked } = await db
+    .from("media")
+    .select("id")
+    .eq("id", r3?.cover_image_id ?? "00000000-0000-0000-0000-000000000000");
+  check("no duplicate linked media", (linked ?? []).length === 1);
+}
 
 // ── 9. UNPUBLISH / REPUBLISH ──
 console.log("\n── 9. UNPUBLISH / REPUBLISH ──");

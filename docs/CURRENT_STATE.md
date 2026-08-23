@@ -78,3 +78,4 @@ exists (D-07/D-18), and run Lighthouse against the deployed URL.
 | Public frontend | ~85% | Core works; share buttons inert |
 | Authentication | ~98% | Full loop + password recovery + authorization allowlist |
 | UX | ~70% | Strong visual base; login page styled |
+

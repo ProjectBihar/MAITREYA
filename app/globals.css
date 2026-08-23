@@ -206,6 +206,18 @@ a {
   text-transform: uppercase;
 }
 
+.lead-byline a,
+.story-author a {
+  color: inherit;
+}
+
+.lead-byline a:hover,
+.story-author a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.22em;
+}
+
 
 .lead-summary {
   max-width: 500px;
@@ -520,27 +532,33 @@ a {
 
 
 .article-subtitle {
-  max-width: 500px;
-
+  max-width: 400px;
   margin: 0 auto;
-
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.42;
 }
 
 
+/*
+   Universal cover stage — PORTRAIT edition.
+   Every upload, whatever its dimensions, is center-cropped into the
+   same 4:5 frame: narrower than the landing-page lead art yet tall
+   enough to feel editorially important. Layout never varies with the
+   uploaded image.
+*/
 .article-art {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  overflow: visible;
+  width: min(680px, 100%);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  overflow: hidden;
   position: relative;
+  background: #f2f1ee;
 }
 
 .article-art img {
   display: block;
   width: 100%;
-  height: 628px;
+  height: 100%;
   object-fit: cover;
   object-position: center;
 }
@@ -579,7 +597,7 @@ a {
 .article-meta {
   text-align: center;
 
-  font: 10px/1.6 Arial, sans-serif;
+  font: 18px/1.55 Arial, sans-serif;
 
   letter-spacing: 0.2px;
 
@@ -588,14 +606,14 @@ a {
 
 
 .article-meta p {
-  margin: 4px;
+  margin: 6px 4px;
 }
 
 
 .article-meta div {
   margin-top: 17px;
 
-  font-size: 14px;
+  font-size: 18px;
 }
 
 .article-meta a {
@@ -617,8 +635,15 @@ a {
 .article-subscribe {
   max-width: 520px;
   margin: 0 auto 72px;
-  padding: 48px 20px;
+  padding: 40px 20px 48px;
   text-align: center;
+}
+
+/* Thin editorial rule separating the CTA from related stories above. */
+.article-subscribe-divider {
+  width: min(520px, calc(100% - 48px));
+  margin: 56px auto 0;
+  border-top: 1px solid #e7e5df;
 }
 
 .article-subscribe-label {
@@ -630,13 +655,7 @@ a {
 
 .article-subscribe h2 {
   font: 500 28px/1.15 var(--serif);
-  margin: 0 0 14px;
-}
-
-.article-subscribe-desc {
-  font: 15px/1.5 Arial, sans-serif;
-  color: var(--muted);
-  margin: 0 0 28px;
+  margin: 0 0 22px;
 }
 
 .article-subscribe form {
@@ -680,6 +699,48 @@ a {
 .article-subscribe button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* =========================================================
+   15c. SOCIAL SHARE ROW
+   ========================================================= */
+
+.share-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+
+  margin: -18px auto 34px;
+}
+
+.share-btn {
+  display: grid;
+  place-items: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid #ddd9d0;
+  border-radius: 50%;
+  background: #fffefc;
+  color: var(--ink);
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.share-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.share-btn:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
 }
 
 
@@ -794,46 +855,19 @@ a {
 
 /* =========================================================
    16. MORE STORIES
+   Cards come from the shared StoryGrid (identical to the
+   landing-page grid) — only the stage differs here.
    ========================================================= */
 
 .more-stories {
   background: #f5f4f1;
-  padding: 64px 20px 72px;
+  padding: 56px 20px 40px;
 }
 
 .more-stories > p {
   text-align: center;
   font: 14px Arial, sans-serif;
   margin: 0 0 33px;
-}
-
-.more-stories > div {
-  display: grid;
-
-  grid-template-columns: repeat(3, 1fr);
-
-  gap: 20px;
-}
-
-
-.more-card .story-art {
-  height: 190px;
-}
-
-
-.more-card strong {
-  display: block;
-
-  font: 500 20px/1.12 var(--serif);
-
-  margin: 10px 0 50px;
-
-  transition: opacity 0.2s ease;
-}
-
-
-.more-card:hover strong {
-  opacity: 0.65;
 }
 
 
@@ -920,16 +954,17 @@ a {
      ======================================================= */
 
   .article-art {
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
+    width: min(680px, 100%);
+    aspect-ratio: 4 / 5;
+    margin: 0 auto;
+    overflow: hidden;
+    position: relative;
   }
 
   .article-art img {
     display: block;
     width: 100%;
-    height: 360px;
+    height: 100%;
     object-fit: cover;
     object-position: center;
   }
@@ -990,14 +1025,6 @@ a {
 
   .more-stories > div {
     grid-template-columns: 1fr;
-  }
-
-  .more-card .story-art {
-    height: 240px;
-  }
-
-  .more-card strong {
-    margin-bottom: 30px;
   }
 }
 
@@ -2337,45 +2364,49 @@ button {
 
 .pj-menu-panel {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 14px);
   left: 0;
   z-index: 70;
 
-  min-width: 220px;
+  min-width: 264px;
 
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
-  padding: 8px;
+  background: #fffefc;
+  border: 1px solid #eceae4;
+  border-radius: 4px;
+  box-shadow:
+    0 1px 0 rgba(21, 21, 21, 0.03),
+    0 24px 60px -18px rgba(21, 21, 21, 0.22);
+  padding: 22px 26px 26px;
 
   display: grid;
+  gap: 2px;
 }
 
 .pj-menu-panel a {
-  font: 15px/1 Arial, sans-serif;
-  color: #333;
-  padding: 9px 11px;
-  border-radius: 6px;
+  font: 15px/1 var(--serif);
+  color: var(--ink);
+  padding: 10px 0;
+  letter-spacing: 0.01em;
 }
 
 .pj-menu-panel a:hover {
-  background: #f2f4f5;
-  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.28em;
 }
 
 .pj-menu-panel hr {
   border: 0;
-  border-top: 1px solid var(--line);
-  margin: 6px 4px;
+  border-top: 1px solid #eeece6;
+  margin: 14px 0;
 }
 
 .pj-menu-label {
   font: 600 10.5px/1 Arial, sans-serif;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #96968f;
-  padding: 8px 11px 4px;
+  color: #a3a199;
+  padding: 0 0 10px;
 }
 
 .pj-header-search {

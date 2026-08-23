@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "../../../lib/supabase/public";
+import { BASE_URL } from "../../../lib/site";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
 import { slugify } from "../../../lib/slug";
@@ -12,6 +13,8 @@ import PublicHeader from "../../components/PublicHeader";
 import ReadingProgress from "../../components/ReadingProgress";
 import ViewCounter from "../../components/ViewCounter";
 import NewsletterForm from "../../components/NewsletterForm";
+import StoryGrid from "../../components/StoryGrid";
+import ShareButtons from "../../components/ShareButtons";
 
 /*
  * ISR: article pages are cached and revalidated at most 60s after a
@@ -26,8 +29,6 @@ type RecommendedArticle = {
   slug: string;
   coverImageUrl: string | null;
 };
-
-const BASE_URL = "https://projectbihar.in";
 
 export async function generateMetadata({
   params,
@@ -468,42 +469,35 @@ export default async function Article({
 
         <div className="article-art">
           {coverImageUrl ? (
-            <>
-              <Image
-                src={coverImageUrl}
-                alt={
-                  coverImage?.alt_text ??
-                  typedArticle.title
-                }
-                width={1200}
-                height={675}
-                priority
-                sizes="(max-width: 900px) 100vw, 900px"
-                style={{
-                  width: "100%",
-                  height: "auto",
-                }}
-              />
-
-              {(coverImage?.caption ||
-                coverImage?.credit) && (
-                <div className="article-image-meta">
-                  <span className="article-image-caption">
-                    {coverImage.caption ?? ""}
-                  </span>
-
-                  <span className="article-image-credit">
-                    {coverImage.credit ?? ""}
-                  </span>
-                </div>
-              )}
-            </>
+            <Image
+              src={coverImageUrl}
+              alt={
+                coverImage?.alt_text ??
+                typedArticle.title
+              }
+              fill
+              priority
+              sizes="(max-width: 900px) 100vw, 900px"
+              style={{ objectFit: "cover" }}
+            />
           ) : (
-            <span>
-              MAITREYA \u00b7 2026
-            </span>
+            <span>{"MAITREYA \u00b7 2026"}</span>
           )}
         </div>
+
+        {(coverImageUrl &&
+          (coverImage?.caption ||
+            coverImage?.credit)) && (
+          <div className="article-image-meta">
+            <span className="article-image-caption">
+              {coverImage.caption ?? ""}
+            </span>
+
+            <span className="article-image-credit">
+              {coverImage.credit ?? ""}
+            </span>
+          </div>
+        )}
       </section>
 
       {/* =====================================================
@@ -539,6 +533,8 @@ export default async function Article({
         </p>
       </section>
 
+      <ShareButtons slug={typedArticle.slug} title={typedArticle.title} />
+
       {/* =====================================================
           ARTICLE BODY
           ===================================================== */}
@@ -558,17 +554,16 @@ export default async function Article({
           SUBSCRIBE CTA
           ===================================================== */}
 
+      <div className="article-subscribe-divider" aria-hidden="true" />
+
       <section className="article-subscribe">
         <p className="article-subscribe-label">STAY WITH MAITREYA</p>
         <h2>A thoughtful dispatch from Bihar.</h2>
-        <p className="article-subscribe-desc">
-          Essays, reportage, and argument that treat the state&#8217;s trajectory with intellectual seriousness.
-        </p>
         <NewsletterForm />
       </section>
 
       {/* =====================================================
-          MORE STORIES
+          MORE STORIES — same StoryGrid as the landing page
           ===================================================== */}
 
       {moreStories.length > 0 && (
@@ -578,30 +573,17 @@ export default async function Article({
           </p>
 
           <div className="publication-width">
-            {moreStories.map((story) => (
-              <Link
-                key={story.id}
-                href={`/journal/${story.slug}`}
-                className="more-card"
-              >
-                <span
-                  className="story-art"
-                  style={
-                    story.coverImageUrl
-                      ? {
-                          backgroundImage: `url(${JSON.stringify(
-                            story.coverImageUrl
-                          )})`,
-                        }
-                      : undefined
-                  }
-                />
-
-                <strong>
-                  {story.title}
-                </strong>
-              </Link>
-            ))}
+            <StoryGrid
+              stories={moreStories.map((s) => ({
+                id: s.id,
+                slug: s.slug,
+                title: s.title,
+                subtitle: null,
+                published_at: null,
+                coverImageUrl: s.coverImageUrl,
+              }))}
+              emptyMessage=""
+            />
           </div>
         </section>
       )}

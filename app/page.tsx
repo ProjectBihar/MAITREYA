@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { createPublicClient } from "../lib/supabase/public";
 import type { Author, Category, Media, ArticleWithData } from "../lib/types";
+import { slugify } from "../lib/slug";
 import Footer from "./components/Footer";
 import PublicHeader from "./components/PublicHeader";
 import NewsletterForm from "./components/NewsletterForm";
@@ -310,7 +311,9 @@ export default async function Home() {
 
             <p className="lead-byline">
               BY{" "}
-              {leadArticle.authorName.toUpperCase()}
+              <Link href={`/authors/${slugify(leadArticle.authorName)}`}>
+                {leadArticle.authorName.toUpperCase()}
+              </Link>
             </p>
 
             <p className="lead-summary">
@@ -386,7 +389,9 @@ export default async function Home() {
               </h2>
 
               <p className="story-author">
-                {article.authorName}
+                <Link href={`/authors/${slugify(article.authorName)}`}>
+                  {article.authorName}
+                </Link>
               </p>
             </article>
           ))}
@@ -443,7 +448,9 @@ export default async function Home() {
                     </h2>
 
                     <p className="story-author">
-                      {article.authorName}
+                      <Link href={`/authors/${slugify(article.authorName)}`}>
+                        {article.authorName}
+                      </Link>
                     </p>
                   </article>
                 ))}

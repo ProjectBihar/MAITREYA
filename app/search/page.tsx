@@ -6,7 +6,7 @@ import { createClient } from "../../lib/supabase/server";
 import { fetchStoryCards } from "../../lib/stories";
 
 export const metadata = {
-  title: "Search — Project Bihar Journal",
+  title: "Search — MAITREYA",
 };
 
 type SearchParams = { q?: string };

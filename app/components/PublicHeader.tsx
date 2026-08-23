@@ -70,9 +70,9 @@ export default async function PublicHeader({
       <Link
         href="/"
         className="publication-logo"
-        aria-label="Project Bihar Journal home"
+        aria-label="MAITREYA home"
       >
-        Project Bihar Journal
+        MAITREYA
       </Link>
 
       <div className="publication-actions">

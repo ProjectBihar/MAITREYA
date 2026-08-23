@@ -19,7 +19,7 @@ const calluna = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Project Bihar — Journal",
+  title: "MAITREYA",
   description: "Ideas, evidence, and stories for Bihar's next chapter.",
 };
 

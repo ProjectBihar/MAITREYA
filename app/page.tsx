@@ -15,15 +15,15 @@ import NewsletterForm from "./components/NewsletterForm";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Project Bihar Journal — Ideas, evidence, and stories for Bihar",
+  title: "MAITREYA — Ideas, evidence, and stories for Bihar",
   description:
     "A serious, world-class home for long-form ideas about Bihar's future. Essays, reportage, and argument that treat the state's trajectory with intellectual seriousness.",
   openGraph: {
-    title: "Project Bihar Journal",
+    title: "MAITREYA",
     description:
       "Ideas, evidence, and stories for Bihar's next chapter.",
     url: "https://projectbihar.in",
-    siteName: "Project Bihar Journal",
+    siteName: "MAITREYA",
     type: "website",
   },
 };
@@ -246,7 +246,7 @@ export default async function Home() {
         ...article,
 
         authorName:
-          author?.name ?? "Project Bihar",
+          author?.name ?? "MAITREYA",
 
         categoryName:
           category?.name ?? "Bihar’s Future",
@@ -337,7 +337,7 @@ export default async function Home() {
 
             {!leadArticle.coverImageUrl && (
               <span>
-                Project Bihar Journal
+                MAITREYA
               </span>
             )}
           </Link>
@@ -458,7 +458,7 @@ export default async function Home() {
 
       <section className="newsletter">
         <p>
-          PROJECT BIHAR JOURNAL LETTER
+          MAITREYA LETTER
         </p>
 
         <h2>

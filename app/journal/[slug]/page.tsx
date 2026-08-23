@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { createPublicClient } from "../../../lib/supabase/public";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
+import { slugify } from "../../../lib/slug";
 import type { Article, Author, Category, Media } from "../../../lib/types";
 import Footer from "../../components/Footer";
 import PublicHeader from "../../components/PublicHeader";
 import ReadingProgress from "../../components/ReadingProgress";
 import ViewCounter from "../../components/ViewCounter";
+import NewsletterForm from "../../components/NewsletterForm";
 
 /*
  * ISR: article pages are cached and revalidated at most 60s after a
@@ -42,7 +44,7 @@ export async function generateMetadata({
     .single();
 
   if (!article) {
-    return { title: "Article Not Found — Project Bihar Journal" };
+    return { title: "Article Not Found \u2014 MAITREYA" };
   }
 
   let coverUrl: string | null = null;
@@ -67,13 +69,13 @@ export async function generateMetadata({
   const url = `${BASE_URL}/journal/${article.slug}`;
 
   return {
-    title: `${article.title} — Project Bihar Journal`,
+    title: `${article.title} \u2014 MAITREYA`,
     description,
     openGraph: {
       title: article.title,
       description,
       url,
-      siteName: "Project Bihar Journal",
+      siteName: "MAITREYA",
       type: "article",
       ...(coverUrl ? { images: [{ url: coverUrl, width: 1200, height: 630 }] } : {}),
     },
@@ -160,7 +162,7 @@ export default async function Article({
       await supabase
         .from("authors")
         .select(
-          "id, name, bio, avatar_url"
+          "id, name, bio, avatar_url, slug"
         )
         .eq(
           "id",
@@ -393,7 +395,7 @@ export default async function Article({
 
   const authorName =
     author?.name ??
-    "Project Bihar";
+    "MAITREYA";
 
   const categoryName =
     category?.name ??
@@ -417,10 +419,10 @@ export default async function Article({
             description: typedArticle.subtitle ?? undefined,
             author: author
               ? [{ "@type": "Person", name: author.name }]
-              : [{ "@type": "Organization", name: "Project Bihar Journal" }],
+              : [{ "@type": "Organization", name: "MAITREYA" }],
             publisher: {
               "@type": "Organization",
-              name: "Project Bihar Journal",
+              name: "MAITREYA",
               url: BASE_URL,
             },
             datePublished: typedArticle.published_at ?? undefined,
@@ -498,7 +500,7 @@ export default async function Article({
             </>
           ) : (
             <span>
-              Project Bihar · 2026
+              MAITREYA \u00b7 2026
             </span>
           )}
         </div>
@@ -510,7 +512,11 @@ export default async function Article({
 
       <section className="article-meta">
         <p>
-          BY {authorName.toUpperCase()}
+          BY {author?.slug ? (
+            <Link href={`/authors/${author.slug}`}>{authorName.toUpperCase()}</Link>
+          ) : (
+            authorName.toUpperCase()
+          )}
         </p>
 
         <p>
@@ -549,13 +555,26 @@ export default async function Article({
       </article>
 
       {/* =====================================================
+          SUBSCRIBE CTA
+          ===================================================== */}
+
+      <section className="article-subscribe">
+        <p className="article-subscribe-label">STAY WITH MAITREYA</p>
+        <h2>A thoughtful dispatch from Bihar.</h2>
+        <p className="article-subscribe-desc">
+          Essays, reportage, and argument that treat the state&#8217;s trajectory with intellectual seriousness.
+        </p>
+        <NewsletterForm />
+      </section>
+
+      {/* =====================================================
           MORE STORIES
           ===================================================== */}
 
       {moreStories.length > 0 && (
         <section className="more-stories">
           <p>
-            MORE FROM PROJECT BIHAR
+            MORE FROM MAITREYA
           </p>
 
           <div className="publication-width">

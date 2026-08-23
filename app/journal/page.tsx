@@ -6,7 +6,7 @@ import { createPublicClient } from "../../lib/supabase/public";
 import { fetchStoryCards, pagerFor } from "../../lib/stories";
 
 export const metadata = {
-  title: "Archive â€” Project Bihar Journal",
+  title: "Archive \u2014 MAITREYA",
   description: "Every published essay, reportage and argument, newest first.",
 };
 
@@ -50,7 +50,7 @@ export default async function JournalArchive({
         <p className="pj-archive-count">
           {total === 0
             ? "No pieces yet."
-            : `${first}â€“${last} of ${total} Â· newest first`}
+            : `${first}\u2013${last} of ${total} \u00b7 newest first`}
         </p>
       </section>
 
@@ -64,7 +64,7 @@ export default async function JournalArchive({
           <nav className="pj-pager" aria-label="Pagination">
             {hasPrev ? (
               <Link href={hrefFor(page - 1)} className="btn-secondary">
-                â† Newer
+                \u2190 Newer
               </Link>
             ) : (
               <span />
@@ -76,7 +76,7 @@ export default async function JournalArchive({
 
             {hasNext ? (
               <Link href={hrefFor(page + 1)} className="btn-secondary">
-                Older â†’
+                Older \u2192
               </Link>
             ) : (
               <span />

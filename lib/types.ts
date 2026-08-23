@@ -1,5 +1,5 @@
 /*
- * Shared type definitions for Project Bihar Journal.
+ * Shared type definitions for MAITREYA.
  *
  * These are the canonical shapes for database entities as fetched
  * from Supabase. Different pages SELECT different columns, but the

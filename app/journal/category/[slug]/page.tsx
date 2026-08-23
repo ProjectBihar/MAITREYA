@@ -25,11 +25,11 @@ export async function generateMetadata({
     .single();
 
   if (!category) {
-    return { title: "Section Not Found — Project Bihar Journal" };
+    return { title: "Section Not Found — MAITREYA" };
   }
 
   return {
-    title: `${category.name} — Project Bihar Journal`,
+    title: `${category.name} — MAITREYA`,
     description: `Essays and reporting in the ${category.name} section.`,
   };
 }

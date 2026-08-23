@@ -4,7 +4,7 @@ export default function Footer() {
   return (
     <footer className="publication-footer publication-width">
       <div className="publication-logo">
-        Project Bihar Journal
+        MAITREYA
       </div>
 
       <div>
@@ -14,7 +14,7 @@ export default function Footer() {
         </p>
 
         <small>
-          © 2026 Project Bihar Journal
+          © 2026 MAITREYA
         </small>
       </div>
 

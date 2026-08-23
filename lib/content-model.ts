@@ -1,5 +1,5 @@
 /**
- * Content model for Project Bihar Journal articles.
+ * Content model for MAITREYA articles.
  *
  * Two formats exist in the wild:
  *  1. LEGACY  — array of flat blocks (the pre-Tiptap hand-rolled editor).

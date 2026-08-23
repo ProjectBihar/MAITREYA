@@ -25,11 +25,11 @@ export async function generateMetadata({
     .single();
 
   if (!author) {
-    return { title: "Author Not Found — Project Bihar Journal" };
+    return { title: "Author Not Found — MAITREYA" };
   }
 
   return {
-    title: `${author.name} — Project Bihar Journal`,
+    title: `${author.name} — MAITREYA`,
     description:
       author.bio ??
       `Essays and reporting by ${author.name}.`,

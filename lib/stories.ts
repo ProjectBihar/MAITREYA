@@ -171,8 +171,8 @@ export async function fetchStoryCards({
       ? (coverUrls.get(row.cover_image_id) ?? null)
       : null,
     authorName: row.author_id
-      ? (authorNames.get(row.author_id) ?? "Project Bihar")
-      : "Project Bihar",
+      ? (authorNames.get(row.author_id) ?? "MAITREYA")
+      : "MAITREYA",
     categoryName: row.category_id
       ? (categoryNames.get(row.category_id) ?? null)
       : null,

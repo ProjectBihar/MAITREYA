@@ -598,6 +598,90 @@ a {
   font-size: 14px;
 }
 
+.article-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.14em;
+}
+
+.article-meta a:hover {
+  text-decoration-thickness: 0.1em;
+}
+
+
+/* =========================================================
+   15b. ARTICLE SUBSCRIBE CTA
+   ========================================================= */
+
+.article-subscribe {
+  max-width: 520px;
+  margin: 0 auto 72px;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.article-subscribe-label {
+  font: 12px Arial, sans-serif;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+.article-subscribe h2 {
+  font: 500 28px/1.15 var(--serif);
+  margin: 0 0 14px;
+}
+
+.article-subscribe-desc {
+  font: 15px/1.5 Arial, sans-serif;
+  color: var(--muted);
+  margin: 0 0 28px;
+}
+
+.article-subscribe form {
+  display: flex;
+  width: min(400px, 100%);
+  margin: 0 auto;
+}
+
+.article-subscribe input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 99px 0 0 99px;
+  padding: 13px 18px;
+  font: 14px Arial, sans-serif;
+  background: #fff;
+}
+
+.article-subscribe input:focus {
+  outline: none;
+  border-color: #999;
+}
+
+.article-subscribe button {
+  border: 1px solid var(--ink);
+  border-radius: 0 99px 99px 0;
+  background: var(--ink);
+  color: #fff;
+  padding: 13px 28px;
+  font: 600 13px/1 Arial, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.article-subscribe button:hover {
+  background: #333;
+}
+
+.article-subscribe button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 
 /* =========================================================
    15. ARTICLE BODY
@@ -713,11 +797,15 @@ a {
    ========================================================= */
 
 .more-stories {
-  border-top: 1px solid var(--line);
-
-  padding: 38px 0 0;
+  background: #f5f4f1;
+  padding: 64px 20px 72px;
 }
 
+.more-stories > p {
+  text-align: center;
+  font: 14px Arial, sans-serif;
+  margin: 0 0 33px;
+}
 
 .more-stories > div {
   display: grid;

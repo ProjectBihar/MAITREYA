@@ -161,7 +161,7 @@ export default async function ArticlePreviewPage({
           className="publication-logo"
           aria-label="Back to article editor"
         >
-          Project Bihar Journal
+          MAITREYA
         </Link>
 
         <div className="publication-actions">
@@ -191,7 +191,7 @@ export default async function ArticlePreviewPage({
 
               <div className="article-byline">
                 <span>
-                  BY {author?.name ?? "PROJECT BIHAR"}
+                  BY {author?.name ?? "MAITREYA"}
                 </span>
 
                 <span>{formattedDate}</span>

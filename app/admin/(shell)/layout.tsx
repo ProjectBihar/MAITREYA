@@ -16,8 +16,8 @@ export default function AdminShellLayout({
 
       <aside className="pj-sidebar">
         <Link href="/admin" className="pj-sidebar-brand">
-          Project Bihar
-          <small>Journal · H-panel</small>
+          MAITREYA
+          <small>H-panel</small>
         </Link>
 
         <nav className="pj-sidebar-nav" aria-label="Admin">

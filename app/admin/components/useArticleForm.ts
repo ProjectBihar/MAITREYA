@@ -31,6 +31,8 @@ export type ExistingArticle = {
   category_id: string | null;
   cover_image_id: string | null;
   cover_url: string | null;
+  cover_alt: string | null;
+  cover_credit: string | null;
   published_at: string | null;
   publish_at?: string | null;
   content: ArticleContent;
@@ -81,6 +83,8 @@ export function useArticleForm(
     article?.cover_url ?? null
   );
   const [coverRemoved, setCoverRemoved] = useState(false);
+  const [coverAlt, setCoverAlt] = useState(article?.cover_alt ?? "");
+  const [coverCredit, setCoverCredit] = useState(article?.cover_credit ?? "");
 
   const [busy, setBusy] = useState<"saving" | "publishing" | null>(null);
   const [saveState, setSaveState] = useState<
@@ -177,7 +181,10 @@ export function useArticleForm(
             supabase,
             coverFile,
             "covers",
-            { alt: cleanTitle }
+            {
+              alt: coverAlt.trim() || cleanTitle,
+              credit: coverCredit.trim() || null,
+            }
           );
         }
 
@@ -495,6 +502,8 @@ export function useArticleForm(
     editorialOrder,
     doc,
     coverPreview,
+    coverAlt,
+    coverCredit,
     busy,
     statusLabel,
     stats,
@@ -526,6 +535,14 @@ export function useArticleForm(
     updateSlug,
     handleCoverChange,
     removeCover,
+    setCoverAlt: (value: string) => {
+      setCoverAlt(value);
+      markDirty();
+    },
+    setCoverCredit: (value: string) => {
+      setCoverCredit(value);
+      markDirty();
+    },
     persist,
     persistPreservingStatus,
     saveSnapshot,

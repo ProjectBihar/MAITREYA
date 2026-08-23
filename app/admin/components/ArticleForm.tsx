@@ -264,6 +264,28 @@ export default function ArticleForm({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={form.coverPreview} alt="Cover preview" />
 
+            <div className="pj-cover-meta-fields">
+              <label className="pj-cover-field">
+                <span>Alt text</span>
+                <input
+                  type="text"
+                  value={form.coverAlt}
+                  onChange={(e) => form.setCoverAlt(e.target.value)}
+                  placeholder="Describe the image for accessibility"
+                />
+              </label>
+
+              <label className="pj-cover-field">
+                <span>Credit / Source</span>
+                <input
+                  type="text"
+                  value={form.coverCredit}
+                  onChange={(e) => form.setCoverCredit(e.target.value)}
+                  placeholder="Photographer or source"
+                />
+              </label>
+            </div>
+
             <button
               type="button"
               onClick={form.removeCover}

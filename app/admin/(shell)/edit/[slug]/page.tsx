@@ -46,11 +46,13 @@ export default async function EditArticlePage({
   }
 
   let coverUrl: string | null = null;
+  let coverAlt: string | null = null;
+  let coverCredit: string | null = null;
 
   if (article.cover_image_id) {
     const { data: media } = await supabase
       .from("media")
-      .select("storage_path")
+      .select("storage_path, alt_text, credit")
       .eq("id", article.cover_image_id)
       .single();
 
@@ -58,12 +60,16 @@ export default async function EditArticlePage({
       coverUrl = supabase.storage
         .from("article-images")
         .getPublicUrl(media.storage_path).data.publicUrl;
+      coverAlt = media.alt_text ?? null;
+      coverCredit = media.credit ?? null;
     }
   }
 
   const existing: ExistingArticle = {
     ...(article as unknown as ExistingArticle),
     cover_url: coverUrl,
+    cover_alt: coverAlt,
+    cover_credit: coverCredit,
   };
 
   return (

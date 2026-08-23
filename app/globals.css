@@ -2122,6 +2122,39 @@ a {
   margin-top: 8px;
 }
 
+.pj-cover-meta-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pj-cover-field {
+  display: grid;
+  gap: 4px;
+}
+
+.pj-cover-field span {
+  font: 600 11px/1 Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.pj-cover-field input {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: 14px/1.4 Arial, sans-serif;
+  background: #fff;
+  transition: border-color 0.15s ease;
+}
+
+.pj-cover-field input:focus {
+  outline: none;
+  border-color: #999;
+}
+
 /* Buttons */
 
 .btn-primary,

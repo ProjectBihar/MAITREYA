@@ -1,5 +1,0 @@
-  ▲ Next.js 14.2.30
-  - Local:        http://localhost:3121
-
- ✓ Starting...
- ✓ Ready in 796ms

@@ -17,7 +17,11 @@ discoverability with dashboard/media/taxonomy/search/menu, SEO metadata + OG
 cards + JSON-LD, performance via ISR + next/image + beacon views, and power
 tools (revisions, scheduled publishing, ⌘K palette, dashboard analytics). Auth
 includes password recovery flow. Published articles persist their status on save.
-Login page fully styled. 202 automated browser checks pass across 5 test suites (qa-public 42, qa-editor 27, qa-admin 46, e2e-quote 5, qa-auth 82). All migrations applied. All gates green: tsc 0, lint clean, build green.
+Login page fully styled. Cover pipeline hardened: uploads roll back only on
+article-write failure, alt/credit persist to media, unload guard protects
+unsaved work. 210 automated checks pass across 5 suites (qa-public 42,
+qa-editor 27, qa-admin 46, e2e-quote 5, qa-auth 90 — cover now verified
+against live DB + storage). All gates green: tsc 0, lint clean, build green.
 
 **Composite maturity: ~85% of an MVP-quality publication; ~55% of the world-class bar.**
 
@@ -56,7 +60,7 @@ exists (D-07/D-18), and run Lighthouse against the deployed URL.
 - qa-editor.mjs → 27/27 ✅ (slug, subtitle, author UI, cover upload, schedule, Tiptap: bold/italic/H2/lists/quote/hr/link/undo/redo/images/⌘S)
 - qa-admin.mjs → 46/46 ✅ (login page, reset password validation, auth callback, admin auth gates, API auth gates, public smoke, editor harness)
 - e2e-quote.mjs → 5/5 ✅ (slash menu, toolbar, markdown input, roundtrip, no duplication)
-- qa-auth.mjs → 82/82 ✅ (login, dashboard CRUD, article lifecycle, cover upload/change/remove, publish/unpublish/republish with frontend verification, duplicate/delete, status preservation with frontend verification, revisions panel, scheduling, ⌘K palette, inline author create, editor marks/slash/undo/redo, cleanup)
+- qa-auth.mjs → 90/90 ✅ (login, dashboard CRUD, full article lifecycle, cover upload verified against DB+storage (alt/credit match, HTTP 200, no duplicate on resave), publish/unpublish/republish with frontend verification, duplicate/delete, status preservation, revisions, scheduling, ⌘K, inline author create, editor marks/commands, cleanup incl. cover media)
 
 ## Project status snapshot
 

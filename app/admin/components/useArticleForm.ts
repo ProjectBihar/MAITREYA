@@ -136,7 +136,7 @@ export function useArticleForm(
     setCoverPreview(URL.createObjectURL(file));
     setCoverRemoved(false);
     markDirty();
-    toast("Cover attached — remember to save.", "success");
+    toast("Cover attached — it uploads the next time you save.", "success");
   }
 
   function removeCover() {
@@ -173,7 +173,11 @@ export function useArticleForm(
       setBusy(requestedStatus === "published" ? "publishing" : "saving");
       if (!options.silent) setSaveState("saving");
 
-      let uploadedCover: { id: string; storagePath: string } | null = null;
+      let uploadedCover: {
+        id: string;
+        storagePath: string;
+        publicUrl: string | null;
+      } | null = null;
 
       try {
         if (coverFile) {
@@ -234,52 +238,66 @@ export function useArticleForm(
         let articleId = article?.id;
         let finalSlug = cleanSlug;
 
-        if (mode === "new") {
-          payload.featured = false;
-          payload.editorial_order = 0;
-          payload.published_at =
-            effectiveStatus === "published"
-              ? new Date().toISOString()
-              : null;
+        /*
+         * Cover-integrity rule: a freshly-uploaded cover is rolled back
+         * ONLY when the article write itself fails. Later steps (featured
+         * RPC, revision snapshot) must never destroy a live cover link.
+         */
+        try {
+          if (mode === "new") {
+            payload.featured = false;
+            payload.editorial_order = 0;
+            payload.published_at =
+              effectiveStatus === "published"
+                ? new Date().toISOString()
+                : null;
 
-          const { data, error: insertError } = await supabase
-            .from("articles")
-            .insert(payload)
-            .select("id, slug")
-            .single();
+            const { data, error: insertError } = await supabase
+              .from("articles")
+              .insert(payload)
+              .select("id, slug")
+              .single();
 
-          if (insertError || !data)
-            throw insertError ?? new Error("Insert failed.");
+            if (insertError || !data)
+              throw insertError ?? new Error("Insert failed.");
 
-          articleId = data.id as string;
-          finalSlug = data.slug as string;
-        } else {
-          if (
-            effectiveStatus === "published" &&
-            !wasPublished &&
-            !article?.published_at
-          ) {
-            payload.published_at = new Date().toISOString();
+            articleId = data.id as string;
+            finalSlug = data.slug as string;
+          } else {
+            if (
+              effectiveStatus === "published" &&
+              !wasPublished &&
+              !article?.published_at
+            ) {
+              payload.published_at = new Date().toISOString();
+            }
+
+            /*
+             * Featured positions are owned by the database ordering
+             * function, so they are written through RPC below rather
+             * than trusted to this direct update.
+             */
+            payload.featured =
+              effectiveStatus === "published" ? featured : false;
+            payload.editorial_order =
+              effectiveStatus === "published" && featured
+                ? Math.max(1, editorialOrder)
+                : 0;
+
+            const { error: updateError } = await supabase
+              .from("articles")
+              .update(payload)
+              .eq("id", article!.id);
+
+            if (updateError) throw updateError;
           }
-
-          /*
-           * Featured positions are owned by the database ordering
-           * function, so they are written through RPC below rather
-           * than trusted to this direct update.
-           */
-          payload.featured =
-            effectiveStatus === "published" ? featured : false;
-          payload.editorial_order =
-            effectiveStatus === "published" && featured
-              ? Math.max(1, editorialOrder)
-              : 0;
-
-          const { error: updateError } = await supabase
-            .from("articles")
-            .update(payload)
-            .eq("id", article!.id);
-
-          if (updateError) throw updateError;
+        } catch (writeError) {
+          if (uploadedCover) {
+            const failed = uploadedCover;
+            uploadedCover = null;
+            void cleanupUploadedMedia(supabase, [failed]);
+          }
+          throw writeError;
         }
 
         if (effectiveStatus === "published" && featured && articleId) {
@@ -298,6 +316,11 @@ export function useArticleForm(
         dirtyRef.current = false;
         setSaveState("saved");
         setCoverFile(null);
+
+        /* Reflect persisted truth: blob preview → server URL. */
+        if (uploadedCover?.publicUrl) {
+          setCoverPreview(uploadedCover.publicUrl);
+        }
 
         /*
          * Revision snapshot (Phase 7): capture the state that just went
@@ -318,12 +341,13 @@ export function useArticleForm(
         }
 
         if (!options.silent) {
+          const coverNote = uploadedCover ? " · cover uploaded" : "";
           toast(
             isScheduled
               ? `Scheduled for ${scheduledFor!.toLocaleString("en-GB")}.`
               : effectiveStatus === "published"
-                ? "Article published."
-                : "Draft saved.",
+                ? `Article published.${coverNote}`
+                : `Draft saved.${coverNote}`,
             "success"
           );
         }
@@ -336,10 +360,6 @@ export function useArticleForm(
 
         return true;
       } catch (error) {
-        if (uploadedCover) {
-          void cleanupUploadedMedia(supabase, [uploadedCover]);
-        }
-
         if (!options.silent) setSaveState("idle");
 
         toast(
@@ -363,6 +383,8 @@ export function useArticleForm(
       doc,
       coverFile,
       coverRemoved,
+      coverAlt,
+      coverCredit,
       featured,
       editorialOrder,
       publishAt,
@@ -467,6 +489,22 @@ export function useArticleForm(
 
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [persistPreservingStatus]);
+
+  /*
+   * Unsaved-change guard: a cover attached (or any edit) that has not
+   * reached the database yet must survive an accidental tab close or
+   * reload — the browser asks before discarding.
+   */
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
 
   const stats = useMemo(() => {
     const words = doc ? wordCount(doc as ArticleContent) : 0;

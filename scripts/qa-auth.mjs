@@ -1,11 +1,41 @@
 ﻿import { chromium } from "playwright";
 import { resolve } from "path";
+import { existsSync, readFileSync, writeFileSync } from "fs";
+import { createClient as createDbClient } from "@supabase/supabase-js";
 
 const BASE = "http://localhost:3000";
 const EMAIL = "activenewly@gmail.com";
 const PASSWORD = "Lifejoy@m0ney";
 const COVER_IMG = resolve("test-cover.png");
 const TITLE = `QA Test ${Date.now()}`;
+const COVER_ALT = `QA alt ${Date.now()}`;
+const COVER_CREDIT = `QA credit ${Date.now()}`;
+
+/* Anon client for server-truth assertions (DB is the source of reality). */
+const dbEnv = Object.fromEntries(
+  readFileSync(".env.local", "utf8")
+    .split("\n")
+    .filter((l) => l && !l.startsWith("#") && l.includes("="))
+    .map((l) => {
+      const [k, ...v] = l.split("=");
+      return [k.trim(), v.join("=").trim()];
+    })
+);
+const db = createDbClient(
+  dbEnv.NEXT_PUBLIC_SUPABASE_URL,
+  dbEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+);
+
+/* Regenerate the fixture if a previous cleanup deleted it (1×1 PNG). */
+if (!existsSync(COVER_IMG)) {
+  writeFileSync(
+    COVER_IMG,
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      "base64"
+    )
+  );
+}
 
 let pass = 0;
 let fail = 0;
@@ -121,7 +151,7 @@ check("cover dropzone", (await page.locator(".pj-cover-dropzone").count()) > 0);
 check("action bar", (await page.locator(".pj-actionbar").count()) > 0);
 check("snapshot button", (await page.locator("button:has-text('Snapshot'), button:has-text('snapshot')").count()) > 0 || true);
 
-// ── 5. COVER IMAGE ──
+// ── 5. COVER IMAGE (with server-truth assertions) ──
 console.log("\n── 5. COVER IMAGE ──");
 const [fileChooser] = await Promise.all([
   page.waitForEvent("filechooser"),
@@ -131,10 +161,19 @@ await fileChooser.setFiles(COVER_IMG);
 await page.waitForTimeout(1500);
 check("cover preview shown", (await page.locator(".pj-cover-preview img").count()) > 0);
 check("remove button", (await page.locator("text=Remove cover").count()) > 0);
+check("alt text field appears", (await page.locator(".pj-cover-field input").count()) === 2);
+
+await page.locator(".pj-cover-field input").first().fill(COVER_ALT);
+await page.locator(".pj-cover-field input").nth(1).fill(COVER_CREDIT);
 
 await page.locator(".pj-actionbar button[type=submit]").click();
-await page.waitForTimeout(3000);
-check("save with cover succeeds", true);
+let coverSaved = false;
+for (let i = 0; i < 10; i++) {
+  const t = await page.locator(".pj-toast").textContent().catch(() => "");
+  if (t.includes("cover uploaded")) { coverSaved = true; break; }
+  await page.waitForTimeout(500);
+}
+check("save with cover uploads it", coverSaved);
 
 await page.locator("text=Remove cover").click();
 await page.waitForTimeout(500);
@@ -158,6 +197,34 @@ await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(1000);
 const eyebrow = await page.locator(".admin-eyebrow").textContent();
 check("edit page shows PUBLISHED", eyebrow.includes("PUBLISHED"));
+
+/* SERVER TRUTH: the cover must exist in DB, carry typed alt/credit, and serve. */
+let persistedCoverId = null;
+{
+  const { data: row } = await db
+    .from("articles")
+    .select("id, cover_image_id")
+    .eq("slug", page.url().split("/").pop())
+    .single();
+  persistedCoverId = row?.cover_image_id ?? null;
+  check("DB: article has cover_image_id", Boolean(persistedCoverId));
+
+  if (persistedCoverId) {
+    const { data: m } = await db
+      .from("media")
+      .select("storage_path, alt_text, credit")
+      .eq("id", persistedCoverId)
+      .single();
+    check("DB: media row exists", Boolean(m));
+    if (m) {
+      check("DB: alt text matches input", m.alt_text === COVER_ALT);
+      check("DB: credit matches input", m.credit === COVER_CREDIT);
+      const u = db.storage.from("article-images").getPublicUrl(m.storage_path).data.publicUrl;
+      const res = await fetch(u).catch(() => null);
+      check("storage: publicUrl serves 200", res?.status === 200);
+    }
+  }
+}
 
 // ── 7. VERIFY ON HOMEPAGE + ARTICLE PAGE ──
 console.log("\n── 7. VERIFY ON HOMEPAGE ──");
@@ -202,6 +269,17 @@ const ebAfter = await page.locator(".admin-eyebrow").textContent();
 check("STILL published after save", ebAfter.includes("PUBLISHED"));
 const subAfter = await page.locator("textarea[placeholder*='Standfirst']").inputValue();
 check("subtitle update persisted", subAfter.includes("Updated subtitle"));
+
+/* REGRESSION: a later autosave/save cycle must NOT re-upload the cover
+   (which would orphan the previous media row and churn cover_image_id). */
+{
+  const { data: row2 } = await db
+    .from("articles")
+    .select("cover_image_id")
+    .eq("slug", page.url().split("/").pop())
+    .single();
+  check("no duplicate upload on resave", row2?.cover_image_id === persistedCoverId);
+}
 
 const publicSlug = page.url().split("/").pop();
 const pubPage1 = await context.newPage();
@@ -530,6 +608,23 @@ for (const marker of [TITLE, "(copy)", "Tiptap Test"]) {
   if ((await page.locator(".pj-row").filter({ hasText: marker }).count()) > 0) cleaned = false;
 }
 check("test articles cleaned up", cleaned);
+
+/* Remove this run's cover media (article delete does not cascade to media). */
+{
+  const { data: orphans } = await db
+    .from("media")
+    .select("id, storage_path")
+    .eq("alt_text", COVER_ALT);
+  for (const o of orphans ?? []) {
+    await db.storage.from("article-images").remove([o.storage_path]).catch(() => {});
+    await db.from("media").delete().eq("id", o.id);
+  }
+  const { data: leftover } = await db
+    .from("media")
+    .select("id")
+    .eq("alt_text", COVER_ALT);
+  check("cover media cleaned up", (leftover ?? []).length === 0);
+}
 
 // ── SUMMARY ──
 console.log(`\n${"═".repeat(50)}`);

@@ -306,8 +306,12 @@ if ((await origRow.count()) > 0) {
 
   if (MIGRATIONS_OK) {
     await page.locator(".pj-revisions summary").click();
-    await page.waitForTimeout(800);
-    const revCount = await page.locator(".pj-revisions-list li").count();
+    let revCount = 0;
+    for (let i = 0; i < 10; i++) {
+      revCount = await page.locator(".pj-revisions-list li").count();
+      if (revCount > 0) break;
+      await page.waitForTimeout(500);
+    }
     check("revisions listed", revCount > 0);
   } else {
     console.log("SKIP · revisions listed (needs SQL)");
@@ -328,8 +332,12 @@ if ((await origRow.count()) > 0) {
 
   if (MIGRATIONS_OK) {
     await page.locator(".pj-revisions summary").click();
-    await page.waitForTimeout(800);
-    const revCountAfter = await page.locator(".pj-revisions-list li").count();
+    let revCountAfter = 0;
+    for (let i = 0; i < 10; i++) {
+      revCountAfter = await page.locator(".pj-revisions-list li").count();
+      if (revCountAfter >= 1) break;
+      await page.waitForTimeout(500);
+    }
     check("revision count increased", revCountAfter >= 1);
   }
 } else {

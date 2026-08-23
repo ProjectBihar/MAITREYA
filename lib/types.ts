@@ -28,6 +28,10 @@ export type Article = {
   cover_image_id: string | null;
   featured: boolean;
   editorial_order: number;
+  /** Migration 0002 — populated only when selected. */
+  view_count?: number | null;
+  /** Migration 0005 — scheduled publication time (draft until due). */
+  publish_at?: string | null;
 };
 
 /** Author record. */

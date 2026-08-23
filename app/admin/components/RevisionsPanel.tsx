@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "./Toasts";
+
+type Revision = {
+  id: string;
+  title: string;
+  origin: "publish" | "manual" | "pre-restore";
+  created_at: string;
+};
+
+const ORIGIN_LABEL: Record<Revision["origin"], string> = {
+  publish: "Published",
+  manual: "Snapshot",
+  "pre-restore": "Before restore",
+};
+
+/*
+ * Revision history (Phase 7): lists recent restore points for the
+ * article and restores them (two-step inline confirm). Restores are
+ * themselves snapshotted server-side, so nothing is ever lost.
+ */
+export default function RevisionsPanel({ articleId }: { articleId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [revisions, setRevisions] = useState<Revision[] | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    if (!open || loaded.current) return;
+
+    loaded.current = true;
+
+    void fetch(`/api/revisions?articleId=${articleId}`)
+      .then((r) => r.json())
+      .then((data) => setRevisions(data.revisions ?? []))
+      .catch(() => setRevisions([]));
+  }, [open, articleId]);
+
+  async function restore(revisionId: string) {
+    setBusy(true);
+
+    try {
+      const res = await fetch("/api/revisions/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revisionId }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast(data.error ?? "Restore failed.", "error");
+        return;
+      }
+
+      toast("Revision restored.", "success");
+      setConfirming(null);
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function formatDate(value: string) {
+    return new Date(value).toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  return (
+    <details
+      className="pj-revisions"
+      onToggle={(event) =>
+        setOpen((event.target as HTMLDetailsElement).open)
+      }
+    >
+      <summary>Revision history</summary>
+
+      {!revisions ? (
+        <p className="pj-revisions-empty">Loading…</p>
+      ) : revisions.length === 0 ? (
+        <p className="pj-revisions-empty">
+          No restore points yet. Snapshots are captured on every publish,
+          before every restore, and via the Snapshot button.
+        </p>
+      ) : (
+        <ul className="pj-revisions-list">
+          {revisions.map((revision) => (
+            <li key={revision.id}>
+              <span className="pj-revision-origin">
+                {ORIGIN_LABEL[revision.origin]}
+              </span>
+
+              <span className="pj-revision-date">
+                {formatDate(revision.created_at)}
+              </span>
+
+              <span className="pj-revision-title">
+                {revision.title}
+              </span>
+
+              {confirming === revision.id ? (
+                <span className="pj-revision-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={busy}
+                    onClick={() => void restore(revision.id)}
+                  >
+                    Confirm restore
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setConfirming(null)}
+                  >
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="pj-mini-btn"
+                  onClick={() => setConfirming(revision.id)}
+                >
+                  Restore
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}

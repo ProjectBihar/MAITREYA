@@ -127,12 +127,29 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                     Featured{row.editorial_order ? ` · ${row.editorial_order}` : ""}
                   </span>
                 )}
+
+                {!row.featured &&
+                  row.status !== "published" &&
+                  row.publish_at &&
+                  new Date(row.publish_at).getTime() > Date.now() && (
+                    <span className="pj-chip scheduled">
+                      Scheduled ·{" "}
+                      {new Date(row.publish_at).toLocaleString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  )}
               </div>
 
               <p className="pj-row-meta">
                 /journal/{row.slug} · {row.authorName}
                 {row.categoryName ? ` · ${row.categoryName}` : ""} ·{" "}
                 {formatDate(row.published_at)}
+                {typeof row.view_count === "number" &&
+                  ` · ${row.view_count.toLocaleString()} views`}
               </p>
             </div>
 

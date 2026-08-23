@@ -100,3 +100,9 @@ Agents must consult this log BEFORE changing architecture.
 - **Rationale:** biggest CWV levers first; publish→live latency drops from "next request after rebuild" to instant; bounded query removes the table-scan time bomb.
 - **Tradeoffs:** listing pages (archive/sections/authors/search) remain dynamic because pagination is searchParams-driven — revisit if they need caching; a saved draft can take up to 60s to appear publicly if the revalidate call fails (fire-and-forget by design).
 - **Status:** Adopted. Phase 5 complete.
+
+## D-22 · 2026-08-23 — Phase 7 power tools: revisions, lazy scheduling, ⌘K
+- **Decision:** (1) `article_revisions` table; snapshots on every publish, pre-restore, and manual Snapshot button; restore always preserves the overwritten state. (2) Scheduled publishing via `articles.publish_at`: future time converts Publish→Schedule (row stays draft); promotion is LAZY — runs inline on dashboard visits and via admin-gated `/api/publish-due`; no cron, no paid scheduler (D-09). (3) ⌘K palette with nav + article search. (4) Analytics = self-hosted view_count surfaced in dashboard rows.
+- **Rationale:** editorial mistakes must be recoverable before launch; ₹0 constraint rules out external schedulers/analytics vendors; founder's own visits are a reliable clock at solo scale.
+- **Tradeoffs:** scheduled pieces publish only when someone opens the dashboard (or /api/publish-due is hit) — acceptable pre-launch; revisions capped at 12 listed, unlimited stored.
+- **Status:** Adopted. Phase 7 complete. Migration 0005 pending founder apply.

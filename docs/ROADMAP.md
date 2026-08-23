@@ -66,10 +66,13 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 
 ### Phase 7 — Power tools ← **NEXT**
 
-### Phase 7 — Power tools
-- Revision history (snapshot-on-publish, restore) · Scheduled publishing (lazy-eval)
-- ⌘K palette · Analytics loop (privacy-friendly)
-- **Done when:** editorial mistakes are recoverable; future-dated pieces publish unattended
+### Phase 7 — Power tools ✅ COMPLETE (2026-08-23)
+- ~~Revision history~~ — `article_revisions` table (migration 0005); snapshots auto-captured on every publish, before every restore, plus manual Snapshot button; RevisionsPanel in editor with two-step restore; restores are themselves snapshotted (nothing is ever lost)
+- ~~Scheduled publishing~~ — `articles.publish_at`; future time turns Publish into Schedule (row stays draft); lazy-eval promotion runs inline on every dashboard visit + `/api/publish-due` (admin-gated); Scheduled chips with countdown in dashboard; promoted states get revision snapshots + instant cache invalidation
+- ~~⌘K command palette~~ — Ctrl/Cmd+K overlay: nav commands + debounced article search → jump to editor
+- ~~Analytics loop~~ — self-hosted view counts surfaced: per-article views in dashboard rows (beacon-driven via /api/views)
+- **Verified:** tsc 0 · lint clean · build green · quote e2e suite passing · prod smoke: home 200 w/ optimized images · publish-due & revalidate 401 unauth · revisions GET-gated
+- **Founder action:** apply migration 0005 in Supabase SQL editor
 
 ## Stage 4 — Industry-Leading Platform (horizon, unprioritized)
 

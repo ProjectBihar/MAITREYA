@@ -9,6 +9,7 @@ import {
   type Option,
 } from "./useArticleForm";
 import TiptapEditor from "./TiptapEditor";
+import RevisionsPanel from "./RevisionsPanel";
 
 export default function ArticleForm({
   mode,
@@ -210,6 +211,22 @@ export default function ArticleForm({
             }}
           />
         </label>
+
+        <div className="pj-field">
+          <span className="pj-field-name">
+            Schedule publication (optional)
+          </span>
+
+          <input
+            type="datetime-local"
+            value={form.publishAt}
+            onChange={(event) => form.setPublishAt(event.target.value)}
+          />
+
+          <small className="pj-field-hint">
+            With a future time set, Publish schedules instead of going live.
+          </small>
+        </div>
       </div>
 
       <label className="pj-checkbox-row">
@@ -303,6 +320,18 @@ export default function ArticleForm({
         </button>
 
         {mode === "edit" && article && (
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={Boolean(form.busy)}
+            onClick={() => void form.saveSnapshot()}
+            title="Save a restore point for this article"
+          >
+            Snapshot
+          </button>
+        )}
+
+        {mode === "edit" && article && (
           <>
             <Link
               href={`/admin/preview/${article.id}`}
@@ -331,6 +360,10 @@ export default function ArticleForm({
           {form.stats.minutes} min read
         </span>
       </div>
+
+      {mode === "edit" && article && (
+        <RevisionsPanel articleId={article.id} />
+      )}
     </form>
   );
 }

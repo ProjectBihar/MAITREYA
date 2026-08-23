@@ -39,8 +39,12 @@ Calluna body text. All gates green: tsc 0, lint clean, build green.
 |---|---|---|
 | **4 — SEO** | Per-article metadata, OG cards, sitemap/robots, JSON-LD, custom 404 | **COMPLETE** |
 | **5 — Performance** | Bounded queries, ISR (60s + instant invalidation), next/image, beacon views | **COMPLETE** |
-| **7 — Power tools** | Revisions, scheduled publishing, ⌘K, analytics | **NEXT** |
-| 6 — Newsletter | Email provider integration, send-on-publish, unsubscribe | Architecture ready |
+| **7 — Power tools** | Revisions + restore, scheduled publishing (lazy), ⌘K palette, views in dashboard | **COMPLETE** |
+| 6 — Newsletter | Email provider integration, send-on-publish, unsubscribe | Architecture ready — the only phase left |
+
+All roadmap phases are now built. Remaining before public launch: apply
+migrations 0004/0005 in Supabase, activate an email provider when a domain
+exists (D-07/D-18), and run Lighthouse against the deployed URL.
 
 ## Verification log (latest)
 

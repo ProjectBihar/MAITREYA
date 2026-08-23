@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import SignOutButton from "../SignOutButton";
 import ToastHost from "../components/Toasts";
+import CommandPalette from "../components/CommandPalette";
 
 export default function AdminShellLayout({
   children,
@@ -11,6 +12,7 @@ export default function AdminShellLayout({
   return (
     <div className="pj-shell">
       <ToastHost />
+      <CommandPalette />
 
       <aside className="pj-sidebar">
         <Link href="/admin" className="pj-sidebar-brand">

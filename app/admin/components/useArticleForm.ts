@@ -32,6 +32,7 @@ export type ExistingArticle = {
   cover_image_id: string | null;
   cover_url: string | null;
   published_at: string | null;
+  publish_at?: string | null;
   content: ArticleContent;
 };
 
@@ -68,6 +69,10 @@ export function useArticleForm(
   const [featured, setFeatured] = useState(article?.featured ?? false);
   const [editorialOrder, setEditorialOrder] = useState(
     article?.editorial_order ?? 0
+  );
+
+  const [publishAt, setPublishAt] = useState(
+    article?.publish_at ? article.publish_at.slice(0, 16) : ""
   );
 
   const [doc, setDoc] = useState<unknown>(article?.content ?? undefined);
@@ -184,6 +189,23 @@ export function useArticleForm(
 
         const wasPublished = article?.status === "published";
 
+        /*
+         * Scheduled publishing (Phase 7): a future publish_at turns
+         * "Publish" into "Schedule" — the row stays a draft until the
+         * lazy-eval promoter (/api/publish-due) flips it at due time.
+         */
+        const scheduledFor = publishAt ? new Date(publishAt) : null;
+        const isScheduled =
+          requestedStatus === "published" &&
+          !wasPublished &&
+          scheduledFor !== null &&
+          !Number.isNaN(scheduledFor.getTime()) &&
+          scheduledFor.getTime() > Date.now();
+
+        const effectiveStatus: "draft" | "published" = isScheduled
+          ? "draft"
+          : requestedStatus;
+
         const payload: Record<string, unknown> = {
           title: cleanTitle,
           subtitle: subtitle.trim() || null,
@@ -192,7 +214,8 @@ export function useArticleForm(
           category_id: categoryId,
           cover_image_id: coverId,
           content: doc,
-          status: requestedStatus,
+          status: effectiveStatus,
+          publish_at: isScheduled ? scheduledFor!.toISOString() : null,
         };
 
         let articleId = article?.id;
@@ -202,7 +225,7 @@ export function useArticleForm(
           payload.featured = false;
           payload.editorial_order = 0;
           payload.published_at =
-            requestedStatus === "published"
+            effectiveStatus === "published"
               ? new Date().toISOString()
               : null;
 
@@ -219,7 +242,7 @@ export function useArticleForm(
           finalSlug = data.slug as string;
         } else {
           if (
-            requestedStatus === "published" &&
+            effectiveStatus === "published" &&
             !wasPublished &&
             !article?.published_at
           ) {
@@ -231,9 +254,10 @@ export function useArticleForm(
            * function, so they are written through RPC below rather
            * than trusted to this direct update.
            */
-          payload.featured = requestedStatus === "published" ? featured : false;
+          payload.featured =
+            effectiveStatus === "published" ? featured : false;
           payload.editorial_order =
-            requestedStatus === "published" && featured
+            effectiveStatus === "published" && featured
               ? Math.max(1, editorialOrder)
               : 0;
 
@@ -245,7 +269,7 @@ export function useArticleForm(
           if (updateError) throw updateError;
         }
 
-        if (requestedStatus === "published" && featured && articleId) {
+        if (effectiveStatus === "published" && featured && articleId) {
           const { error: rpcError } = await supabase.rpc(
             "set_article_editorial_order",
             {
@@ -262,11 +286,31 @@ export function useArticleForm(
         setSaveState("saved");
         setCoverFile(null);
 
+        /*
+         * Revision snapshot (Phase 7): capture the state that just went
+         * live so any publish is restorable. Silent — never blocks the
+         * editorial loop.
+         */
+        if (effectiveStatus === "published" && articleId) {
+          void supabase
+            .from("article_revisions")
+            .insert({
+              article_id: articleId,
+              title: cleanTitle,
+              subtitle: subtitle.trim() || null,
+              content: doc,
+              origin: "publish",
+            })
+            .then(undefined, () => undefined);
+        }
+
         if (!options.silent) {
           toast(
-            requestedStatus === "published"
-              ? "Article published."
-              : "Draft saved.",
+            isScheduled
+              ? `Scheduled for ${scheduledFor!.toLocaleString("en-GB")}.`
+              : effectiveStatus === "published"
+                ? "Article published."
+                : "Draft saved.",
             "success"
           );
         }
@@ -308,12 +352,40 @@ export function useArticleForm(
       coverRemoved,
       featured,
       editorialOrder,
+      publishAt,
       article,
       mode,
       router,
       supabase,
     ]
   );
+
+  /*
+   * Manual snapshot (Phase 7): founder-visible checkpoint that also
+   * serves as the entry point for risky edits.
+   */
+  const saveSnapshot = useCallback(async (): Promise<boolean> => {
+    if (!article || !doc) {
+      toast("Nothing to snapshot yet.", "error");
+      return false;
+    }
+
+    const { error } = await supabase.from("article_revisions").insert({
+      article_id: article.id,
+      title: title.trim() || article.title,
+      subtitle: subtitle.trim() || null,
+      content: doc,
+      origin: "manual",
+    });
+
+    if (error) {
+      toast("Snapshot failed.", "error");
+      return false;
+    }
+
+    toast("Snapshot saved.", "success");
+    return true;
+  }, [article, doc, title, subtitle, supabase]);
 
   const persistRef = useRef(persist);
   persistRef.current = persist;
@@ -434,6 +506,12 @@ export function useArticleForm(
     handleCoverChange,
     removeCover,
     persist,
+    saveSnapshot,
+    publishAt,
+    setPublishAt: (value: string) => {
+      setPublishAt(value);
+      markDirty();
+    },
     createAuthor: async (name: string): Promise<Option | null> => {
       const trimmed = name.trim();
       if (!trimmed) return null;

@@ -1688,11 +1688,18 @@ a {
   display: flex;
   gap: 6px;
   align-items: stretch;
+  min-width: 0;
 }
 
+/*
+ * width:0 + flex-grow kills the browser's intrinsic input `size`
+ * min-width — without it the row overflows its grid track and the
+ * button slides underneath the adjacent column (hit-testing dies).
+ */
 .pj-field-row > select,
 .pj-field-row > input {
-  flex: 1;
+  flex: 1 1 auto;
+  width: 0;
   min-width: 0;
 }
 

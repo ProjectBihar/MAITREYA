@@ -219,7 +219,20 @@ export default function TiptapEditor({
         return;
       }
 
+      const beforeRun = JSON.stringify(editor.getJSON());
       item.run(editor);
+
+      if (JSON.stringify(editor.getJSON()) === beforeRun) {
+        const inList =
+          editor.isActive("listItem") ||
+          editor.isActive("bulletList") ||
+          editor.isActive("orderedList");
+
+        if (inList) {
+          editor.chain().focus().liftListItem("listItem").run();
+          item.run(editor);
+        }
+      }
     },
     [editor]
   );

@@ -106,3 +106,8 @@ Agents must consult this log BEFORE changing architecture.
 - **Rationale:** editorial mistakes must be recoverable before launch; ₹0 constraint rules out external schedulers/analytics vendors; founder's own visits are a reliable clock at solo scale.
 - **Tradeoffs:** scheduled pieces publish only when someone opens the dashboard (or /api/publish-due is hit) — acceptable pre-launch; revisions capped at 12 listed, unlimited stored.
 - **Status:** Adopted. Phase 7 complete. Migration 0005 pending founder apply.
+
+## D-23 · 2026-08-23 — Auth recovery + published-article save fix
+- **Decision:** (1) Added full password-reset flow: Forgot Password link on login → `resetPasswordForEmail` → `/auth/callback` (code exchange) → `/admin/reset-password` (client-side `updateUser`). Middleware exempts reset-password from auth gating. (2) Fixed published articles being silently demoted to draft on save — two root causes: edit page query was missing `publish_at` (schedule info lost on load), and autosave called `persist("draft")` unconditionally. Now autosave preserves the article's current status. (3) Login page fully styled to match editorial design system.
+- **Rationale:** password recovery is table-stakes for any authenticated app; the published→draft bug was silently destroying editorial state; login page had zero CSS (classes existed but were never styled).
+- **Status:** Adopted.

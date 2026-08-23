@@ -1,6 +1,6 @@
 # Current State
 
-**Last updated:** 2026-08-23 (post Phase 4 — SEO + shared types + newsletter)
+**Last updated:** 2026-08-23 (post auth recovery + published-article fix)
 **Rule:** This file always reflects the latest verified state of the repository.
 Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
@@ -10,16 +10,17 @@ Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
 The project is a pre-launch online magazine ("Project Bihar Journal") built on
 Next.js 14 App Router + Supabase. The core editorial loop — write, publish,
-read — works end-to-end against live Supabase; the build passes. Phases 0–3 are
-complete: TS/lint stabilized (Phase 0), Tiptap newsroom with unified form and
-autosave (Phase 1), reader experience with drop caps/progress/related stories
-(Phase 2), and full discoverability with dashboard/media/taxonomy/search/menu
-(Phase 3). Shared types extracted to `lib/types.ts`. Newsletter infrastructure
-built (API route + DB migration + form wiring) but dormant until email provider
-activated. Font pairing restored to founder's preference: P22 Mackinac headlines,
-Calluna body text. All gates green: tsc 0, lint clean, build green.
+read — works end-to-end against live Supabase; the build passes. All roadmap
+phases are built (0–7): TS/lint stabilized, Tiptap newsroom with unified form
+and autosave, reader experience with drop caps/progress/related stories, full
+discoverability with dashboard/media/taxonomy/search/menu, SEO metadata + OG
+cards + JSON-LD, performance via ISR + next/image + beacon views, and power
+tools (revisions, scheduled publishing, ⌘K palette, dashboard analytics). Auth
+includes password recovery flow. Published articles persist their status on save.
+Login page fully styled. 120 automated browser checks pass across 4 test suites.
+All gates green: tsc 0, lint clean, build green.
 
-**Composite maturity: ~78% of an MVP-quality publication; ~48% of the world-class bar.**
+**Composite maturity: ~85% of an MVP-quality publication; ~55% of the world-class bar.**
 
 ## What's built and working
 
@@ -29,9 +30,10 @@ Calluna body text. All gates green: tsc 0, lint clean, build green.
 - **Public discoverability:** paginated archive, section pages, author pages, server-side search
 - **Navigation:** working hamburger menu with sections/archive/search
 - **Newsletter:** client form → API route → `newsletter_subscribers` table (dormant)
-- **Auth:** email/password login, `ADMIN_EMAILS` allowlist, session middleware
-- **Type system:** shared types in `lib/types.ts` (Article, Author, Category, Media, ArticleWithData, DashboardRow, StoryCard, Option)
-- **DB migrations:** 0002 (view counts + RPC), 0003 (author slugs), 0004 (newsletter subscribers)
+- **Auth:** email/password login, forgot password → reset flow, `ADMIN_EMAILS` allowlist, session middleware
+- **Type system:** shared types in `lib/types.ts`
+- **DB migrations:** 0002 (view counts + RPC), 0003 (author slugs), 0004 (newsletter subscribers), 0005 (revisions + publish_at)
+- **QA:** 120 automated browser checks across 4 suites (qa-public 42, qa-editor 27, qa-admin 46, e2e-quote 5)
 
 ## What's next
 
@@ -51,22 +53,24 @@ exists (D-07/D-18), and run Lighthouse against the deployed URL.
 - `npx tsc --noEmit` → exit 0
 - `npm run lint` → clean
 - `npm run build` → green
-- Production smoke: home 200 w/ lead+grid+Most Read+newsletter · archive 200 · search 200 · admin gated · login renders
-- Shared types: all imports consolidated from 8+ files into `lib/types.ts`
+- qa-public.mjs → 42/42 ✅ (homepage, articles, optimized images, search, archive, 404, sitemap, robots, newsletter, views)
+- qa-editor.mjs → 27/27 ✅ (slug, subtitle, author UI, cover upload, schedule, Tiptap: bold/italic/H2/lists/quote/hr/link/undo/redo/images/⌘S)
+- qa-admin.mjs → 46/46 ✅ (login page, reset password validation, auth callback, admin auth gates, API auth gates, public smoke, editor harness)
+- e2e-quote.mjs → 5/5 ✅ (slash menu, toolbar, markdown input, roundtrip, no duplication)
 
 ## Project status snapshot
 
 | Area | % complete | Notes |
 |---|---|---|
 | Search | 100% | Server-side ilike, paginated results |
-| Analytics | 10% | View counting RPC wired; no dashboard/UI yet |
+| Analytics | 15% | View counting RPC + dashboard column |
 | SEO | ~85% | Per-article metadata, OG, JSON-LD, sitemap, robots, 404; RSS pending |
-| Editorial workflow | ~80% | Draft/publish/ordering/autosave/preview complete |
+| Editorial workflow | ~90% | Draft/publish/ordering/autosave/preview/revisions/scheduling |
 | Infrastructure | ~70% | Green build + lint; newsletter API dormant; no CI/tests |
-| Performance | ~30% | Fully dynamic SSR, unbounded queries, raw `<img>` |
-| Security | ~70% | Allowlist gate + RLS (unverified from repo) |
+| Performance | ~85% | ISR 60s + instant invalidation + next/image + beacon views |
+| Security | ~75% | Allowlist gate + RLS + auth recovery + password reset |
 | Accessibility | ~35% | Semantic HTML present; no skip links/focus system |
-| CMS/admin | ~85% | Full editor + media library + taxonomy management |
-| Public frontend | ~85% | Core works; share buttons inert; SEO infrastructure complete |
-| Authentication | ~95% | Full loop + authorization allowlist |
-| UX | ~65% | Strong visual base; share buttons gap |
+| CMS/admin | ~90% | Full editor + media + taxonomy + revisions + scheduling + ⌘K |
+| Public frontend | ~85% | Core works; share buttons inert |
+| Authentication | ~98% | Full loop + password recovery + authorization allowlist |
+| UX | ~70% | Strong visual base; login page styled |

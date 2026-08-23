@@ -203,6 +203,14 @@ check("STILL published after save", ebAfter.includes("PUBLISHED"));
 const subAfter = await page.locator("textarea[placeholder*='Standfirst']").inputValue();
 check("subtitle update persisted", subAfter.includes("Updated subtitle"));
 
+const publicSlug = page.url().split("/").pop();
+const pubPage1 = await context.newPage();
+await pubPage1.goto(`${BASE}/journal/${publicSlug}`, { waitUntil: "networkidle" });
+await pubPage1.waitForTimeout(2000);
+const pubSubtitle1 = await pubPage1.locator("body").textContent();
+check("frontend reflects edited subtitle", pubSubtitle1.includes("Updated subtitle"));
+await pubPage1.close();
+
 // ── 9. UNPUBLISH / REPUBLISH ──
 console.log("\n── 9. UNPUBLISH / REPUBLISH ──");
 await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
@@ -227,6 +235,14 @@ if ((await testRow.count()) > 0) {
   }
   check("unpublish → Draft chip", chip.includes("Draft"));
 
+  const pubPage2 = await context.newPage();
+  await pubPage2.goto(`${BASE}/journal/${publicSlug}`, { waitUntil: "networkidle" });
+  await pubPage2.waitForTimeout(2000);
+  const unpBody = await pubPage2.locator("body").textContent();
+  const is404orGone = unpBody.includes("not found") || unpBody.includes("404") || !unpBody.includes("QA Test");
+  check("frontend article gone after unpublish", is404orGone);
+  await pubPage2.close();
+
   await row.locator("button:has-text('Publish')").click();
   for (let i = 0; i < 12; i++) {
     chip = await chipOf(row);
@@ -234,6 +250,13 @@ if ((await testRow.count()) > 0) {
     await page.waitForTimeout(500);
   }
   check("republish → Live chip", chip.includes("Live"));
+
+  const pubPage3 = await context.newPage();
+  await pubPage3.goto(`${BASE}/journal/${publicSlug}`, { waitUntil: "networkidle" });
+  await pubPage3.waitForTimeout(2000);
+  const repBody = await pubPage3.locator("body").textContent();
+  check("frontend article back after republish", repBody.includes("QA Test") && repBody.includes("Updated subtitle"));
+  await pubPage3.close();
 }
 
 // ── 10. DUPLICATE ──

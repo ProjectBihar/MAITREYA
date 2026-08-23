@@ -14,7 +14,7 @@ export type UploadedMedia = {
 
 export function makeStoragePath(
   fileName: string,
-  folder: "covers" | "inline"
+  folder: "covers" | "inline" | "library"
 ): string {
   const extension =
     fileName.split(".").pop()?.toLowerCase() || "jpg";
@@ -28,7 +28,7 @@ export function makeStoragePath(
 export async function uploadArticleImage(
   supabase: SupabaseClient,
   file: File,
-  folder: "covers" | "inline",
+  folder: "covers" | "inline" | "library",
   meta: {
     alt?: string | null;
     caption?: string | null;

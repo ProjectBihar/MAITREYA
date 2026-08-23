@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
 import { renderArticleContent } from "../../../../lib/render-content";
 import { readingTimeMinutes } from "../../../../lib/content-model";
+import type { Article } from "../../../../lib/types";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,18 +12,6 @@ type PreviewPageProps = {
   params: {
     id: string;
   };
-};
-
-type Article = {
-  id: string;
-  title: string;
-  subtitle: string | null;
-  slug: string;
-  author_id: string;
-  category_id: string;
-  status: string;
-  content: unknown;
-  published_at: string | null;
 };
 
 type CoverImage = {
@@ -182,7 +171,7 @@ export default async function ArticlePreviewPage({
         </div>
       </header>
 
-      <main className="publication-width">
+      <div className="publication-width">
         <article>
           <header className="article-intro">
             <div>
@@ -246,7 +235,7 @@ export default async function ArticlePreviewPage({
             )}
           </div>
         </article>
-      </main>
+      </div>
     </main>
   );
 }

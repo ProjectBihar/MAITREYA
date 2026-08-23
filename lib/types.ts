@@ -1,0 +1,95 @@
+/*
+ * Shared type definitions for Project Bihar Journal.
+ *
+ * These are the canonical shapes for database entities as fetched
+ * from Supabase. Different pages SELECT different columns, but the
+ * TypeScript type covers the full possible shape — runtime data is
+ * partial by construction (Supabase returns only requested columns).
+ *
+ * Domain-specific types (Tiptap nodes, StoryQuery, StoryResult)
+ * stay in their respective lib modules.
+ */
+
+// ===========================================================
+// DATABASE ENTITIES
+// ===========================================================
+
+/** Full article row as stored in Supabase. */
+export type Article = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  slug: string;
+  content?: unknown;
+  status: string;
+  published_at: string | null;
+  author_id: string | null;
+  category_id: string | null;
+  cover_image_id: string | null;
+  featured: boolean;
+  editorial_order: number;
+};
+
+/** Author record. */
+export type Author = {
+  id: string;
+  name: string;
+  bio: string | null;
+  avatar_url: string | null;
+  slug?: string | null;
+};
+
+/** Category / section record. */
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+/** Media asset record (images uploaded via the media library). */
+export type Media = {
+  id: string;
+  filename: string;
+  storage_path: string;
+  alt_text: string | null;
+  caption: string | null;
+  credit: string | null;
+};
+
+// ===========================================================
+// HYDRATED / VIEW TYPES
+// ===========================================================
+
+/** Article enriched with resolved author, category, and cover image data. */
+export type ArticleWithData = Article & {
+  authorName: string;
+  categoryName: string;
+  coverImageUrl: string | null;
+  coverImageAlt: string;
+};
+
+/** Admin dashboard row — article + hydrated metadata. */
+export type DashboardRow = Article & {
+  authorName: string;
+  categoryName: string | null;
+  coverUrl: string | null;
+};
+
+/** Story card — minimal shape passed to StoryGrid. */
+export type StoryCard = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  slug: string;
+  published_at: string | null;
+  coverImageUrl: string | null;
+  authorName?: string | null;
+  categoryName?: string | null;
+};
+
+/** Dropdown option (authors, categories). */
+export type Option = {
+  id: string;
+  name: string;
+  slug?: string;
+};

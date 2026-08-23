@@ -58,6 +58,10 @@ We hold ourselves to the digital standards of:
 ## Design principles
 
 - Light, paper-like surfaces; ink-dark type; generous whitespace.
+- **P22 Mackinac W01 Book** for headlines and display text (loaded from CDN);
+  **Calluna** for body text (self-hosted via next/font/local). This pairing is
+  the founder's aesthetic verdict (D-17) and is not to be changed without explicit
+  founder sign-off.
 - One serif voice for identity, one for reading comfort; Devanagari-capable
   pairing reserved for the Hindi future.
 - Photography treated as journalism: mandatory alt text, caption, credit fields
@@ -67,7 +71,7 @@ We hold ourselves to the digital standards of:
 ## Technical principles
 
 1. **Evidence-based decisions** recorded in `docs/DECISIONS.md`.
-2. **One way to do things.** Shared components over copy-paste; one content schema.
+2. **One way to do things.** Shared components over copy-paste; one content schema; shared types in `lib/types.ts`.
 3. **Server-side secrets only.** Service-role keys never reach the browser.
 4. **Bounded queries everywhere.** No unbounded table scans on public paths.
 5. **The build must always pass.** `npm run build` green is the floor, not the goal.

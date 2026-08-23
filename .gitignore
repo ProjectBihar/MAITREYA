@@ -35,3 +35,6 @@ Thumbs.db
 # IDE files
 .vscode/
 .idea/
+dev-stdout.txt
+dev-stderr.txt
+homepage-dump.html

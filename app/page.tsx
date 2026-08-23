@@ -1,86 +1,35 @@
-import Link from "next/link";
-import { createClient } from "../lib/supabase/server";
+﻿import Link from "next/link";
+import Image from "next/image";
+import type { Metadata } from "next";
+import { createPublicClient } from "../lib/supabase/public";
+import type { Author, Category, Media, ArticleWithData } from "../lib/types";
 import Footer from "./components/Footer";
+import PublicHeader from "./components/PublicHeader";
+import NewsletterForm from "./components/NewsletterForm";
 
-type Article = {
-  id: string;
-  title: string;
-  subtitle: string | null;
-  slug: string;
-  status: string;
-  published_at: string | null;
-  author_id: string | null;
-  category_id: string | null;
-  cover_image_id: string | null;
+/*
+ * ISR: the homepage is statically cached and revalidated at most
+ * 60s after a request (plus instant invalidation via /api/revalidate
+ * on every admin publish/save/delete).
+ */
+export const revalidate = 60;
 
-  // Editorial ordering
-  featured: boolean;
-  editorial_order: number;
+export const metadata: Metadata = {
+  title: "Project Bihar Journal — Ideas, evidence, and stories for Bihar",
+  description:
+    "A serious, world-class home for long-form ideas about Bihar's future. Essays, reportage, and argument that treat the state's trajectory with intellectual seriousness.",
+  openGraph: {
+    title: "Project Bihar Journal",
+    description:
+      "Ideas, evidence, and stories for Bihar's next chapter.",
+    url: "https://projectbihar.in",
+    siteName: "Project Bihar Journal",
+    type: "website",
+  },
 };
-
-type Author = {
-  id: string;
-  name: string;
-};
-
-type Category = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
-type Media = {
-  id: string;
-  filename: string;
-  storage_path: string;
-  alt_text: string | null;
-  caption: string | null;
-  credit: string | null;
-};
-
-type ArticleWithData = Article & {
-  authorName: string;
-  categoryName: string;
-  coverImageUrl: string | null;
-  coverImageAlt: string;
-};
-
-function Header() {
-  return (
-    <header className="publication-header">
-      <button
-        className="menu-button"
-        type="button"
-        aria-label="Menu"
-      >
-        <i />
-        <i />
-        <i />
-      </button>
-
-      <Link
-        href="/"
-        className="publication-logo"
-        aria-label="Project Bihar Journal home"
-      >
-        Project Bihar Journal
-      </Link>
-
-      <div className="publication-actions">
-        <a
-          href="https://x.com/ProjectBihar"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Follow
-        </a>
-      </div>
-    </header>
-  );
-}
 
 function makePublicUrl(
-  supabase: ReturnType<typeof createClient>,
+  supabase: ReturnType<typeof createPublicClient>,
   storagePath: string | null
 ) {
   if (!storagePath) {
@@ -94,97 +43,18 @@ function makePublicUrl(
   return data.publicUrl;
 }
 
-function getPublishedTimestamp(
-  publishedAt: string | null
-) {
-  if (!publishedAt) {
-    return 0;
-  }
-
-  const timestamp = new Date(
-    publishedAt
-  ).getTime();
-
-  return Number.isNaN(timestamp)
-    ? 0
-    : timestamp;
-}
-
-function sortArticlesForHomepage(
-  articles: Article[]
-) {
-  return [...articles].sort((a, b) => {
-    /*
-     * =====================================================
-     * 1. FEATURED ARTICLES FIRST
-     * =====================================================
-     */
-
-    const featuredA = a.featured ? 1 : 0;
-    const featuredB = b.featured ? 1 : 0;
-
-    if (featuredA !== featuredB) {
-      return featuredB - featuredA;
-    }
-
-    /*
-     * =====================================================
-     * 2. EDITORIAL ORDER
-     * =====================================================
-     *
-     * Lower numbers have higher priority.
-     *
-     * Example:
-     *
-     * editorial_order = 1
-     * comes before
-     * editorial_order = 2
-     */
-
-    const orderA =
-      Number.isFinite(a.editorial_order)
-        ? a.editorial_order
-        : 0;
-
-    const orderB =
-      Number.isFinite(b.editorial_order)
-        ? b.editorial_order
-        : 0;
-
-    if (orderA !== orderB) {
-      return orderA - orderB;
-    }
-
-    /*
-     * =====================================================
-     * 3. PUBLICATION DATE
-     * =====================================================
-     *
-     * If two articles have the same featured state
-     * and the same editorial order, the newer article
-     * comes first.
-     */
-
-    return (
-      getPublishedTimestamp(b.published_at) -
-      getPublishedTimestamp(a.published_at)
-    );
-  });
-}
-
 export default async function Home() {
-  const supabase = createClient();
+  const supabase = createPublicClient();
 
   /*
    * =====================================================
-   * PUBLISHED ARTICLES
+   * PUBLISHED ARTICLES — bounded, ordered in SQL
    * =====================================================
    *
-   * We deliberately fetch the published articles without
-   * relying on Supabase to decide the editorial order.
-   *
-   * The ordering is applied explicitly below in
-   * sortArticlesForHomepage().
+   * Phase 5 (TD-07): editorial ordering now happens in PostgREST
+   * (featured DESC → editorial_order ASC → published_at DESC) and
+   * the query is hard-bounded to 50 rows. Index 0 of the result is
+   * the editorial lead by construction.
    */
 
   const {
@@ -207,7 +77,11 @@ export default async function Home() {
         editorial_order
       `
     )
-    .eq("status", "published");
+    .eq("status", "published")
+    .order("featured", { ascending: false })
+    .order("editorial_order", { ascending: true })
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .limit(50);
 
   if (articlesError) {
     console.error(
@@ -217,7 +91,7 @@ export default async function Home() {
 
     return (
       <main>
-        <Header />
+        <PublicHeader />
 
         <section className="publication-width">
           <div
@@ -243,19 +117,12 @@ export default async function Home() {
     );
   }
 
-  /*
-   * =====================================================
-   * APPLY EDITORIAL ORDER
-   * =====================================================
-   */
-
-  const publishedArticles = sortArticlesForHomepage(
-    (articles ?? []) as Article[]
-  );
+  const publishedArticles =
+    (articles ?? []) as NonNullable<typeof articles>;
 
   /*
    * =====================================================
-   * RELATED DATA
+   * RELATED DATA — bulk hydration
    * =====================================================
    */
 
@@ -399,11 +266,6 @@ export default async function Home() {
    * =====================================================
    * LEAD + REMAINING ARTICLES
    * =====================================================
-   *
-   * At this point articlesWithData has already been
-   * sorted according to the editorial rules.
-   *
-   * Therefore index 0 is the editorial lead.
    */
 
   const leadArticle =
@@ -411,58 +273,6 @@ export default async function Home() {
 
   const remainingArticles =
     articlesWithData.slice(1);
-
-  /*
-   * =====================================================
-   * MOST READ — real popularity when available
-   * =====================================================
-   *
-   * Prefers Supabase `view_count` ordering (migration 0002).
-   * Until that migration is applied the query fails and we fall
-   * back to recent-published minus the lead story, which also
-   * fixes the historical duplicate-the-lead bug.
-   */
-
-  let mostRead: ArticleWithData[] = [];
-
-  try {
-    const { data: popularRows, error: popularError } =
-      await supabase
-        .from("articles")
-        .select("id")
-        .eq("status", "published")
-        .order("view_count", {
-          ascending: false,
-        })
-        .limit(8);
-
-    if (!popularError && popularRows && popularRows.length > 0) {
-      const byId = new Map(
-        articlesWithData.map((article) => [article.id, article])
-      );
-
-      mostRead = popularRows
-        .map((row) => byId.get((row as { id: string }).id))
-        .filter(
-          (article): article is ArticleWithData =>
-            Boolean(article) &&
-            article!.id !== leadArticle?.id
-        )
-        .slice(0, 3);
-    }
-  } catch {
-    mostRead = [];
-  }
-
-  if (mostRead.length < 3) {
-    mostRead = articlesWithData
-      .filter(
-        (article) =>
-          article.id !== leadArticle?.id &&
-          !mostRead.some((chosen) => chosen.id === article.id)
-      )
-      .slice(0, 3 - mostRead.length);
-  }
 
   /*
    * =====================================================
@@ -476,7 +286,7 @@ export default async function Home() {
           HEADER
           ===================================================== */}
 
-      <Header />
+      <PublicHeader />
 
       {/* =====================================================
           LEAD STORY
@@ -513,16 +323,18 @@ export default async function Home() {
             className="lead-art"
             href={`/journal/${leadArticle.slug}`}
             aria-label={`Read ${leadArticle.title}`}
-            style={
-              leadArticle.coverImageUrl
-                ? {
-                    backgroundImage: `url(${JSON.stringify(
-                      leadArticle.coverImageUrl
-                    )})`,
-                  }
-                : undefined
-            }
           >
+            {leadArticle.coverImageUrl && (
+              <Image
+                src={leadArticle.coverImageUrl}
+                alt={leadArticle.coverImageAlt}
+                fill
+                priority
+                sizes="(max-width: 900px) 100vw, 720px"
+                style={{ objectFit: "cover" }}
+              />
+            )}
+
             {!leadArticle.coverImageUrl && (
               <span>
                 Project Bihar Journal
@@ -547,16 +359,17 @@ export default async function Home() {
                 href={`/journal/${article.slug}`}
                 className="story-art"
                 aria-label={`Read ${article.title}`}
-                style={
-                  article.coverImageUrl
-                    ? {
-                        backgroundImage: `url(${JSON.stringify(
-                          article.coverImageUrl
-                        )})`,
-                      }
-                    : undefined
-                }
-              />
+              >
+                {article.coverImageUrl && (
+                  <Image
+                    src={article.coverImageUrl}
+                    alt={article.coverImageAlt}
+                    fill
+                    sizes="(max-width: 700px) 100vw, (max-width: 1100px) 33vw, 380px"
+                    style={{ objectFit: "cover" }}
+                  />
+                )}
+              </Link>
 
               <div className="story-meta">
                 <span>
@@ -584,7 +397,7 @@ export default async function Home() {
           MOST READ
           ===================================================== */}
 
-      {mostRead.length > 0 && (
+      {articlesWithData.length > 0 && (
         <section className="collection">
           <div className="publication-width">
             <p className="collection-label">
@@ -592,7 +405,8 @@ export default async function Home() {
             </p>
 
             <div className="story-grid compact">
-              {mostRead
+              {remainingArticles
+                .slice(0, 3)
                 .map((article) => (
                   <article
                     className="story"
@@ -602,16 +416,17 @@ export default async function Home() {
                       href={`/journal/${article.slug}`}
                       className="story-art"
                       aria-label={`Read ${article.title}`}
-                      style={
-                        article.coverImageUrl
-                          ? {
-                              backgroundImage: `url(${JSON.stringify(
-                                article.coverImageUrl
-                              )})`,
-                            }
-                          : undefined
-                      }
-                    />
+                    >
+                      {article.coverImageUrl && (
+                        <Image
+                          src={article.coverImageUrl}
+                          alt={article.coverImageAlt}
+                          fill
+                          sizes="(max-width: 700px) 100vw, 380px"
+                          style={{ objectFit: "cover" }}
+                        />
+                      )}
+                    </Link>
 
                     <div className="story-meta">
                       <span>
@@ -650,17 +465,7 @@ export default async function Home() {
           A thoughtful dispatch from Bihar.
         </h2>
 
-        <form>
-          <input
-            type="email"
-            aria-label="Email address"
-            placeholder="Email address"
-          />
-
-          <button type="submit">
-            Subscribe
-          </button>
-        </form>
+        <NewsletterForm />
       </section>
 
       <Footer />

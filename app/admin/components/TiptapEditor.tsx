@@ -10,6 +10,7 @@ import CharacterCount from "@tiptap/extension-character-count";
 import { NodeSelection } from "@tiptap/pm/state";
 import { createClient } from "../../../lib/supabase/client";
 import { uploadArticleImage } from "../../../lib/supabase/upload";
+import { ensureTiptapDoc } from "../../../lib/content-model";
 import { ArticleImage } from "./ImageNode";
 import { toast } from "./Toasts";
 
@@ -136,13 +137,15 @@ export default function TiptapEditor({
       }),
       Placeholder.configure({
         placeholder:
-          "Write the essay… Type “/” for headings, quotes, lists and images.",
+          "Write the essay… Type \"/\" for headings, quotes, lists and images.",
       }),
       CharacterCount,
       ArticleImage,
     ],
     content:
-      initialDoc !== undefined ? (initialDoc as Record<string, unknown>) : undefined,
+      initialDoc !== undefined
+        ? (ensureTiptapDoc(initialDoc as Record<string, unknown>) as Record<string, unknown>)
+        : undefined,
     editorProps: {
       attributes: {
         class: "pj-prose",

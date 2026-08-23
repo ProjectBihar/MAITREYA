@@ -3,40 +3,19 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 /*
- * Self-hosted editorial type (OFL-licensed, DECISIONS.md D-06/D-08).
- * Newsreader: screen-native serif with optical sizing — display at
- * large sizes, comfortable in text. Tiro Devanagari Hindi is reserved
- * for the future Hindi edition (D-08) and loaded only where needed.
+ * Founder pairing (D-17):
+ *  - Headlines: P22 Mackinac via globals.css CDN import
+ *  - Body text: Calluna via next/font/local
+ *
+ * Calluna is wired two ways:
+ *  1. `variable: "--font-calluna"` — available to CSS if needed
+ *  2. `className` on <body> — overrides `body { font-family: var(--body) }`
+ *     via class specificity (0,1,0 > 0,0,1)
  */
 
-const newsreader = localFont({
-  src: [
-    {
-      path: "../fonts/newsreader/Newsreader-Variable.ttf",
-      weight: "200 800",
-      style: "normal",
-    },
-    {
-      path: "../fonts/newsreader/Newsreader-Italic-Variable.ttf",
-      weight: "200 800",
-      style: "italic",
-    },
-  ],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const tiroDevanagari = localFont({
-  src: [
-    {
-      path: "../fonts/tiro/TiroDevanagariHindi-Regular.ttf",
-      weight: "400",
-      style: "normal",
-    },
-  ],
-  variable: "--font-tiro-devanagari",
-  display: "swap",
-  preload: false,
+const calluna = localFont({
+  src: "../fonts/Calluna-Regular.otf",
+  variable: "--font-calluna",
 });
 
 export const metadata: Metadata = {
@@ -51,11 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${newsreader.variable} ${tiroDevanagari.variable}`}
-      >
-        {children}
-      </body>
+      <body className={calluna.className}>{children}</body>
     </html>
   );
 }

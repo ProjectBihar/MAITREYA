@@ -28,9 +28,14 @@ export default function EditorHarnessPage() {
 
 function Harness() {
   const [editor, setEditor] = useState<TiptapCoreEditor | null>(null);
+  const [docJson, setDocJson] = useState("null");
 
   const onReady = useCallback((instance: TiptapCoreEditor) => {
     setEditor(instance);
+
+    const sync = () => setDocJson(JSON.stringify(instance.getJSON()));
+    sync();
+    instance.on("update", sync);
   }, []);
 
   function insertSampleImage() {
@@ -54,6 +59,14 @@ function Harness() {
       <ToastHost />
 
       <p id="harness-ready-marker" style={{ display: "none" }} data-editor={editor ? "ok" : "loading"} />
+
+      <pre
+        id="harness-doc-json"
+        data-testid="pj-doc-json"
+        style={{ display: "none" }}
+      >
+        {docJson}
+      </pre>
 
       <header style={{ marginBottom: 18 }}>
         <h1 style={{ font: "600 24px/1.2 Georgia, serif" }}>

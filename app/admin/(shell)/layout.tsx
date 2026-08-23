@@ -26,6 +26,18 @@ export default function AdminShellLayout({
           <Link href="/admin/new">
             <span aria-hidden="true">✎</span> New article
           </Link>
+
+          <Link href="/admin/media">
+            <span aria-hidden="true">▦</span> Media
+          </Link>
+
+          <Link href="/admin/authors">
+            <span aria-hidden="true">✒</span> Authors
+          </Link>
+
+          <Link href="/admin/sections">
+            <span aria-hidden="true">§</span> Sections
+          </Link>
         </nav>
 
         <div className="pj-sidebar-foot">

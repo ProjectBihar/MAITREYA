@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { createClient } from "../../../../../lib/supabase/server";
+import type { Option } from "../../../../../lib/types";
 import ArticleForm from "../../../components/ArticleForm";
 import type { ExistingArticle } from "../../../components/useArticleForm";
-
-type Option = { id: string; name: string; slug?: string };
 
 export const dynamic = "force-dynamic";
 

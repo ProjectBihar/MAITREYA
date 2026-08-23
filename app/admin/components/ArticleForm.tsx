@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { Editor as TiptapEditorInstance } from "@tiptap/core";
 import {
   useArticleForm,
@@ -11,8 +12,8 @@ import TiptapEditor from "./TiptapEditor";
 
 export default function ArticleForm({
   mode,
-  authors,
-  categories,
+  authors: initialAuthors,
+  categories: initialCategories,
   article,
   onEditorReady,
 }: {
@@ -22,7 +23,37 @@ export default function ArticleForm({
   article?: ExistingArticle;
   onEditorReady?: (editor: TiptapEditorInstance) => void;
 }) {
-  const form = useArticleForm(mode, authors, categories, article);
+  const form = useArticleForm(mode, initialAuthors, initialCategories, article);
+
+  const [authors, setAuthors] = useState(initialAuthors);
+  const [categories, setCategories] = useState(initialCategories);
+
+  const [newAuthorName, setNewAuthorName] = useState("");
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [showAuthorInput, setShowAuthorInput] = useState(false);
+  const [showCategoryInput, setShowCategoryInput] = useState(false);
+
+  async function handleCreateAuthor() {
+    if (!newAuthorName.trim()) return;
+    const created = await form.createAuthor(newAuthorName);
+    if (created) {
+      setAuthors((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      form.setAuthorId(created.id);
+      setNewAuthorName("");
+      setShowAuthorInput(false);
+    }
+  }
+
+  async function handleCreateCategory() {
+    if (!newCategoryName.trim()) return;
+    const created = await form.createCategory(newCategoryName);
+    if (created) {
+      setCategories((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      form.setCategoryId(created.id);
+      setNewCategoryName("");
+      setShowCategoryInput(false);
+    }
+  }
 
   return (
     <form
@@ -52,35 +83,103 @@ export default function ArticleForm({
       />
 
       <div className="pj-meta-grid">
-        <label>
-          <span>Author</span>
+        <div className="pj-field">
+          <span className="pj-field-name">Author</span>
 
-          <select
-            value={form.authorId}
-            onChange={(event) => form.setAuthorId(event.target.value)}
-          >
-            {authors.map((author) => (
-              <option key={author.id} value={author.id}>
-                {author.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <div className="pj-field-row">
+            <select
+              value={form.authorId}
+              onChange={(event) => form.setAuthorId(event.target.value)}
+            >
+              {authors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {author.name}
+                </option>
+              ))}
+            </select>
 
-        <label>
-          <span>Section</span>
+            <button
+              type="button"
+              className="pj-mini-btn"
+              onClick={() => setShowAuthorInput(!showAuthorInput)}
+              title="Add new author"
+              aria-expanded={showAuthorInput}
+            >
+              + New
+            </button>
+          </div>
 
-          <select
-            value={form.categoryId}
-            onChange={(event) => form.setCategoryId(event.target.value)}
-          >
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          {showAuthorInput && (
+            <div className="pj-field-row">
+              <input
+                value={newAuthorName}
+                onChange={(event) => setNewAuthorName(event.target.value)}
+                placeholder="Author name"
+                aria-label="New author name"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handleCreateAuthor();
+                  }
+                  if (event.key === "Escape") setShowAuthorInput(false);
+                }}
+                autoFocus
+              />
+              <button type="button" className="pj-mini-btn" onClick={handleCreateAuthor}>
+                Add
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="pj-field">
+          <span className="pj-field-name">Section</span>
+
+          <div className="pj-field-row">
+            <select
+              value={form.categoryId}
+              onChange={(event) => form.setCategoryId(event.target.value)}
+            >
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="pj-mini-btn"
+              onClick={() => setShowCategoryInput(!showCategoryInput)}
+              title="Add new section"
+              aria-expanded={showCategoryInput}
+            >
+              + New
+            </button>
+          </div>
+
+          {showCategoryInput && (
+            <div className="pj-field-row">
+              <input
+                value={newCategoryName}
+                onChange={(event) => setNewCategoryName(event.target.value)}
+                placeholder="Section name"
+                aria-label="New section name"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handleCreateCategory();
+                  }
+                  if (event.key === "Escape") setShowCategoryInput(false);
+                }}
+                autoFocus
+              />
+              <button type="button" className="pj-mini-btn" onClick={handleCreateCategory}>
+                Add
+              </button>
+            </div>
+          )}
+        </div>
 
         <label>
           <span>URL slug</span>

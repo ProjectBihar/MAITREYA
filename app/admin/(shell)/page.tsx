@@ -1,198 +1,111 @@
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/server";
+import type { DashboardRow } from "../../../lib/types";
+import DashboardTable from "../components/DashboardTable";
 import SignOutButton from "../SignOutButton";
 
-type Article = {
-  id: string;
-  title: string;
-  slug: string;
-  status: string;
-  published_at: string | null;
-  author: {
-    name: string;
-  } | null;
-  category: {
-    name: string;
-  } | null;
-  cover_image_id: string | null;
-};
+export const dynamic = "force-dynamic";
 
-function formatDate(value: string | null) {
-  if (!value) {
-    return "Not published";
-  }
-
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function ArticleTable({
-  articles,
-}: {
-  articles: Article[];
-}) {
-  if (articles.length === 0) {
-    return (
-      <div className="admin-message">
-        <h3>No articles in this section</h3>
-
-        <p>
-          Articles will appear here when they match
-          this status.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="admin-table">
-      <div className="admin-table-head">
-        <span>Title</span>
-        <span>Author</span>
-        <span>Category</span>
-        <span>Cover</span>
-        <span>Published</span>
-        <span>Actions</span>
-      </div>
-
-      {articles.map((article) => (
-        <div
-          key={article.id}
-          className="admin-table-row"
-        >
-          <div>
-            <strong>{article.title}</strong>
-
-            <small>
-              /journal/{article.slug}
-            </small>
-          </div>
-
-          <span>
-            {article.author?.name ?? "Unassigned"}
-          </span>
-
-          <span>
-            {article.category?.name ??
-              "Uncategorised"}
-          </span>
-
-          <span>
-            {article.cover_image_id ? (
-              <span
-                className="admin-cover-status"
-                aria-label="Cover image attached"
-                title="Cover image attached"
-              >
-                Yes
-              </span>
-            ) : (
-              <span
-                className="admin-cover-status"
-                aria-label="No cover image"
-                title="No cover image"
-              >
-                No
-              </span>
-            )}
-          </span>
-
-          <span>
-            {formatDate(article.published_at)}
-          </span>
-
-          <div className="admin-row-actions">
-            <Link
-              href={`/admin/edit/${article.slug}`}
-              className="admin-action-link"
-            >
-              Edit
-            </Link>
-
-            <Link
-              href={`/journal/${article.slug}`}
-              className="admin-action-link"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              View
-            </Link>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export default async function AdminPage() {
+export default async function AdminDashboard() {
   const supabase = createClient();
 
-  const {
-    data: articles,
-    error,
-  } = await supabase
+  const { data: rawArticles, error } = await supabase
     .from("articles")
     .select(
       `
         id,
         title,
+        subtitle,
         slug,
         status,
+        featured,
+        editorial_order,
         published_at,
-        cover_image_id,
-        author:authors (
-          name
-        ),
-        category:categories (
-          name
-        )
+        author_id,
+        category_id,
+        cover_image_id
       `
     )
-    .order("created_at", {
-      ascending: false,
-    });
+    .order("created_at", { ascending: false });
 
-  const articleList =
-    (articles ?? []) as unknown as Article[];
+  let rows: DashboardRow[] = [];
 
-  const drafts = articleList.filter(
-    (article) => article.status === "draft"
-  );
+  if (!error && rawArticles) {
+    const base = rawArticles as unknown as Array<
+      Omit<DashboardRow, "authorName" | "categoryName" | "coverUrl">
+    >;
 
-  const published = articleList.filter(
-    (article) => article.status === "published"
-  );
+    const authorIds = Array.from(
+      new Set(base.map((r) => r.author_id).filter((v): v is string => Boolean(v)))
+    );
+    const categoryIds = Array.from(
+      new Set(base.map((r) => r.category_id).filter((v): v is string => Boolean(v)))
+    );
+    const coverIds = Array.from(
+      new Set(base.map((r) => r.cover_image_id).filter((v): v is string => Boolean(v)))
+    );
 
-  const other = articleList.filter(
-    (article) =>
-      article.status !== "draft" &&
-      article.status !== "published"
-  );
+    const [authorsRes, categoriesRes, coversRes] = await Promise.all([
+      authorIds.length
+        ? supabase.from("authors").select("id, name").in("id", authorIds)
+        : Promise.resolve({ data: [] as unknown }),
+      categoryIds.length
+        ? supabase.from("categories").select("id, name").in("id", categoryIds)
+        : Promise.resolve({ data: [] as unknown }),
+      coverIds.length
+        ? supabase.from("media").select("id, storage_path").in("id", coverIds)
+        : Promise.resolve({ data: [] as unknown }),
+    ]);
+
+    const authorNames = new Map(
+      ((authorsRes.data ?? []) as Array<{ id: string; name: string }>).map(
+        (a) => [a.id, a.name]
+      )
+    );
+    const categoryNames = new Map(
+      ((categoriesRes.data ?? []) as Array<{ id: string; name: string }>).map(
+        (c) => [c.id, c.name]
+      )
+    );
+    const coverUrls = new Map(
+      ((coversRes.data ?? []) as Array<{ id: string; storage_path: string }>).map(
+        (m) => [
+          m.id,
+          supabase.storage.from("article-images").getPublicUrl(m.storage_path)
+            .data.publicUrl,
+        ]
+      )
+    );
+
+    rows = base.map((row) => ({
+      ...row,
+      authorName: row.author_id
+        ? (authorNames.get(row.author_id) ?? "Unassigned")
+        : "Unassigned",
+      categoryName: row.category_id
+        ? (categoryNames.get(row.category_id) ?? null)
+        : null,
+      coverUrl: row.cover_image_id
+        ? (coverUrls.get(row.cover_image_id) ?? null)
+        : null,
+    }));
+  }
 
   return (
-    <main className="admin-page">
-      <header className="admin-header">
+    <div className="pj-page pj-page-wide">
+      <header className="pj-page-head pj-dash-head">
         <div>
-          <p className="admin-eyebrow">
-            PROJECT BIHAR JOURNAL
-          </p>
+          <p className="admin-eyebrow">PROJECT BIHAR JOURNAL</p>
 
-          <h1>H-panel</h1>
+          <h1>Editorial dashboard</h1>
 
-          <p className="admin-description">
-            Write, edit, organise, and publish
-            the journal.
+          <p className="pj-page-sub">
+            Write, organise and publish the journal.
           </p>
         </div>
 
-        <div className="admin-header-actions">
-          <Link
-            href="/admin/new"
-            className="admin-new-button"
-          >
+        <div className="pj-dash-actions">
+          <Link href="/admin/new" className="btn-primary">
             + New article
           </Link>
 
@@ -200,143 +113,26 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      <section className="admin-content">
-        {!process.env.ADMIN_EMAILS && (
-          <div
-            role="alert"
-            style={{
-              padding: "14px",
-              border: "1px solid #d33",
-              background: "#fff5f5",
-              color: "#a00",
-              marginBottom: "24px",
-              fontSize: "14px",
-              lineHeight: 1.5,
-            }}
-          >
-            <strong>Security notice:</strong>{" "}
-            ADMIN_EMAILS is not configured, so any
-            authenticated Supabase user can open this
-            panel. Add it to .env.local (comma-separated
-            list) and redeploy.
-          </div>
-        )}
+      {!process.env.ADMIN_EMAILS && (
+        <div
+          role="alert"
+          className="pj-alert"
+        >
+          <strong>Security notice:</strong> ADMIN_EMAILS is not configured, so any
+          authenticated Supabase user can open this panel. Add it to .env.local and
+          redeploy.
+        </div>
+      )}
 
-        {error ? (
-          <div className="admin-message">
-            <h3>Could not load articles</h3>
+      {error && !rawArticles ? (
+        <div className="admin-message">
+          <h3>Could not load articles</h3>
 
-            <p>{error.message}</p>
-          </div>
-        ) : articleList.length === 0 ? (
-          <div className="admin-message">
-            <h3>No articles yet</h3>
-
-            <p>
-              Create your first article to begin
-              building the journal.
-            </p>
-
-            <Link
-              href="/admin/new"
-              className="admin-text-link"
-            >
-              Create an article →
-            </Link>
-          </div>
-        ) : (
-          <>
-            {/* =================================================
-                OVERVIEW
-                ================================================= */}
-
-            <div className="admin-section-header">
-              <div>
-                <p className="admin-section-label">
-                  CONTENT
-                </p>
-
-                <h2>Editorial dashboard</h2>
-              </div>
-
-              <span className="admin-count">
-                {articleList.length}{" "}
-                {articleList.length === 1
-                  ? "article"
-                  : "articles"}
-              </span>
-            </div>
-
-            {/* =================================================
-                DRAFTS
-                ================================================= */}
-
-            <section className="admin-article-section">
-              <div className="admin-section-header">
-                <div>
-                  <p className="admin-section-label">
-                    WORK IN PROGRESS
-                  </p>
-
-                  <h2>Drafts</h2>
-                </div>
-
-                <span className="admin-count">
-                  {drafts.length}
-                </span>
-              </div>
-
-              <ArticleTable articles={drafts} />
-            </section>
-
-            {/* =================================================
-                PUBLISHED
-                ================================================= */}
-
-            <section className="admin-article-section">
-              <div className="admin-section-header">
-                <div>
-                  <p className="admin-section-label">
-                    LIVE
-                  </p>
-
-                  <h2>Published</h2>
-                </div>
-
-                <span className="admin-count">
-                  {published.length}
-                </span>
-              </div>
-
-              <ArticleTable articles={published} />
-            </section>
-
-            {/* =================================================
-                OTHER STATUSES
-                ================================================= */}
-
-            {other.length > 0 && (
-              <section className="admin-article-section">
-                <div className="admin-section-header">
-                  <div>
-                    <p className="admin-section-label">
-                      OTHER
-                    </p>
-
-                    <h2>Other statuses</h2>
-                  </div>
-
-                  <span className="admin-count">
-                    {other.length}
-                  </span>
-                </div>
-
-                <ArticleTable articles={other} />
-              </section>
-            )}
-          </>
-        )}
-      </section>
-    </main>
+          <p>{error.message}</p>
+        </div>
+      ) : (
+        <DashboardTable rows={rows} />
+      )}
+    </div>
   );
 }

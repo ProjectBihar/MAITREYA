@@ -1,45 +1,22 @@
 import Link from "next/link";
+import Image from "next/image";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "../../../lib/supabase/server";
+import { createPublicClient } from "../../../lib/supabase/public";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
+import type { Article, Author, Category, Media } from "../../../lib/types";
 import Footer from "../../components/Footer";
+import PublicHeader from "../../components/PublicHeader";
 import ReadingProgress from "../../components/ReadingProgress";
+import ViewCounter from "../../components/ViewCounter";
 
-type Article = {
-  id: string;
-  title: string;
-  subtitle: string | null;
-  slug: string;
-  content: unknown;
-  status: string;
-  published_at: string | null;
-  author_id: string | null;
-  category_id: string | null;
-  cover_image_id: string | null;
-};
-
-type Author = {
-  id: string;
-  name: string;
-  bio: string | null;
-  avatar_url: string | null;
-};
-
-type Category = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
-type Media = {
-  id: string;
-  filename: string;
-  storage_path: string;
-  alt_text: string | null;
-  caption: string | null;
-  credit: string | null;
-};
+/*
+ * ISR: article pages are cached and revalidated at most 60s after a
+ * request (plus instant invalidation via /api/revalidate on publish).
+ * View counting moved to /api/views (client beacon) so caching is safe.
+ */
+export const revalidate = 60;
 
 type RecommendedArticle = {
   id: string;
@@ -48,8 +25,72 @@ type RecommendedArticle = {
   coverImageUrl: string | null;
 };
 
+const BASE_URL = "https://projectbihar.in";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const supabase = createPublicClient();
+
+  const { data: article } = await supabase
+    .from("articles")
+    .select("title, subtitle, slug, cover_image_id, status")
+    .eq("slug", params.slug)
+    .eq("status", "published")
+    .single();
+
+  if (!article) {
+    return { title: "Article Not Found — Project Bihar Journal" };
+  }
+
+  let coverUrl: string | null = null;
+  if (article.cover_image_id) {
+    const { data: media } = await supabase
+      .from("media")
+      .select("storage_path")
+      .eq("id", article.cover_image_id)
+      .single();
+    if (media) {
+      const { data } = supabase.storage
+        .from("article-images")
+        .getPublicUrl(media.storage_path);
+      coverUrl = data.publicUrl;
+    }
+  }
+
+  const description =
+    article.subtitle ??
+    "Ideas, evidence, and stories for Bihar's next chapter.";
+
+  const url = `${BASE_URL}/journal/${article.slug}`;
+
+  return {
+    title: `${article.title} — Project Bihar Journal`,
+    description,
+    openGraph: {
+      title: article.title,
+      description,
+      url,
+      siteName: "Project Bihar Journal",
+      type: "article",
+      ...(coverUrl ? { images: [{ url: coverUrl, width: 1200, height: 630 }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description,
+      ...(coverUrl ? { images: [coverUrl] } : {}),
+    },
+    alternates: {
+      canonical: url,
+    },
+  };
+}
+
 function makePublicUrl(
-  supabase: ReturnType<typeof createClient>,
+  supabase: ReturnType<typeof createPublicClient>,
   storagePath: string | null
 ) {
   if (!storagePath) {
@@ -68,7 +109,7 @@ export default async function Article({
 }: {
   params: { slug: string };
 }) {
-  const supabase = createClient();
+  const supabase = createPublicClient();
 
   /*
    * =====================================================
@@ -342,14 +383,9 @@ export default async function Article({
     );
 
   /*
-   * View counting (migration 0002). Fire-and-forget: if the
-   * migration isn't applied yet the RPC errors silently.
+   * View counting (migration 0002) moved to a client beacon
+   * (<ViewCounter /> → /api/views) so this page can be cached.
    */
-  void Promise.resolve(
-    supabase.rpc("increment_article_views", {
-      p_slug: typedArticle.slug,
-    })
-  ).catch(() => undefined);
 
   const readMinutes = readingTimeMinutes(
     typedArticle.content
@@ -371,39 +407,40 @@ export default async function Article({
 
   return (
     <main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            headline: typedArticle.title,
+            description: typedArticle.subtitle ?? undefined,
+            author: author
+              ? [{ "@type": "Person", name: author.name }]
+              : [{ "@type": "Organization", name: "Project Bihar Journal" }],
+            publisher: {
+              "@type": "Organization",
+              name: "Project Bihar Journal",
+              url: BASE_URL,
+            },
+            datePublished: typedArticle.published_at ?? undefined,
+            url: `${BASE_URL}/journal/${typedArticle.slug}`,
+            ...(coverImageUrl
+              ? { image: coverImageUrl }
+              : {}),
+          }),
+        }}
+      />
+
       <ReadingProgress />
+
+      <ViewCounter slug={typedArticle.slug} />
 
       {/* =====================================================
           HEADER
           ===================================================== */}
 
-      <header className="publication-header">
-        <Link
-          href="/"
-          className="menu-button"
-          aria-label="Back to Project Bihar"
-        >
-          ←
-        </Link>
-
-        <Link
-          href="/"
-          className="publication-logo"
-          aria-label="Project Bihar Journal home"
-        >
-          Project Bihar Journal
-        </Link>
-
-        <div className="publication-actions">
-          <a
-            href="https://x.com/ProjectBihar"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Follow
-          </a>
-        </div>
-      </header>
+      <PublicHeader backHref="/" />
 
       {/* =====================================================
           ARTICLE INTRO
@@ -430,12 +467,20 @@ export default async function Article({
         <div className="article-art">
           {coverImageUrl ? (
             <>
-              <img
+              <Image
                 src={coverImageUrl}
                 alt={
                   coverImage?.alt_text ??
                   typedArticle.title
                 }
+                width={1200}
+                height={675}
+                priority
+                sizes="(max-width: 900px) 100vw, 900px"
+                style={{
+                  width: "100%",
+                  height: "auto",
+                }}
               />
 
               {(coverImage?.caption ||

@@ -1,0 +1,284 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { createClient } from "../../../lib/supabase/client";
+import { slugify } from "../../../lib/slug";
+import { toast } from "./Toasts";
+
+export type TaxonomyItem = {
+  id: string;
+  name: string;
+  slug: string | null;
+  bio?: string | null;
+  usage: number;
+};
+
+/**
+ * Shared CRUD surface for Authors and Sections. Deletion is blocked
+ * with a clear explanation while articles still reference the item.
+ */
+export default function TaxonomyManager({
+  kind,
+  items,
+}: {
+  kind: "authors" | "categories";
+  items: TaxonomyItem[];
+}) {
+  const router = useRouter();
+  const supabase = createClient();
+
+  const isAuthors = kind === "authors";
+  const label = isAuthors ? "Author" : "Section";
+
+  const [name, setName] = useState("");
+  const [bio, setBio] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  async function create(event: React.FormEvent) {
+    event.preventDefault();
+
+    const clean = name.trim();
+    if (!clean) {
+      toast(`Enter a ${label.toLowerCase()} name.`, "error");
+      return;
+    }
+
+    setBusy(true);
+
+    const payload: Record<string, unknown> = isAuthors
+      ? { name: clean, bio: bio.trim() || null }
+      : { name: clean, slug: slugify(clean) };
+
+    const { error } = await supabase.from(kind).insert(payload);
+
+    setBusy(false);
+
+    if (error) {
+      toast(error.message, "error");
+      return;
+    }
+
+    toast(`${label} added.`, "success");
+    setName("");
+    setBio("");
+    router.refresh();
+  }
+
+  async function updateField(
+    id: string,
+    field: "name" | "bio",
+    value: string
+  ) {
+    setBusy(true);
+
+    const payload: Record<string, unknown> = { [field]: value.trim() || null };
+
+    if (field === "name" && !isAuthors) {
+      payload.slug = slugify(value);
+    }
+
+    const { error } = await supabase.from(kind).update(payload).eq("id", id);
+
+    setBusy(false);
+
+    if (error) {
+      toast(error.message, "error");
+      return;
+    }
+
+    toast("Saved.", "success");
+    router.refresh();
+  }
+
+  async function remove(item: TaxonomyItem) {
+    if (item.usage > 0) {
+      setConfirming(null);
+      toast(
+        `${item.name} is credited on ${item.usage} article${item.usage === 1 ? "" : "s"} — reassign those first.`,
+        "error"
+      );
+      return;
+    }
+
+    setBusy(true);
+
+    const { error } = await supabase.from(kind).delete().eq("id", item.id);
+
+    setBusy(false);
+    setConfirming(null);
+
+    if (error) {
+      toast(error.message, "error");
+      return;
+    }
+
+    toast(`${label} removed.`, "success");
+    router.refresh();
+  }
+
+  return (
+    <div className="pj-taxonomy">
+      <form className="pj-taxonomy-create" onSubmit={(event) => void create(event)}>
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={`New ${label.toLowerCase()} name`}
+          aria-label={`${label} name`}
+        />
+
+        {isAuthors && (
+          <input
+            value={bio}
+            onChange={(event) => setBio(event.target.value)}
+            placeholder="Short bio (shows on the author page)"
+            aria-label="Author bio"
+          />
+        )}
+
+        <button type="submit" className="btn-primary" disabled={busy}>
+          Add {label.toLowerCase()}
+        </button>
+      </form>
+
+      {items.length === 0 ? (
+        <p className="pj-empty">
+          Nothing here yet — add the first {label.toLowerCase()} above.
+        </p>
+      ) : (
+        <ul className="pj-taxonomy-list">
+          {items.map((item) => (
+            <li key={item.id}>
+              <EditableRow
+                key={item.id + ":" + item.name + ":" + (item.bio ?? "")}
+                item={item}
+                isAuthors={isAuthors}
+                busy={busy}
+                confirming={confirming === item.id}
+                onAskDelete={() => setConfirming(item.id)}
+                onCancelDelete={() => setConfirming(null)}
+                onDelete={() => void remove(item)}
+                onSaveName={(value) => void updateField(item.id, "name", value)}
+                onSaveBio={
+                  isAuthors
+                    ? (value) => void updateField(item.id, "bio", value)
+                    : undefined
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function EditableRow({
+  item,
+  isAuthors,
+  busy,
+  confirming,
+  onAskDelete,
+  onCancelDelete,
+  onDelete,
+  onSaveName,
+  onSaveBio,
+}: {
+  item: TaxonomyItem;
+  isAuthors: boolean;
+  busy: boolean;
+  confirming: boolean;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onDelete: () => void;
+  onSaveName: (value: string) => void;
+  onSaveBio: ((value: string) => void) | undefined;
+}) {
+  const [nameDraft, setNameDraft] = useState(item.name);
+  const [bioDraft, setBioDraft] = useState(item.bio ?? "");
+
+  const nameDirty = nameDraft.trim() !== item.name;
+  const bioDirty = isAuthors && bioDraft.trim() !== (item.bio ?? "");
+
+  return (
+    <div className="pj-taxonomy-row">
+      <div className="pj-taxonomy-fields">
+        <input
+          value={nameDraft}
+          onChange={(event) => setNameDraft(event.target.value)}
+          aria-label={`${isAuthors ? "Author" : "Section"} name`}
+        />
+
+        {isAuthors && (
+          <input
+            value={bioDraft}
+            placeholder="Bio…"
+            onChange={(event) => setBioDraft(event.target.value)}
+            aria-label="Author bio"
+          />
+        )}
+      </div>
+
+      <div className="pj-taxonomy-side">
+        <span className="pj-stats">
+          {item.usage} article{item.usage === 1 ? "" : "s"}
+          {!isAuthors && item.slug ? ` · /journal/category/${item.slug}` : ""}
+        </span>
+
+        {(nameDirty || bioDirty) && (
+          <>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={busy}
+              onClick={() => {
+                onSaveName(nameDraft);
+                if (bioDirty && onSaveBio) onSaveBio(bioDraft);
+              }}
+            >
+              Save
+            </button>
+
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setNameDraft(item.name);
+                setBioDraft(item.bio ?? "");
+              }}
+            >
+              Reset
+            </button>
+          </>
+        )}
+
+        {confirming ? (
+          <>
+            <button
+              type="button"
+              className="pj-chip-btn danger"
+              onClick={onDelete}
+              disabled={busy}
+            >
+              Confirm remove
+            </button>
+
+            <button type="button" className="pj-chip-btn" onClick={onCancelDelete}>
+              Keep
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="pj-chip-btn danger-ghost"
+            onClick={onAskDelete}
+            disabled={busy}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

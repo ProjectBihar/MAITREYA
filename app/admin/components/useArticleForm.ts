@@ -13,9 +13,11 @@ import {
   wordCount,
   type ArticleContent,
 } from "../../../lib/content-model";
+import type { Option } from "../../../lib/types";
+import { revalidateArticle } from "../../../lib/revalidate-client";
 import { toast } from "./Toasts";
 
-export type Option = { id: string; name: string; slug?: string };
+export type { Option };
 
 export type ExistingArticle = {
   id: string;
@@ -125,6 +127,7 @@ export function useArticleForm(
     setCoverPreview(URL.createObjectURL(file));
     setCoverRemoved(false);
     markDirty();
+    toast("Cover attached — remember to save.", "success");
   }
 
   function removeCover() {
@@ -132,6 +135,7 @@ export function useArticleForm(
     setCoverPreview(null);
     setCoverRemoved(true);
     markDirty();
+    toast("Cover removed — saved on your next save.", "info");
   }
 
   const persist = useCallback(
@@ -269,9 +273,9 @@ export function useArticleForm(
 
         if (mode === "new") {
           router.push(`/admin/edit/${finalSlug}`);
-        } else {
-          router.refresh();
         }
+
+        revalidateArticle(mode === "new" ? finalSlug : article?.slug);
 
         return true;
       } catch (error) {
@@ -430,5 +434,63 @@ export function useArticleForm(
     handleCoverChange,
     removeCover,
     persist,
+    createAuthor: async (name: string): Promise<Option | null> => {
+      const trimmed = name.trim();
+      if (!trimmed) return null;
+
+      const slug = trimmed
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-");
+
+      const { data, error } = await supabase
+        .from("authors")
+        .insert({ name: trimmed, slug })
+        .select("id, name, slug")
+        .single();
+
+      if (error || !data) {
+        toast(
+          error?.code === "23505"
+            ? "An author with that name already exists."
+            : "Could not create author.",
+          "error"
+        );
+        return null;
+      }
+
+      toast("Author created.", "success");
+      return data as Option;
+    },
+    createCategory: async (name: string): Promise<Option | null> => {
+      const trimmed = name.trim();
+      if (!trimmed) return null;
+
+      const slug = trimmed
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-");
+
+      const { data, error } = await supabase
+        .from("categories")
+        .insert({ name: trimmed, slug })
+        .select("id, name, slug")
+        .single();
+
+      if (error || !data) {
+        toast(
+          error?.code === "23505"
+            ? "A section with that name already exists."
+            : "Could not create section.",
+          "error"
+        );
+        return null;
+      }
+
+      toast("Section created.", "success");
+      return data as Option;
+    },
   };
 }

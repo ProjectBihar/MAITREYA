@@ -12,100 +12,91 @@ Agents must consult this log BEFORE changing architecture.
 - **Status:** Adopted.
 
 ## D-02 · 2026-08-23 — Editor engine: Tiptap, native JSON storage
-- **Decision:** Tiptap (MIT core) as the writing surface; articles.content stores Tiptap JSON; public renderer rewritten (~200 lines) to render it. One-time migration script converts legacy ContentBlock JSON.
-- **Rationale:** best ecosystem/smoothness for a world-class bar; native storage beats permanent bidirectional bridging; migration cost trivial at current article count.
-- **Alternatives:** EditorJS (JSON matches old model but weaker plugins/UX); polish existing textareas (never reaches bar).
+- **Decision:** Tiptap (MIT core) as the writing surface; articles.content stores Tiptap JSON; public renderer rewritten to render it.
+- **Rationale:** best ecosystem/smoothness for a world-class bar; native storage beats permanent bidirectional bridging.
+- **Alternatives:** EditorJS; polish existing textareas (never reaches bar).
 - **Status:** Adopted.
 
 ## D-03 · 2026-08-23 — Phase reorder: admin before reader-typography
 - **Rationale:** Tiptap migration changes the content format the public renderer consumes; polishing the old renderer first would be thrown away.
-- **Status:** Adopted (master order: 0 stabilize → 1 writing → 2 reader → 3 discovery → 4 SEO → 5 perf → 6 newsletter → 7 power tools).
+- **Status:** Adopted (0→1→2→3→4→5→6→7).
 
 ## D-04 · 2026-08-23 — Admin visual direction: light editorial
 - **Rationale:** continuity with the journal's paper aesthetic; single-theme focus beats split effort.
-- **Alternatives:** dark pro-tool; both + toggle (more work).
 - **Status:** Adopted.
 
-## D-05 · 2026-08-23 — Keep all E3 power features (revisions, scheduling, SEO fields, ⌘K)
-- **Rationale:** all three headline features are cheap at this scale and define newsroom maturity; no trimming needed.
+## D-05 · 2026-08-23 — Keep all E3 power features
+- **Rationale:** all headline features are cheap at this scale and define newsroom maturity.
 - **Status:** Adopted.
 
 ## D-06 · 2026-08-23 — Newsletter trigger: Route Handler (Option A)
-- **Decision:** after successful publish insert, admin form calls server-side `/api/newsletter/send`; idempotency via `articles.newsletter_sent`; retry affordance in admin.
-- **Rationale:** entire editorial flow already runs through admin UI; keeps RLS-based client flow intact; Edge-Function webhook adds Deno deploy complexity for a Studio-direct-publish case that doesn't exist.
-- **Alternatives:** Supabase DB webhook → Edge Function (covers Studio publishes; more moving parts).
-- **Tradeoff accepted:** Studio-direct publishes won't email.
+- **Decision:** after successful publish insert, admin form calls `/api/newsletter/send`; idempotency via `articles.newsletter_sent`.
+- **Rationale:** keeps RLS-based client flow intact; Edge-Function webhook adds Deno complexity.
 - **Status:** Adopted.
 
-## D-07 · 2026-08-23 — Newsletter provider: Brevo live, Resend dormant behind abstraction
-- **Decision:** `lib/newsletter/provider.ts` interface keyed off `EMAIL_PROVIDER` env var; Brevo implementation active (no domain needed — OTP sender verification); Resend implementation written but dormant until custom domain exists (SPF/DKIM flip = config only).
-- **Rationale:** founder has no domain today but wants domain-ready architecture; Brevo free tier 300/day fits small list; both ₹0.
-- **Alternatives:** Gmail SMTP (deliverability/account-reputation risk); SES (technically paid).
+## D-07 · 2026-08-23 — Newsletter provider: Brevo live, Resend dormant
+- **Decision:** `lib/newsletter/provider.ts` interface keyed off `EMAIL_PROVIDER` env var; Brevo active (no domain needed); Resend dormant until custom domain.
+- **Rationale:** founder has no domain but wants domain-ready architecture; both ₹0.
 - **Status:** Adopted.
 
-## D-08 · 2026-08-23 — Language posture: English-first, Hindi-ready foundations
-- **Rationale:** bilingual later chosen explicitly; reserve Devanagari-capable font pairing and centralized copy now so locale routing needs zero rework of foundations.
+## D-08 · 2026-08-23 — Language posture: English-first, Hindi-ready
+- **Rationale:** bilingual later; reserve Devanagari font pairing and centralized copy now.
 - **Status:** Adopted.
 
-## D-09 · 2026-08-23 — Hard constraint: ₹0 infrastructure; exclusions
-- **Decision:** no paid services anywhere (Vercel Hobby, Supabase Free, MIT/free-tier deps only). Explicitly excluded until revisited: real-time collaboration, multi-user role systems, comments platform, paid APIs.
-- **Rationale:** pre-launch economics; tiny reader base.
+## D-09 · 2026-08-23 — Hard constraint: ₹0 infrastructure
+- **Decision:** no paid services anywhere. Explicitly excluded until revisited: real-time collaboration, multi-user role systems, comments platform, paid APIs.
 - **Status:** Adopted (standing constraint).
 
 ## D-10 · 2026-08-23 — Institutional memory system adopted
-- **Decision:** `/docs/*` files are persistent project memory; same-session update protocol after major work (see AGENT_INSTRUCTIONS.md). Batch 1 created all nine docs and untracked `.next/`.
-- **Rationale:** transform repo from codebase into durable publication platform.
-- **Status:** Adopted; Batch 1 executed.
-
-## D-11 · 2026-08-23 — Roadmap stage framework locked
-- MVP → Professional Publication → World-Class Publication → Industry-Leading Platform; phases 0–7 nested across Stages 1–3; Stage 4 horizon unprioritized.
+- **Decision:** `/docs/*` files are persistent project memory; same-session update protocol.
 - **Status:** Adopted.
 
-## D-12 · 2026-08-23 — Admin authorization: env allowlist with graceful degrade
-- **Decision:** `/admin/*` requires the session email to appear in `ADMIN_EMAILS`
-  (comma-separated env var). Non-admin sessions are redirected to login with a
-  `denied=1` notice. When the variable is UNSET, authenticated users still pass
-  (avoiding founder lockout on fresh setups) but a server warning logs per request
-  and a red banner renders in the dashboard until configured.
-- **Rationale:** no schema changes or service-role key needed today; hardens the
-  TD-02 gap immediately; degrade-loudly beats lock-out for a solo pre-launch founder.
-- **Alternatives:** `admin_users` table + RLS check (requires cloud schema change +
-  versioning first); Supabase role claims (needs auth admin setup). Both revisit-worthy
-  if team grows; see D-09 exclusions.
-- **Status:** Implemented in Phase 0. ADMIN_EMAILS configured 2026-08-23 (verified live: warning silenced, allowlist active).
+## D-11 · 2026-08-23 — Roadmap stage framework locked
+- MVP → Professional Publication → World-Class Publication → Industry-Leading Platform.
+- **Status:** Adopted.
+
+## D-12 · 2026-08-23 — Admin authorization: env allowlist
+- **Decision:** `/admin/*` requires session email in `ADMIN_EMAILS`. Graceful degrade when unset.
+- **Status:** Implemented. Configured: abhishekiitd267@gmail.com, activenewly@gmail.com.
 
 ## D-13 · 2026-08-23 — Content-format transition: dual-format read, self-healing writes
-- **Decision:** public renderer (`lib/render-content.tsx`) supports BOTH storage
-  formats indefinitely — legacy block arrays and Tiptap JSON docs. The editor
-  converts legacy → Tiptap when an article is opened; every save thereafter
-  stores Tiptap JSON. No one-shot database migration is performed.
-- **Rationale:** zero-risk transition with no service-role key or migration
-  tooling required; articles heal to the new format as they are edited;
-  one shared renderer guarantees preview == public output by construction.
-- **Alternatives:** one-time conversion script (needs service key + backup
-  choreography for marginal benefit at current article count).
-- **Status:** Implemented in Phase 1.
+- **Decision:** renderer supports both legacy block arrays AND Tiptap JSON indefinitely.
+- **Status:** Implemented.
 
-## D-14 · 2026-08-23 — Editor scope: drag-handle reordering deferred (see TD-17)
-Tiptap's drag-handle extension is paid; hand-rolling ProseMirror drag layers
-was judged disproportionate. Bubble menu, slash menu, markdown shortcuts,
-inline image uploads w/ metadata panel, autosave, ⌘S/⌘↵ shipped instead.
-**Status:** Adopted; revisit trigger recorded in TD-17.
+## D-14 · 2026-08-23 — Editor scope: drag-handle deferred
+- Tiptap's drag-handle is paid; cut/paste + ⌘Z + slash-menu shipped instead.
+- **Status:** Adopted (TD-17).
 
-## D-15 · 2026-08-23 — Type system: Newsreader + Tiro Devanagari Hindi (both OFL)
-- **Decision:** single variable serif (Newsreader, optical sizing) serves
-  display AND text; Devanagari-capable Tiro loaded but preloading disabled
-  until the Hindi edition. Commercial faces from the old stack (P22 Mackinac,
-  IvarText) dropped — unlicensed and unverifiable.
-- **Rationale:** ₹0 constraint (D-09) rules out commercial licensing; Newsreader
-  was designed for immersive on-screen reading; opsz axis delivers the
-  display/text contrast the two-family stack pretended to have.
-- **Alternatives:** Fraunces display + Lora text (heavier bundle, two files more);
-  keeping CDN fonts (licensing/GDPR/reliability risk — TD-06).
-- **Status:** Implemented Phase 2.
+## D-15 · 2026-08-23 — Type system: Newsreader + Tiro Devanagari (superseded by D-17)
+- **Status:** Superseded. Founder restored original pairing.
 
 ## D-16 · 2026-08-23 — Headless browser verification as standing practice
-Client-side behaviors are verified via Playwright against a dev-only harness
-route (`app/editor-harness`, 404s in production). First run caught a real bug:
-StarterKit's `# ` rule targets H1 while schema allowed only H2/H3 → silent no-op.
-**Status:** Adopted; script at `scripts/e2e-editor.mjs`.
+- Client-side behaviors verified via `scripts/e2e-editor.mjs` against dev-only harness.
+- **Status:** Adopted.
+
+## D-17 · 2026-08-23 — FOUNDER OVERRIDE: original typefaces restored
+- **Decision:** P22 Mackinac headlines (CDN), Calluna body (next/font/local). Most Read restored to original composition. Header Search link removed.
+- **Rationale:** founder preference outranks architectural preference on aesthetics.
+- **Status:** Adopted. TD-06 accepted.
+
+## D-18 · 2026-08-23 — Newsletter infrastructure: built, dormant
+- **Decision:** Full stack created (API route + DB migration 0004 + client form) but no email provider activated. The API stores signups to `newsletter_subscribers` table and returns success. When a domain and provider are configured, flip `EMAIL_PROVIDER` and add sending logic to the API route.
+- **Rationale:** architecture-first approach — schema and API ready, provider is a config swap. Avoids domain dependency while keeping the code honest.
+- **Status:** Adopted. Migration 0004 must be applied in Supabase SQL editor.
+
+## D-19 · 2026-08-23 — Shared type system: canonical types in lib/types.ts
+- **Decision:** Article, Author, Category, Media, ArticleWithData, DashboardRow, StoryCard, and Option types consolidated into `lib/types.ts`. All page components and admin modules import from this single source.
+- **Rationale:** eliminates 8+ duplicate type definitions; type drift becomes impossible; single place to add fields.
+- **Status:** Adopted.
+
+## D-20 · 2026-08-23 — Phase 4 SEO infrastructure
+- **Decision:** Per-article `generateMetadata` with OG/Twitter cards + JSON-LD NewsArticle; dynamic `sitemap.ts` + `robots.ts`; custom `not-found.tsx` + `error.tsx` + `loading.tsx`; `next.config.mjs` for image domains. `@vercel/og` installed for future dynamic OG images.
+- **Rationale:** every article must ship full metadata before public launch; share-cards are a distribution channel; custom error boundaries prevent default Next.js pages leaking.
+- **Alternatives:** Static OG images (lower quality); no JSON-LD (misses Google News potential).
+- **Status:** Adopted. Phase 4 complete.
+
+## D-21 · 2026-08-23 — Performance architecture: public client + ISR + beacon views
+- **Decision:** (1) New cookie-free `lib/supabase/public.ts` client for all public read paths — the SSR cookie client's `cookies()` call was silently forcing dynamic rendering everywhere. (2) Homepage + article pages run ISR at `revalidate = 60`. (3) Instant invalidation via `/api/revalidate` POST (auth mirrors middleware ADMIN_EMAILS contract), fired from admin writes. (4) View counting moved from server render to `<ViewCounter />` client beacon → `/api/views` so cached pages don't freeze counters. (5) Homepage editorial ordering computed in SQL, bounded `.limit(50)`.
+- **Rationale:** biggest CWV levers first; publish→live latency drops from "next request after rebuild" to instant; bounded query removes the table-scan time bomb.
+- **Tradeoffs:** listing pages (archive/sections/authors/search) remain dynamic because pagination is searchParams-driven — revisit if they need caching; a saved draft can take up to 60s to appear publicly if the revalidate call fails (fire-and-forget by design).
+- **Status:** Adopted. Phase 5 complete.

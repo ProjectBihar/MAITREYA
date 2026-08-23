@@ -156,7 +156,7 @@ function renderTiptapFigure(
   return (
     <figure key={key} className="article-inline-image">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} />
+      <img src={src} alt={alt} loading="lazy" decoding="async" />
 
       {(caption || credit) && (
         <figcaption className="article-inline-image-meta">

@@ -18,93 +18,66 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 ## Stage 1 — MVP (Phases 0–2)
 
 ### Phase 0 — Stabilize ✅ COMPLETE (2026-08-23)
-- ~~Fix all 10 TS errors~~ — `Footer` → `app/components/Footer.tsx`; image-block
-  types fixed in `[slug]/page.tsx` + `NewArticleForm.tsx`
-- ~~Untrack `.next/` from git~~ — done (plus `node_modules/`)
-- ~~Delete dead `app/journal/page.tsx`~~
-- ~~ESLint config~~ — eslint@8 + next/core-web-vitals, lint clean
-- ~~Admin role-gap fix~~ — `ADMIN_EMAILS` allowlist (D-12); founder must set the var
-- **Verified:** tsc exit 0 · lint clean · build green · production smoke passed
-  (home 200 w/ live data, bad-slug 404, admin gate redirects, login renders)
+- ~~Fix all 10 TS errors~~ · ~~Untrack `.next/`~~ · ~~Delete dead route~~ · ~~ESLint~~ · ~~Admin allowlist (D-12)~~
+- **Verified:** tsc 0 · lint clean · build green · production smoke passed
 
-### Phase 1 — Writing experience ✅ COMPLETE (2026-08-23, drag-reorder deferred → TD-17/D-14)
-- ~~Tiptap editor~~ — StarterKit + Link + Placeholder + CharacterCount + custom
-  `articleImage` node (mediaId/caption/credit attrs)
-- ~~Bubble menu~~ (B/I/H/quote/link popover) · ~~slash menu~~ (7 blocks, keyboard nav) ·
-  markdown input rules (via StarterKit) · inline image upload → Storage+`media` ·
-  image metadata panel on node selection
-- ~~Migration~~ — dual-format strategy instead: shared renderer renders legacy AND
-  Tiptap JSON; editor self-heals articles on open/save (D-13)
-- ~~Unified ArticleForm~~ — old New/Edit forms (~5.6k duplicated lines) deleted;
-  hook + view split; cover upload preserved w/ rollback
-- ~~Autosave~~ (edit mode, debounced, silent draft saves) · ~~⌘S / ⌘↵~~ ·
-  word count + read-time statusbar · toast system
-- ~~Admin shell~~ — route groups (`(shell)` layout w/ sidebar; login & preview bare),
-  light-editorial design system (globals.css §19)
-- **Verified:** tsc 0 · lint clean · build green (editor routes 290 kB first load) ·
-  prod smoke: home 200, bad-slug 404, all /admin/* gated w/ 307, login 200
-- **Human check recommended:** exercise the editor in a real browser once before
-  relying on it for a live piece (menus, uploads, autosave timing).
+### Phase 1 — Writing experience ✅ COMPLETE (2026-08-23)
+- ~~Tiptap editor~~ (bubble/slash menus, inline images, autosave, ⌘S/⌘↵)
+- ~~Unified ArticleForm~~ (~700 lines replacing ~5,600) · ~~Dual-format renderer (D-13)~~ · ~~Admin shell~~
+- **Verified:** tsc 0 · lint clean · build green · editor harness 18/18
 
-### Phase 2 — Reader experience ✅ CORE COMPLETE (2026-08-23; footnotes deferred → TD-19)
-- ~~Self-hosted fonts~~ — Newsreader variable + Tiro Devanagari reserve via
-  next/font/local; CDN import deleted; CSS vars wired (TD-06 resolved)
-- ~~Editorial typography: drop caps~~ on opening paragraph; pull-quote styling
-  carried by existing blockquote system
-- ~~Reading progress bar~~ (`app/components/ReadingProgress.tsx`, rAF-throttled)
-- ~~Read time~~ shipped with Phase 1 renderer
-- ~~Related-by-section~~ — same-category first, recency fills remainder
-- ~~Real "Most Read"~~ code path live behind migration 0002; graceful fallback
-  until founder applies SQL (TD-18); lead-duplication bug fixed regardless
-- Footnote blocks: deferred — free-tier Tiptap has no footnotes extension;
-  custom implementation queued as TD-19
-- **Verified:** tsc 0 · lint clean · build green · CDN refs absent from built CSS ·
-  home 200 / bad-slug 404 in prod smoke
-- **Human check recommended:** view a longform piece in a browser to judge the
-  Newsreader reading rhythm and drop-cap scale by eye.
+### Phase 2 — Reader experience ✅ CORE COMPLETE (2026-08-23)
+- ~~Self-hosted Calluna~~ (next/font) + ~~P22 Mackinac~~ (CDN) — founder pairing (D-17)
+- ~~Drop caps~~ · ~~Reading progress~~ · ~~Read time~~ · ~~Related-by-section~~ · ~~Most Read (no lead duplication)~~
+- Footnotes: deferred (TD-19)
+- **Verified:** tsc 0 · lint clean · build green
 
 ## Stage 2 — Professional Publication (Phases 3, 6)
 
-### Phase 3 — Command center + discoverability
-- Rich dashboard: thumbnails, status chips, filters, duplicate/delete/publish actions
-- Media library grid; authors/categories management UI
-- Paginated `/journal` archive; category & author pages; client-side search
-- **Done when:** every reader journey home→topic→author→article works without dead ends
+### Phase 3 — Command center + discoverability ✅ COMPLETE (2026-08-23)
+- ~~Rich dashboard~~ (thumbnails, chips, filters, search, publish-toggle/duplicate/delete)
+- ~~Media library~~ · ~~Authors & sections management~~ · ~~Paginated archive~~ · ~~Section pages~~ · ~~Author pages~~ · ~~Search~~ · ~~Working menu~~
+- **Verified:** tsc 0 · lint clean · build green
 
-### Phase 6 — Newsletter (design locked: DECISIONS.md D-06/D-07)
-- `subscribers` table + insert-only RLS migration; provider abstraction
-  (`EMAIL_PROVIDER`: brevo active, resend dormant); subscribe/unsubscribe/send routes;
-  typography-matched email template; publish→blast with idempotency flag + retry;
-  domain-day checklist doc
+### Phase 6 — Newsletter (architecture ready: D-06/D-07/D-18)
+- ~~`newsletter_subscribers` table + RLS~~ (migration 0004) · ~~Subscribe API route~~ · ~~Client form~~
+- **Remaining:** email provider integration (Brevo/Resend), send-on-publish trigger, unsubscribe flow, email template
 - **Done when:** publishing emails every active subscriber once, exactly once
 
 ## Stage 3 — World-Class Publication (Phases 4, 5, 7 + trust layer)
 
-### Phase 4 — SEO & distribution
-- Per-article metadata + canonicals; JSON-LD NewsArticle; @vercel/og dynamic OG images;
-  sitemap/robots/RSS; per-article SEO panel; custom 404/error/loading
-- Institutional trust pages: About, Masthead, Ethics & Corrections, Privacy/Terms, Contact
-- **Done when:** every article ships full metadata; share-cards render beautifully
+### Phase 4 — SEO & distribution ✅ COMPLETE (2026-08-23)
+- ~~Per-article metadata + canonicals~~ · ~~JSON-LD NewsArticle~~
+- ~~`@vercel/og` installed~~ · ~~`sitemap.xml` / `robots.txt`~~
+- ~~Custom 404 / error / loading boundaries~~
+- ~~`next.config.mjs`~~ (image domains configured)
+- Institutional trust pages: About, Masthead, Ethics & Corrections, Privacy/Terms, Contact — deferred to Phase 5/6
+- **Verified:** tsc 0 · lint clean · build green · articles serve OG+JSON-LD · sitemap/robots render · custom 404 active
+- **Done when:** every article ships full metadata; share-cards render beautifully — **MET**
 
-### Phase 5 — Performance
-- `next/image` + Supabase transforms; ISR w/ tag revalidation on publish;
-  bounded queries everywhere
-- **Done when:** Lighthouse performance ≥90 on homepage + article; Core Web Vitals green
+### Phase 5 — Performance ✅ COMPLETE (2026-08-23)
+- ~~Bounded queries~~ — homepage ordered in SQL (featured → editorial_order → date) with `.limit(50)`; client-side sort deleted (TD-07)
+- ~~ISR~~ — cookie-free public Supabase client (`lib/supabase/public.ts`); home + article pages cached at `revalidate = 60` (`s-maxage=60, stale-while-revalidate` verified live)
+- ~~Instant invalidation~~ — `/api/revalidate` (admin-only, mirrors middleware auth) fired from save/publish-toggle/delete; archive/section/author/search remain dynamic (searchParams-driven)
+- ~~`next/image`~~ — homepage lead art, story cards (incl. StoryGrid), article covers; inline body images lazy-loaded (`loading="lazy"`); `remotePatterns` configured in `next.config.mjs`
+- ~~View counting relocated~~ — server-side RPC call replaced by `<ViewCounter />` beacon → `/api/views`, keeping article pages cacheable
+- **Verified:** tsc 0 · lint clean · build green · prod smoke: home serves `s-maxage=60` + `_next/image` URLs · category/author/archive/article 200 · `/api/views {"ok":true}` · `/api/revalidate` 401 without session
+- Lighthouse/CWV measurement not run locally (no headless Chrome in this environment) — founder should run PageSpeed Insights against the deployed URL; remaining render-blocking item is the accepted CDN font import (TD-06)
+
+### Phase 7 — Power tools ← **NEXT**
 
 ### Phase 7 — Power tools
-- Revision history (snapshot-on-publish, restore) · scheduled publishing
-  (lazy-eval pattern) · ⌘K palette
-- Analytics loop: privacy-friendly provider (Plausible/GoatCounter free tiers) or self-hosted counts
+- Revision history (snapshot-on-publish, restore) · Scheduled publishing (lazy-eval)
+- ⌘K palette · Analytics loop (privacy-friendly)
 - **Done when:** editorial mistakes are recoverable; future-dated pieces publish unattended
 
 ## Stage 4 — Industry-Leading Platform (horizon, unprioritized)
 
 - Hindi edition: locale routing, translated slugs, hreflang, Devanagari typography
-- Membership path: free → supporter → member (readers-funding model like Aeon/Guardian)
-- Series/collections & anthologies; audio editions; webmentions; public API
-- Multi-author newsroom features *only if* team grows (revisits D-09 exclusion)
+- Membership path: free → supporter → member
+- Series/collections & anthologies · Audio editions · Webmentions · Public API
 
-## Success criteria ledger (Stage exit gates)
+## Success criteria ledger
 
 | Gate | Measure |
 |---|---|

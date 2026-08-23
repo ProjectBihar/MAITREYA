@@ -37,4 +37,6 @@ Thumbs.db
 .idea/
 dev-stdout.txt
 dev-stderr.txt
+s-err.txt
+s-out.txt
 homepage-dump.html

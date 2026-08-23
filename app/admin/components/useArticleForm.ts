@@ -390,7 +390,8 @@ export function useArticleForm(
   const persistRef = useRef(persist);
   persistRef.current = persist;
 
-  /* Autosave — edit mode only; drafts only; debounced. */
+  /* Autosave — edit mode only; debounced. Preserves the article's
+     current status so published articles don't get demoted to draft. */
 
   useEffect(() => {
     if (mode !== "edit") return;
@@ -398,7 +399,7 @@ export function useArticleForm(
 
     const timer = setTimeout(() => {
       if (dirtyRef.current) {
-        void persistRef.current("draft", { silent: true });
+        void persistRef.current(article?.status === "published" ? "published" : "draft", { silent: true });
       }
     }, 2500);
 

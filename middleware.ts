@@ -83,9 +83,13 @@ export async function middleware(request: NextRequest) {
   const isLoginRoute =
     pathname === "/admin/login";
 
+  const isPasswordResetRoute =
+    pathname === "/admin/reset-password";
+
   if (
     isAdminRoute &&
     !isLoginRoute &&
+    !isPasswordResetRoute &&
     !isAuthorizedAdmin
   ) {
     const blockedUrl =

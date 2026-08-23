@@ -34,6 +34,18 @@ export default function ArticleForm({
   const [showAuthorInput, setShowAuthorInput] = useState(false);
   const [showCategoryInput, setShowCategoryInput] = useState(false);
 
+  /*
+   * Scheduled publishing (D-22): a future publish_at turns Publish
+   * into Schedule — the row stays a draft until the due time.
+   */
+  const scheduleLabel =
+    form.publishAt &&
+    !Number.isNaN(new Date(form.publishAt).getTime()) &&
+    new Date(form.publishAt).getTime() > Date.now() &&
+    article?.status !== "published"
+      ? "Schedule"
+      : "Publish";
+
   async function handleCreateAuthor() {
     if (!newAuthorName.trim()) return;
     const created = await form.createAuthor(newAuthorName);
@@ -61,7 +73,7 @@ export default function ArticleForm({
       className="pj-article-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void form.persist("draft");
+        void form.persistPreservingStatus();
       }}
     >
       <input
@@ -307,7 +319,11 @@ export default function ArticleForm({
           className="btn-secondary"
           disabled={Boolean(form.busy)}
         >
-          {form.busy === "saving" ? "Saving…" : "Save draft"}
+          {form.busy === "saving"
+            ? "Saving…"
+            : mode === "edit"
+              ? "Save changes"
+              : "Save draft"}
         </button>
 
         <button
@@ -316,7 +332,11 @@ export default function ArticleForm({
           disabled={Boolean(form.busy)}
           onClick={() => void form.persist("published")}
         >
-          {form.busy === "publishing" ? "Publishing…" : "Publish"}
+          {form.busy === "publishing"
+            ? "Publishing…"
+            : scheduleLabel === "Schedule"
+              ? "Schedule"
+              : "Publish"}
         </button>
 
         {mode === "edit" && article && (

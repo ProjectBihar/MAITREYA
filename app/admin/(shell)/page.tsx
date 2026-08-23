@@ -62,10 +62,13 @@ export default async function AdminDashboard() {
     /* promotion is best-effort; dashboard must always render */
   }
 
-  const { data: rawArticles, error } = await supabase
-    .from("articles")
-    .select(
-      `
+  /*
+   * Full select includes Phase 7 fields. If migration 0005 hasn't been
+   * applied yet (no publish_at column), PostgREST rejects the whole
+   * query — so fall back to the pre-Phase-7 shape instead of showing
+   * an error state.
+   */
+  const FULL_SELECT = `
         id,
         title,
         subtitle,
@@ -79,9 +82,44 @@ export default async function AdminDashboard() {
         author_id,
         category_id,
         cover_image_id
-      `
-    )
-    .order("created_at", { ascending: false });
+      `;
+
+  const FALLBACK_SELECT = `
+        id,
+        title,
+        subtitle,
+        slug,
+        status,
+        featured,
+        editorial_order,
+        published_at,
+        view_count,
+        author_id,
+        category_id,
+        cover_image_id
+      `;
+
+  let rawArticles = null;
+  let error = null;
+
+  {
+    const full = await supabase
+      .from("articles")
+      .select(FULL_SELECT)
+      .order("created_at", { ascending: false });
+
+    if (full.error) {
+      const fallback = await supabase
+        .from("articles")
+        .select(FALLBACK_SELECT)
+        .order("created_at", { ascending: false });
+
+      rawArticles = fallback.data;
+      error = fallback.error;
+    } else {
+      rawArticles = full.data;
+    }
+  }
 
   let rows: DashboardRow[] = [];
 

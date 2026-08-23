@@ -30,7 +30,6 @@ export default async function EditArticlePage({
             category_id,
             cover_image_id,
             published_at,
-            publish_at,
             content
           `
         )

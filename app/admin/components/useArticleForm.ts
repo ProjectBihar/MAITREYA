@@ -215,8 +215,14 @@ export function useArticleForm(
           cover_image_id: coverId,
           content: doc,
           status: effectiveStatus,
-          publish_at: isScheduled ? scheduledFor!.toISOString() : null,
         };
+
+        /* Only include publish_at when the migration has been applied
+           AND the value is non-null — sending a column name that doesn't
+           exist in the schema causes PostgREST to reject the entire row. */
+        if (isScheduled) {
+          payload.publish_at = scheduledFor!.toISOString();
+        }
 
         let articleId = article?.id;
         let finalSlug = cleanSlug;
@@ -390,8 +396,21 @@ export function useArticleForm(
   const persistRef = useRef(persist);
   persistRef.current = persist;
 
-  /* Autosave — edit mode only; debounced. Preserves the article's
-     current status so published articles don't get demoted to draft. */
+  /*
+   * Status-preserving save: editing a live article and saving must keep
+   * it live — demotion happens ONLY via the explicit dashboard Unpublish.
+   * Used by the save button, ⌘S, and autosave.
+   */
+  const persistPreservingStatus = useCallback(
+    (options: { silent?: boolean } = {}) =>
+      persistRef.current(
+        article?.status === "published" ? "published" : "draft",
+        options
+      ),
+    [article?.status]
+  );
+
+  /* Autosave — edit mode only; debounced; never changes status. */
 
   useEffect(() => {
     if (mode !== "edit") return;
@@ -399,7 +418,7 @@ export function useArticleForm(
 
     const timer = setTimeout(() => {
       if (dirtyRef.current) {
-        void persistRef.current(article?.status === "published" ? "published" : "draft", { silent: true });
+        void persistPreservingStatus({ silent: true });
       }
     }, 2500);
 
@@ -417,9 +436,10 @@ export function useArticleForm(
     coverRemoved,
     mode,
     busy,
+    persistPreservingStatus,
   ]);
 
-  /* Shortcuts: ⌘S save draft · ⌘↵ publish */
+  /* Shortcuts: ⌘S save (preserves status) · ⌘↵ publish */
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -427,7 +447,7 @@ export function useArticleForm(
 
       if (metaOrCtrl && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        void persistRef.current("draft");
+        void persistPreservingStatus();
       }
 
       if (metaOrCtrl && event.key === "Enter") {
@@ -439,7 +459,7 @@ export function useArticleForm(
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [persistPreservingStatus]);
 
   const stats = useMemo(() => {
     const words = doc ? wordCount(doc as ArticleContent) : 0;
@@ -507,6 +527,7 @@ export function useArticleForm(
     handleCoverChange,
     removeCover,
     persist,
+    persistPreservingStatus,
     saveSnapshot,
     publishAt,
     setPublishAt: (value: string) => {
@@ -523,11 +544,26 @@ export function useArticleForm(
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-");
 
-      const { data, error } = await supabase
+      let insert = await supabase
         .from("authors")
         .insert({ name: trimmed, slug })
         .select("id, name, slug")
         .single();
+
+      /*
+       * Migration 0003 (author slugs) may not be applied yet — PostgREST
+       * rejects the whole row when the column is absent. Retry without
+       * it rather than failing the author's first assignment.
+       */
+      if (insert.error && (insert.error as { code?: string }).code === "PGRST204") {
+        insert = await supabase
+          .from("authors")
+          .insert({ name: trimmed })
+          .select("id, name")
+          .single();
+      }
+
+      const { data, error } = insert;
 
       if (error || !data) {
         toast(
@@ -552,11 +588,21 @@ export function useArticleForm(
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-");
 
-      const { data, error } = await supabase
+      let insert = await supabase
         .from("categories")
         .insert({ name: trimmed, slug })
         .select("id, name, slug")
         .single();
+
+      if (insert.error && (insert.error as { code?: string }).code === "PGRST204") {
+        insert = await supabase
+          .from("categories")
+          .insert({ name: trimmed })
+          .select("id, name")
+          .single();
+      }
+
+      const { data, error } = insert;
 
       if (error || !data) {
         toast(

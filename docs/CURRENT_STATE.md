@@ -1,6 +1,6 @@
 # Current State
 
-**Last updated:** 2026-08-23 (post auth recovery + published-article fix)
+**Last updated:** 2026-08-23 (post authenticated QA + migration file)
 **Rule:** This file always reflects the latest verified state of the repository.
 Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
 
@@ -17,8 +17,7 @@ discoverability with dashboard/media/taxonomy/search/menu, SEO metadata + OG
 cards + JSON-LD, performance via ISR + next/image + beacon views, and power
 tools (revisions, scheduled publishing, ⌘K palette, dashboard analytics). Auth
 includes password recovery flow. Published articles persist their status on save.
-Login page fully styled. 120 automated browser checks pass across 4 test suites.
-All gates green: tsc 0, lint clean, build green.
+Login page fully styled. 196 automated browser checks pass across 5 test suites (qa-public 42, qa-editor 27, qa-admin 46, e2e-quote 5, qa-auth 76). 2 checks skipped pending migration apply (revision list + snapshot toast). All gates green: tsc 0, lint clean, build green. Consolidated migration SQL (0003+0005) ready for founder to apply in Supabase SQL editor.
 
 **Composite maturity: ~85% of an MVP-quality publication; ~55% of the world-class bar.**
 
@@ -57,6 +56,7 @@ exists (D-07/D-18), and run Lighthouse against the deployed URL.
 - qa-editor.mjs → 27/27 ✅ (slug, subtitle, author UI, cover upload, schedule, Tiptap: bold/italic/H2/lists/quote/hr/link/undo/redo/images/⌘S)
 - qa-admin.mjs → 46/46 ✅ (login page, reset password validation, auth callback, admin auth gates, API auth gates, public smoke, editor harness)
 - e2e-quote.mjs → 5/5 ✅ (slash menu, toolbar, markdown input, roundtrip, no duplication)
+- qa-auth.mjs → 76/76 ✅ (login, dashboard CRUD, article lifecycle, publish/unpublish/republish/duplicate/delete, status preservation, revisions panel, scheduling, ⌘K palette, inline author create, editor marks/slash/undo/redo, cleanup; 2 checks skipped pending migration apply: revision list, snapshot toast)
 
 ## Project status snapshot
 

@@ -58,10 +58,12 @@ ALTER TABLE articles ADD COLUMN IF NOT EXISTS publish_at timestamptz;
 -- RLS for article_revisions (admin-only read, authenticated write)
 ALTER TABLE article_revisions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Admins can read revisions" ON article_revisions;
 CREATE POLICY "Admins can read revisions"
   ON article_revisions FOR SELECT
   USING (true);
 
+DROP POLICY IF EXISTS "Authenticated users can insert revisions" ON article_revisions;
 CREATE POLICY "Authenticated users can insert revisions"
   ON article_revisions FOR INSERT
   WITH CHECK (auth.role() = 'authenticated');

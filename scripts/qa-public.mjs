@@ -181,7 +181,7 @@ check("robots.txt disallows /admin", rb.status() === 200 && rbText.includes("/ad
 // ---------- 9. NEWSLETTER form end-to-end ----------
 await page.goto(BASE, { waitUntil: "networkidle" });
 const nlForm = page.locator(".newsletter form");
-await nlForm.locator('input[type="email"]').fill("qa-newsletter@projectbihar.in");
+await nlForm.locator('input[type="email"]').fill("qa-newsletter@example.com");
 await nlForm.locator('button[type="submit"]').click();
 await page.waitForTimeout(1200);
 const nlFeedback = await page.locator(".newsletter [role='status']").textContent().catch(() => "");

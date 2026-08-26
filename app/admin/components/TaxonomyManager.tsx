@@ -48,7 +48,7 @@ export default function TaxonomyManager({
     setBusy(true);
 
     const payload: Record<string, unknown> = isAuthors
-      ? { name: clean, bio: bio.trim() || null }
+      ? { name: clean, bio: bio.trim() || null, slug: slugify(clean) }
       : { name: clean, slug: slugify(clean) };
 
     const { error } = await supabase.from(kind).insert(payload);

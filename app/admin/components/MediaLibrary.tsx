@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../../../lib/supabase/client";
 import { uploadArticleImage } from "../../../lib/supabase/upload";
+import { isAllowedImageUpload } from "../../../lib/media-safety";
 import { toast } from "./Toasts";
 
 export type MediaItem = {
@@ -60,6 +61,11 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
         toast(`Skipped ${file.name} — not an image.`, "error");
+        continue;
+      }
+
+      if (!isAllowedImageUpload(file)) {
+        toast(`Skipped ${file.name} — SVG not allowed.`, "error");
         continue;
       }
 

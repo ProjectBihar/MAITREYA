@@ -1,18 +1,39 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import PublicHeader from "../components/PublicHeader";
 import StoryGrid from "../components/StoryGrid";
 import Footer from "../components/Footer";
 import { createPublicClient } from "../../lib/supabase/public";
 import { fetchStoryCards, pagerFor } from "../../lib/stories";
-
-export const metadata = {
-  title: "Archive \u2014 MAITREYA",
-  description: "Every published essay, reportage and argument, newest first.",
-};
+import { listingCanonical } from "../../lib/seo";
+import { BASE_URL } from "../../lib/site";
 
 type SearchParams = { page?: string };
 
 const PER_PAGE = 12;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const page = Math.max(1, Number(searchParams.page) || 1);
+
+  return {
+    title: "Archive — MAITREYA",
+    description:
+      "Every published essay, reportage and argument from MAITREYA, newest first.",
+    alternates: {
+      canonical: listingCanonical("/journal", page),
+    },
+    openGraph: {
+      title: "Archive — MAITREYA",
+      url: listingCanonical("/journal", page),
+      siteName: "MAITREYA",
+      type: "website",
+    },
+  };
+}
 
 function hrefFor(page: number) {
   return `/journal?page=${page}`;
@@ -50,7 +71,7 @@ export default async function JournalArchive({
         <p className="pj-archive-count">
           {total === 0
             ? "No pieces yet."
-            : `${first}\u2013${last} of ${total} \u00b7 newest first`}
+            : `${first}–${last} of ${total} · newest first`}
         </p>
       </section>
 
@@ -64,7 +85,7 @@ export default async function JournalArchive({
           <nav className="pj-pager" aria-label="Pagination">
             {hasPrev ? (
               <Link href={hrefFor(page - 1)} className="btn-secondary">
-                \u2190 Newer
+                ← Newer
               </Link>
             ) : (
               <span />
@@ -76,7 +97,7 @@ export default async function JournalArchive({
 
             {hasNext ? (
               <Link href={hrefFor(page + 1)} className="btn-secondary">
-                Older \u2192
+                Older →
               </Link>
             ) : (
               <span />

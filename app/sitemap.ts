@@ -1,34 +1,54 @@
 import type { MetadataRoute } from "next";
+import { createPublicClient } from "../lib/supabase/public";
+import {
+  fetchSitemapArticles,
+  fetchSitemapAuthors,
+  fetchSitemapCategories,
+} from "../lib/discovery";
+import { BASE_URL } from "../lib/site";
 
-const BASE_URL = "https://projectbihar.in";
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const supabase = createPublicClient();
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  // Static pages
+  const [articles, categories, authors] = await Promise.all([
+    fetchSitemapArticles(supabase),
+    fetchSitemapCategories(supabase),
+    fetchSitemapAuthors(supabase),
+  ]);
+
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: BASE_URL,
-      lastModified: new Date(),
       changeFrequency: "daily",
       priority: 1,
     },
     {
       url: `${BASE_URL}/journal`,
-      lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.9,
     },
-    {
-      url: `${BASE_URL}/search`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.3,
-    },
   ];
 
-  // Dynamic pages are generated at build time via ISR.
-  // For now, return static pages only.
-  // When ISR is added in Phase 5, article/category/author pages
-  // will be dynamically generated here.
+  const articlePages: MetadataRoute.Sitemap = articles.map((article) => ({
+    url: `${BASE_URL}/journal/${article.slug}`,
+    lastModified: article.published_at
+      ? new Date(article.published_at)
+      : undefined,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
 
-  return staticPages;
+  const sectionPages: MetadataRoute.Sitemap = categories.map((category) => ({
+    url: `${BASE_URL}/journal/category/${category.slug}`,
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
+  const authorPages: MetadataRoute.Sitemap = authors.map((author) => ({
+    url: `${BASE_URL}/authors/${author.slug}`,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+
+  return [...staticPages, ...articlePages, ...sectionPages, ...authorPages];
 }

@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "../../../lib/supabase/public";
 import { BASE_URL } from "../../../lib/site";
+import { serializeJsonLd } from "../../../lib/json-ld";
+import { authorPublicPath } from "../../../lib/author-url";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
 import { slugify } from "../../../lib/slug";
@@ -413,24 +415,35 @@ export default async function Article({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: typedArticle.title,
             description: typedArticle.subtitle ?? undefined,
             author: author
-              ? [{ "@type": "Person", name: author.name }]
+              ? [
+                  {
+                    "@type": "Person",
+                    name: author.name,
+                    url: `${BASE_URL}${authorPublicPath({
+                      slug: author.slug,
+                      name: author.name,
+                    })}`,
+                  },
+                ]
               : [{ "@type": "Organization", name: "MAITREYA" }],
             publisher: {
               "@type": "Organization",
               name: "MAITREYA",
               url: BASE_URL,
+              logo: {
+                "@type": "ImageObject",
+                url: `${BASE_URL}/icon.svg`,
+              },
             },
             datePublished: typedArticle.published_at ?? undefined,
             url: `${BASE_URL}/journal/${typedArticle.slug}`,
-            ...(coverImageUrl
-              ? { image: coverImageUrl }
-              : {}),
+            ...(coverImageUrl ? { image: coverImageUrl } : {}),
           }),
         }}
       />

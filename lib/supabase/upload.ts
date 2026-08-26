@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAllowedImageUpload } from "../media-safety";
 
 /**
  * Shared image-upload pipeline for the admin editor.
@@ -35,6 +36,12 @@ export async function uploadArticleImage(
     credit?: string | null;
   } = {}
 ): Promise<UploadedMedia> {
+  if (!isAllowedImageUpload(file)) {
+    throw new Error(
+      "Only raster images (JPEG, PNG, WebP, GIF) are allowed. SVG is not permitted."
+    );
+  }
+
   const storagePath = makeStoragePath(file.name, folder);
 
   const { error: uploadError } = await supabase.storage

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@supabase/ssr";
+import { requireAdmin } from "../../../lib/admin-api";
 
 /*
  * POST /api/revalidate { paths: string[] }
@@ -12,48 +12,8 @@ import { createServerClient } from "@supabase/ssr";
  */
 
 export async function POST(request: Request) {
-  // ---- Auth: same contract as middleware.ts (ADMIN_EMAILS allowlist)
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.headers
-            .get("cookie")
-            ?.split(";")
-            .map((c) => {
-              const [name, ...rest] = c.trim().split("=");
-              return { name, value: rest.join("=") };
-            }) ?? [];
-        },
-        setAll() {
-          /* read-only context */
-        },
-      },
-    }
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const adminEmails = (
-    process.env.ADMIN_EMAILS ?? ""
-  )
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  const userEmail = user?.email?.toLowerCase() ?? null;
-
-  if (
-    !user ||
-    (adminEmails.length > 0 &&
-      (!userEmail || !adminEmails.includes(userEmail)))
-  ) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
 
   // ---- Revalidate requested paths
   try {

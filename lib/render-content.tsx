@@ -21,6 +21,7 @@ import {
   type TiptapNode,
   type TiptapTextNode,
 } from "./content-model";
+import { getSafePublicImageSrc } from "./media-safety";
 
 export type MediaRecord = {
   id: string;
@@ -133,10 +134,14 @@ function renderTiptapFigure(
   const mediaId = typeof attrs.mediaId === "string" ? attrs.mediaId : null;
   const media = mediaId ? ctx.mediaMap.get(mediaId) : undefined;
 
-  const src =
-    (typeof attrs.src === "string" && attrs.src) ||
-    (media?.storage_path ? publicUrl(ctx.supabase, media.storage_path) : "") ||
-    "";
+  const storageUrl = media?.storage_path
+    ? publicUrl(ctx.supabase, media.storage_path)
+    : "";
+
+  const rawSrc =
+    (typeof attrs.src === "string" && attrs.src) || storageUrl || "";
+
+  const src = getSafePublicImageSrc(rawSrc) ?? getSafePublicImageSrc(storageUrl);
 
   if (!src) return null;
 
@@ -225,7 +230,15 @@ function renderTiptapNode(
       );
 
     case "image":
-      return renderTiptapFigure(node.attrs as Record<string, unknown>, ctx, key);
+    case "articleImage":
+      return renderTiptapFigure(
+        (node as { attrs: Record<string, unknown> }).attrs,
+        ctx,
+        key
+      );
+
+    case "horizontalRule":
+      return <hr key={key} />;
 
     case "hardBreak":
       return <br key={key} />;

@@ -67,6 +67,7 @@ export type Media = {
 /** Article enriched with resolved author, category, and cover image data. */
 export type ArticleWithData = Article & {
   authorName: string;
+  authorSlug: string;
   categoryName: string;
   coverImageUrl: string | null;
   coverImageAlt: string;
@@ -88,6 +89,7 @@ export type StoryCard = {
   published_at: string | null;
   coverImageUrl: string | null;
   authorName?: string | null;
+  authorSlug?: string | null;
   categoryName?: string | null;
 };
 

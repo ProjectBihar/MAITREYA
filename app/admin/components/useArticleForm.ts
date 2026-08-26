@@ -8,6 +8,7 @@ import {
   cleanupUploadedMedia,
   uploadArticleImage,
 } from "../../../lib/supabase/upload";
+import { isAllowedImageUpload } from "../../../lib/media-safety";
 import {
   readingTimeMinutes,
   wordCount,
@@ -134,6 +135,11 @@ export function useArticleForm(
 
     if (!file.type.startsWith("image/")) {
       toast("Please choose an image file.", "error");
+      return;
+    }
+
+    if (!isAllowedImageUpload(file)) {
+      toast("SVG and unsupported image types are not allowed.", "error");
       return;
     }
 

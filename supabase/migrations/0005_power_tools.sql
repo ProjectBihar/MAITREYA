@@ -24,7 +24,8 @@ create index if not exists article_revisions_article_idx
 
 alter table article_revisions enable row level security;
 
--- Admin-only: every operation requires an authenticated session.
+-- Replaced by 0006_phase0_security.sql (SELECT+INSERT only, no FOR ALL).
+-- If you already applied this policy, run 0006 to tighten it.
 create policy "authenticated manage revisions"
   on article_revisions
   for all

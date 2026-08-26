@@ -31,7 +31,8 @@ export type TiptapImageAttrs = {
 export type TiptapNode =
   | { type: "paragraph" | "blockquote" | "bulletList" | "orderedList" | "listItem"; content?: TiptapNode[] }
   | { type: "heading"; attrs: { level: number }; content?: TiptapNode[] }
-  | { type: "image"; attrs: TiptapImageAttrs }
+  | { type: "image" | "articleImage"; attrs: TiptapImageAttrs }
+  | { type: "horizontalRule" }
   | { type: "hardBreak" }
   | TiptapTextNode;
 
@@ -239,7 +240,7 @@ export function ensureTiptapDoc(content: ArticleContent): TiptapDoc {
 
 function collectFromTiptap(doc: TiptapDoc, into: Set<string>): void {
   const visit = (node: TiptapNode): void => {
-    if (node.type === "image") {
+    if (node.type === "image" || node.type === "articleImage") {
       if (node.attrs.mediaId) into.add(node.attrs.mediaId);
       return;
     }

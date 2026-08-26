@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { BASE_URL, SITE_NAME } from "../lib/site";
 import "./globals.css";
 
 /*
@@ -19,7 +20,8 @@ const calluna = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "MAITREYA",
+  metadataBase: new URL(BASE_URL),
+  title: SITE_NAME,
   description: "Ideas, evidence, and stories for Bihar's next chapter.",
 };
 

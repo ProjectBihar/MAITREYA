@@ -1,22 +1,40 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import PublicHeader from "../components/PublicHeader";
 import StoryGrid from "../components/StoryGrid";
 import Footer from "../components/Footer";
-import { createClient } from "../../lib/supabase/server";
+import { createPublicClient } from "../../lib/supabase/public";
 import { fetchStoryCards } from "../../lib/stories";
-
-export const metadata = {
-  title: "Search — MAITREYA",
-};
+import { listingCanonical } from "../../lib/seo";
 
 type SearchParams = { q?: string };
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const q = (searchParams.q ?? "").trim().slice(0, 80);
+
+  return {
+    title: q ? `Search: ${q} — MAITREYA` : "Search — MAITREYA",
+    description: "Search published essays and standfirsts on MAITREYA.",
+    robots: {
+      index: false,
+      follow: true,
+    },
+    alternates: {
+      canonical: listingCanonical("/search", 1),
+    },
+  };
+}
 
 export default async function SearchPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const supabase = createClient();
+  const supabase = createPublicClient();
   const q = (searchParams.q ?? "").trim().slice(0, 80);
 
   const result = q

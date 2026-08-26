@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isAllowlistedAdmin } from "./admin-auth";
 
 /*
  * Shared plumbing for admin-only API routes.
- * Auth contract mirrors middleware.ts: session required; when
- * ADMIN_EMAILS is set the session email must be allowlisted.
+ * Auth contract mirrors middleware.ts (fail-closed allowlist).
  */
 
 function parseCookieHeader(header: string | null) {
@@ -48,17 +48,7 @@ export async function requireAdmin(
     data: { user },
   } = await supabase.auth.getUser();
 
-  const adminEmails = (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  const email = user?.email?.toLowerCase() ?? null;
-
-  if (
-    !user ||
-    (adminEmails.length > 0 && (!email || !adminEmails.includes(email)))
-  ) {
+  if (!isAllowlistedAdmin(user)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

@@ -1,4 +1,5 @@
 import { slugify } from "./slug";
+import { authorPublicSlug } from "./author-url";
 import type { Article, StoryCard } from "./types";
 
 type SupabaseServer = ReturnType<
@@ -129,7 +130,7 @@ export async function fetchStoryCards({
 
   const [authorsRes, categoriesRes, coversRes] = await Promise.all([
     authorIds.length
-      ? supabase.from("authors").select("id, name").in("id", authorIds)
+      ? supabase.from("authors").select("id, name, slug").in("id", authorIds)
       : Promise.resolve({ data: [] as unknown }),
     categoryIds.length
       ? supabase.from("categories").select("id, name").in("id", categoryIds)
@@ -140,8 +141,8 @@ export async function fetchStoryCards({
   ]);
 
   const authorNames = new Map(
-    (((authorsRes.data ?? []) as Array<{ id: string; name: string }>)).map(
-      (a) => [a.id, a.name]
+    (((authorsRes.data ?? []) as Array<{ id: string; name: string; slug?: string | null }>)).map(
+      (a) => [a.id, a]
     )
   );
 
@@ -161,22 +162,29 @@ export async function fetchStoryCards({
     )
   );
 
-  const stories: StoryCard[] = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    subtitle: row.subtitle,
-    slug: row.slug,
-    published_at: row.published_at,
-    coverImageUrl: row.cover_image_id
-      ? (coverUrls.get(row.cover_image_id) ?? null)
-      : null,
-    authorName: row.author_id
-      ? (authorNames.get(row.author_id) ?? "MAITREYA")
-      : "MAITREYA",
-    categoryName: row.category_id
-      ? (categoryNames.get(row.category_id) ?? null)
-      : null,
-  }));
+  const stories: StoryCard[] = rows.map((row) => {
+    const author = row.author_id ? authorNames.get(row.author_id) : undefined;
+
+    return {
+      id: row.id,
+      title: row.title,
+      subtitle: row.subtitle,
+      slug: row.slug,
+      published_at: row.published_at,
+      coverImageUrl: row.cover_image_id
+        ? (coverUrls.get(row.cover_image_id) ?? null)
+        : null,
+      authorName: row.author_id
+        ? (author?.name ?? "MAITREYA")
+        : "MAITREYA",
+      authorSlug: author
+        ? authorPublicSlug({ slug: author.slug, name: author.name })
+        : undefined,
+      categoryName: row.category_id
+        ? (categoryNames.get(row.category_id) ?? null)
+        : null,
+    };
+  });
 
   return {
     stories,

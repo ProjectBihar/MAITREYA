@@ -3,7 +3,9 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { createPublicClient } from "../lib/supabase/public";
 import type { Author, Category, Media, ArticleWithData } from "../lib/types";
-import { slugify } from "../lib/slug";
+import { authorPublicSlug } from "../lib/author-url";
+import { BASE_URL, SITE_NAME } from "../lib/site";
+import { serializeJsonLd } from "../lib/json-ld";
 import Footer from "./components/Footer";
 import PublicHeader from "./components/PublicHeader";
 import NewsletterForm from "./components/NewsletterForm";
@@ -23,9 +25,12 @@ export const metadata: Metadata = {
     title: "MAITREYA",
     description:
       "Ideas, evidence, and stories for Bihar's next chapter.",
-    url: "https://projectbihar.in",
+    url: BASE_URL,
     siteName: "MAITREYA",
     type: "website",
+  },
+  alternates: {
+    canonical: BASE_URL,
   },
 };
 
@@ -58,13 +63,22 @@ export default async function Home() {
    * the editorial lead by construction.
    */
 
-  const {
-    data: articles,
-    error: articlesError,
-  } = await supabase
-    .from("articles")
-    .select(
-      `
+  const articleSelectWithViews = `
+        id,
+        title,
+        subtitle,
+        slug,
+        status,
+        published_at,
+        author_id,
+        category_id,
+        cover_image_id,
+        featured,
+        editorial_order,
+        view_count
+      `;
+
+  const articleSelectFallback = `
         id,
         title,
         subtitle,
@@ -76,13 +90,33 @@ export default async function Home() {
         cover_image_id,
         featured,
         editorial_order
-      `
-    )
+      `;
+
+  const fullQuery = await supabase
+    .from("articles")
+    .select(articleSelectWithViews)
     .eq("status", "published")
     .order("featured", { ascending: false })
     .order("editorial_order", { ascending: true })
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(50);
+
+  const articlesResult =
+    fullQuery.error
+      ? await supabase
+          .from("articles")
+          .select(articleSelectFallback)
+          .eq("status", "published")
+          .order("featured", { ascending: false })
+          .order("editorial_order", { ascending: true })
+          .order("published_at", { ascending: false, nullsFirst: false })
+          .limit(50)
+      : fullQuery;
+
+  const {
+    data: articles,
+    error: articlesError,
+  } = articlesResult;
 
   if (articlesError) {
     console.error(
@@ -165,7 +199,7 @@ export default async function Home() {
     authorIds.length > 0
       ? supabase
           .from("authors")
-          .select("id, name")
+          .select("id, name, slug")
           .in("id", authorIds)
       : Promise.resolve({
           data: [] as Author[],
@@ -249,6 +283,10 @@ export default async function Home() {
         authorName:
           author?.name ?? "MAITREYA",
 
+        authorSlug: author
+          ? authorPublicSlug({ slug: author.slug, name: author.name })
+          : "maitreya",
+
         categoryName:
           category?.name ?? "Bihar’s Future",
 
@@ -275,6 +313,21 @@ export default async function Home() {
   const remainingArticles =
     articlesWithData.slice(1);
 
+  const mostReadArticles = articlesWithData
+    .filter((article) => article.id !== leadArticle?.id)
+    .sort((a, b) => {
+      const viewDiff =
+        Number(b.view_count ?? 0) - Number(a.view_count ?? 0);
+
+      if (viewDiff !== 0) return viewDiff;
+
+      const da = a.published_at ?? "";
+      const db = b.published_at ?? "";
+
+      return db.localeCompare(da);
+    })
+    .slice(0, 3);
+
   /*
    * =====================================================
    * PAGE
@@ -283,6 +336,20 @@ export default async function Home() {
 
   return (
     <main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: SITE_NAME,
+            url: BASE_URL,
+            description:
+              "Ideas, evidence, and stories for Bihar's next chapter.",
+          }),
+        }}
+      />
+
       {/* =====================================================
           HEADER
           ===================================================== */}
@@ -311,7 +378,7 @@ export default async function Home() {
 
             <p className="lead-byline">
               BY{" "}
-              <Link href={`/authors/${slugify(leadArticle.authorName)}`}>
+              <Link href={`/authors/${leadArticle.authorSlug}`}>
                 {leadArticle.authorName.toUpperCase()}
               </Link>
             </p>
@@ -389,7 +456,7 @@ export default async function Home() {
               </h2>
 
               <p className="story-author">
-                <Link href={`/authors/${slugify(article.authorName)}`}>
+                <Link href={`/authors/${article.authorSlug}`}>
                   {article.authorName}
                 </Link>
               </p>
@@ -410,9 +477,7 @@ export default async function Home() {
             </p>
 
             <div className="story-grid compact">
-              {remainingArticles
-                .slice(0, 3)
-                .map((article) => (
+              {mostReadArticles.map((article) => (
                   <article
                     className="story"
                     key={`popular-${article.id}`}
@@ -448,7 +513,7 @@ export default async function Home() {
                     </h2>
 
                     <p className="story-author">
-                      <Link href={`/authors/${slugify(article.authorName)}`}>
+                      <Link href={`/authors/${article.authorSlug}`}>
                         {article.authorName}
                       </Link>
                     </p>

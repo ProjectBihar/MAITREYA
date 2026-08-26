@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { slugify } from "../../lib/slug";
+import { authorPublicPath } from "../../lib/author-url";
 import type { StoryCard } from "../../lib/types";
 
 function formatDate(value: string | null): string {
@@ -32,7 +32,10 @@ export default function StoryGrid({
     <div className="story-grid">
       {stories.map((story) => {
         const authorHref = story.authorName
-          ? `/authors/${slugify(story.authorName)}`
+          ? authorPublicPath({
+              slug: story.authorSlug,
+              name: story.authorName,
+            })
           : null;
 
         return (

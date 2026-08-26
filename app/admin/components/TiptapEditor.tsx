@@ -10,6 +10,7 @@ import CharacterCount from "@tiptap/extension-character-count";
 import { NodeSelection } from "@tiptap/pm/state";
 import { createClient } from "../../../lib/supabase/client";
 import { uploadArticleImage } from "../../../lib/supabase/upload";
+import { isAllowedImageUpload } from "../../../lib/media-safety";
 import { ensureTiptapDoc } from "../../../lib/content-model";
 import { ArticleImage } from "./ImageNode";
 import { toast } from "./Toasts";
@@ -334,6 +335,11 @@ export default function TiptapEditor({
 
     if (!file.type.startsWith("image/")) {
       toast("Please choose an image file.", "error");
+      return;
+    }
+
+    if (!isAllowedImageUpload(file)) {
+      toast("SVG and unsupported image types are not allowed.", "error");
       return;
     }
 

@@ -1,3 +1,7 @@
+-- DEPRECATED — do not apply on new setups.
+-- Use 0003_author_slugs.sql + 0005_power_tools.sql + 0006_phase0_security.sql.
+-- This file diverges from 0005 (extra revision columns, weaker RLS names).
+--
 -- Consolidated migrations 0003 + 0005 for Project Bihar Journal
 -- Run this in Supabase SQL editor to unlock:
 --   - Author slugs (TD-20)

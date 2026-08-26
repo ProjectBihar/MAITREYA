@@ -208,17 +208,6 @@ export default async function AdminDashboard() {
         </div>
       </header>
 
-      {!process.env.ADMIN_EMAILS && (
-        <div
-          role="alert"
-          className="pj-alert"
-        >
-          <strong>Security notice:</strong> ADMIN_EMAILS is not configured, so any
-          authenticated Supabase user can open this panel. Add it to .env.local and
-          redeploy.
-        </div>
-      )}
-
       {error && !rawArticles ? (
         <div className="admin-message">
           <h3>Could not load articles</h3>

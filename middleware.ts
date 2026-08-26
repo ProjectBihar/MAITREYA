@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { isAllowlistedAdmin } from "./lib/admin-auth";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -43,36 +44,10 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   /*
-   * Authorization: an authenticated session alone is not enough.
-   * When ADMIN_EMAILS is configured, only those addresses may
-   * enter /admin. When it is NOT configured, authenticated users
-   * are still allowed (to avoid locking out a fresh setup), but
-   * every request logs a warning until the variable is set.
+   * Authorization: session + email on ADMIN_EMAILS allowlist.
+   * Fail-closed when ADMIN_EMAILS is unset (see lib/admin-auth.ts).
    */
-  const adminEmails = (
-    process.env.ADMIN_EMAILS ?? ""
-  )
-    .split(",")
-    .map((email) =>
-      email.trim().toLowerCase()
-    )
-    .filter(Boolean);
-
-  if (adminEmails.length === 0) {
-    console.warn(
-      "[security] ADMIN_EMAILS is not set. Any authenticated Supabase user can currently access /admin."
-    );
-  }
-
-  const userEmail = user?.email
-    ? user.email.toLowerCase()
-    : null;
-
-  const isAuthorizedAdmin =
-    Boolean(user) &&
-    (adminEmails.length === 0 ||
-      (userEmail !== null &&
-        adminEmails.includes(userEmail)));
+  const isAuthorizedAdmin = isAllowlistedAdmin(user);
 
   const pathname = request.nextUrl.pathname;
 

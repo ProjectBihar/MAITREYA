@@ -6,6 +6,7 @@ import StoryGrid from "../../../components/StoryGrid";
 import Footer from "../../../components/Footer";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { fetchStoryCards, pagerFor } from "../../../../lib/stories";
+import { listingCanonical } from "../../../../lib/seo";
 
 type Params = { slug: string };
 type SearchParams = { page?: string };
@@ -14,10 +15,14 @@ const PER_PAGE = 12;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Params;
+  searchParams: SearchParams;
 }): Promise<Metadata> {
   const supabase = createPublicClient();
+  const page = Math.max(1, Number(searchParams.page) || 1);
+
   const { data: category } = await supabase
     .from("categories")
     .select("name")
@@ -28,9 +33,21 @@ export async function generateMetadata({
     return { title: "Section Not Found — MAITREYA" };
   }
 
+  const canonical = listingCanonical(
+    `/journal/category/${params.slug}`,
+    page
+  );
+
   return {
     title: `${category.name} — MAITREYA`,
     description: `Essays and reporting in the ${category.name} section.`,
+    alternates: { canonical },
+    openGraph: {
+      title: `${category.name} — MAITREYA`,
+      url: canonical,
+      siteName: "MAITREYA",
+      type: "website",
+    },
   };
 }
 

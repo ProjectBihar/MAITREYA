@@ -240,6 +240,60 @@ function renderTiptapNode(
     case "horizontalRule":
       return <hr key={key} />;
 
+    case "table":
+      return (
+        <div key={key} className="article-table-wrap">
+          <table className="article-table">
+            <tbody>
+              {(node.content ?? []).map((child, i) =>
+                renderTiptapNode(child, i, ctx)
+              )}
+            </tbody>
+          </table>
+        </div>
+      );
+
+    case "tableRow":
+      return (
+        <tr key={key}>
+          {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
+        </tr>
+      );
+
+    case "tableHeader":
+      return (
+        <th key={key}>
+          {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
+        </th>
+      );
+
+    case "tableCell":
+      return (
+        <td key={key}>
+          {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
+        </td>
+      );
+
+    case "editorialNote":
+      return (
+        <aside key={key} className="article-note">
+          <p className="article-note-label">Note</p>
+          <div className="article-note-body">
+            {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
+          </div>
+        </aside>
+      );
+
+    case "sourcesBlock":
+      return (
+        <section key={key} className="article-sources">
+          <h3 className="article-sources-label">Sources</h3>
+          <div className="article-sources-body">
+            {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
+          </div>
+        </section>
+      );
+
     case "hardBreak":
       return <br key={key} />;
 

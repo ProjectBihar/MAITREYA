@@ -7,12 +7,18 @@ import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
+import Table from "@tiptap/extension-table";
+import TableRow from "@tiptap/extension-table-row";
+import TableHeader from "@tiptap/extension-table-header";
+import TableCell from "@tiptap/extension-table-cell";
 import { NodeSelection } from "@tiptap/pm/state";
 import { createClient } from "../../../lib/supabase/client";
 import { uploadArticleImage } from "../../../lib/supabase/upload";
 import { isAllowedImageUpload } from "../../../lib/media-safety";
 import { ensureTiptapDoc } from "../../../lib/content-model";
 import { ArticleImage } from "./ImageNode";
+import { EditorialNote } from "./EditorialNote";
+import { SourcesBlock } from "./SourcesBlock";
 import { toast } from "./Toasts";
 
 type SlashItem = {
@@ -53,6 +59,29 @@ const SLASH_ITEMS: SlashItem[] = [
     label: "Pull quote",
     hint: "Block quotation",
     run: (editor) => editor.chain().focus().toggleBlockquote().run(),
+  },
+  {
+    id: "note",
+    label: "Editor's note",
+    hint: "Margin note or aside",
+    run: (editor) => editor.chain().focus().insertEditorialNote().run(),
+  },
+  {
+    id: "table",
+    label: "Table",
+    hint: "Three-column data table",
+    run: (editor) =>
+      editor
+        .chain()
+        .focus()
+        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+        .run(),
+  },
+  {
+    id: "sources",
+    label: "Sources",
+    hint: "References block",
+    run: (editor) => editor.chain().focus().insertSourcesBlock().run(),
   },
   {
     id: "hr",
@@ -141,7 +170,16 @@ export default function TiptapEditor({
           "Write the essay… Type \"/\" for headings, quotes, lists and images.",
       }),
       CharacterCount,
+      Table.configure({
+        resizable: false,
+        HTMLAttributes: { class: "article-table" },
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
       ArticleImage,
+      EditorialNote,
+      SourcesBlock,
     ],
     content:
       initialDoc !== undefined

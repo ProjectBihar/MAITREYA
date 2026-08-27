@@ -29,7 +29,21 @@ export type TiptapImageAttrs = {
 };
 
 export type TiptapNode =
-  | { type: "paragraph" | "blockquote" | "bulletList" | "orderedList" | "listItem"; content?: TiptapNode[] }
+  | {
+      type:
+        | "paragraph"
+        | "blockquote"
+        | "bulletList"
+        | "orderedList"
+        | "listItem"
+        | "table"
+        | "tableRow"
+        | "tableHeader"
+        | "tableCell"
+        | "editorialNote"
+        | "sourcesBlock";
+      content?: TiptapNode[];
+    }
   | { type: "heading"; attrs: { level: number }; content?: TiptapNode[] }
   | { type: "image" | "articleImage"; attrs: TiptapImageAttrs }
   | { type: "horizontalRule" }

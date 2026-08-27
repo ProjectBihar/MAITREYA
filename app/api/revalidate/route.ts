@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "../../../lib/admin-api";
 
 /*
- * POST /api/revalidate { paths: string[] }
+ * POST /api/revalidate { paths: string[], tags?: string[] }
  *
  * Admin-only instant cache invalidation. Called fire-and-forget by
  * admin client components after successful writes (publish, unpublish,
@@ -15,9 +15,8 @@ export async function POST(request: Request) {
   const denied = await requireAdmin(request);
   if (denied) return denied;
 
-  // ---- Revalidate requested paths
   try {
-    const { paths } = await request.json();
+    const { paths, tags } = await request.json();
 
     if (!Array.isArray(paths)) {
       return NextResponse.json(
@@ -29,6 +28,14 @@ export async function POST(request: Request) {
     for (const p of paths.slice(0, 20)) {
       if (typeof p === "string" && p.startsWith("/")) {
         revalidatePath(p);
+      }
+    }
+
+    if (Array.isArray(tags)) {
+      for (const tag of tags.slice(0, 10)) {
+        if (typeof tag === "string" && tag.trim()) {
+          revalidateTag(tag.trim());
+        }
       }
     }
 

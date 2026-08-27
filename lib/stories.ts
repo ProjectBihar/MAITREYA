@@ -1,6 +1,8 @@
+import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { slugify } from "./slug";
 import { authorPublicSlug } from "./author-url";
+import { createPublicClient } from "./supabase/public";
 import type { Article, StoryCard } from "./types";
 
 type AppSupabase = SupabaseClient;
@@ -18,7 +20,6 @@ export type StoryQuery = {
 export type StoryResult = {
   stories: StoryCard[];
   total: number;
-  /** Resolved author info when queried by authorSlug. */
   author:
     | { id: string; name: string; bio: string | null; avatar_url: string | null }
     | null
@@ -26,19 +27,21 @@ export type StoryResult = {
   category: { id: string; name: string } | null | undefined;
 };
 
-/**
- * One hydrated story-card query used by archive / section / author /
- * search pages. Keeps public listing pages consistent and bounded.
- */
-export async function fetchStoryCards({
-  supabase,
-  page = 1,
-  perPage = 12,
-  categorySlug,
-  authorSlug,
-  search,
-  excludeArticleId,
-}: StoryQuery): Promise<StoryResult> {
+type StoryQueryParams = Omit<StoryQuery, "supabase">;
+
+async function fetchStoryCardsUncached(
+  params: StoryQueryParams
+): Promise<StoryResult> {
+  const supabase = createPublicClient();
+  const {
+    page = 1,
+    perPage = 12,
+    categorySlug,
+    authorSlug,
+    search,
+    excludeArticleId,
+  } = params;
+
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
@@ -64,15 +67,25 @@ export async function fetchStoryCards({
   }
 
   if (authorSlug) {
-    const { data: authors } = await supabase
+    const { data: bySlug } = await supabase
       .from("authors")
-      .select("id, name, bio, avatar_url, slug");
+      .select("id, name, bio, avatar_url, slug")
+      .eq("slug", authorSlug)
+      .maybeSingle();
 
-    const match = ((authors ?? []) as Array<Record<string, unknown>>).find(
-      (a) =>
-        (typeof a.slug === "string" && a.slug === authorSlug) ||
-        slugify(String(a.name)) === authorSlug
-    );
+    let match = bySlug as Record<string, unknown> | null;
+
+    if (!match) {
+      const { data: authors } = await supabase
+        .from("authors")
+        .select("id, name, bio, avatar_url, slug")
+        .limit(200);
+
+      match =
+        ((authors ?? []) as Array<Record<string, unknown>>).find(
+          (author) => slugify(String(author.name)) === authorSlug
+        ) ?? null;
+    }
 
     if (!match) {
       return { stories: [], total: 0, author: null, category: null };
@@ -194,6 +207,32 @@ export async function fetchStoryCards({
     author: authorSlug ? authorInfo : null,
     category: categorySlug ? categoryInfo : null,
   };
+}
+
+function storyCardsCacheKey(params: StoryQueryParams): string {
+  return JSON.stringify({
+    page: params.page ?? 1,
+    perPage: params.perPage ?? 12,
+    categorySlug: params.categorySlug ?? null,
+    authorSlug: params.authorSlug ?? null,
+    search: params.search ?? null,
+    excludeArticleId: params.excludeArticleId ?? null,
+  });
+}
+
+/**
+ * One hydrated story-card query used by archive / section / author /
+ * search pages. Keeps public listing pages consistent and bounded.
+ */
+export async function fetchStoryCards(query: StoryQuery): Promise<StoryResult> {
+  const { supabase: _supabase, ...params } = query;
+  const cacheKey = storyCardsCacheKey(params);
+
+  return unstable_cache(
+    () => fetchStoryCardsUncached(params),
+    ["story-cards", cacheKey],
+    { tags: ["story-cards"], revalidate: 60 }
+  )();
 }
 
 /** Simple windowed pager model shared by listing pages. */

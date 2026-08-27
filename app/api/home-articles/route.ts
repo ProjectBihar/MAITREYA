@@ -17,11 +17,18 @@ export async function GET(request: NextRequest) {
     excludeArticleId,
   });
 
-  return NextResponse.json({
-    stories,
-    total,
-    page,
-    perPage: PER_PAGE,
-    hasMore: page * PER_PAGE < total,
-  });
+  return NextResponse.json(
+    {
+      stories,
+      total,
+      page,
+      perPage: PER_PAGE,
+      hasMore: page * PER_PAGE < total,
+    },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
+  );
 }

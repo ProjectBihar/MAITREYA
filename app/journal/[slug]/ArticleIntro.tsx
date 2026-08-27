@@ -1,70 +1,30 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { createPublicClient } from "../../../lib/supabase/public";
 import { BASE_URL } from "../../../lib/site";
 import { serializeJsonLd } from "../../../lib/json-ld";
 import { authorPublicPath } from "../../../lib/author-url";
-import { formatArticleLabel } from "../../../lib/article-format";
-import { readingTimeMinutes } from "../../../lib/content-model";
-import { getPublishedArticle } from "../../../lib/public-article";
-import { makePublicUrl } from "../../../lib/storage-url";
-import type { Author, Category, Media } from "../../../lib/types";
+import { getArticleIntroData } from "../../../lib/article-page";
 
 export default async function ArticleIntro({ slug }: { slug: string }) {
-  const article = await getPublishedArticle(slug);
+  const data = await getArticleIntroData(slug);
 
-  if (!article) {
+  if (!data) {
     notFound();
   }
 
-  const supabase = createPublicClient();
-
-  const [{ data: author }, { data: category }, { data: coverImage }] =
-    await Promise.all([
-      article.author_id
-        ? supabase
-            .from("authors")
-            .select("id, name, bio, avatar_url, slug")
-            .eq("id", article.author_id)
-            .single()
-        : Promise.resolve({ data: null as Author | null }),
-      article.category_id
-        ? supabase
-            .from("categories")
-            .select("id, name, slug")
-            .eq("id", article.category_id)
-            .single()
-        : Promise.resolve({ data: null as Category | null }),
-      article.cover_image_id
-        ? supabase
-            .from("media")
-            .select("id, filename, storage_path, alt_text, caption, credit")
-            .eq("id", article.cover_image_id)
-            .single()
-        : Promise.resolve({ data: null as Media | null }),
-    ]);
-
-  const typedAuthor = (author ?? null) as Author | null;
-  const typedCategory = (category ?? null) as Category | null;
-  const typedCover = (coverImage ?? null) as Media | null;
-  const coverImageUrl = makePublicUrl(
-    supabase,
-    typedCover?.storage_path ?? null
-  );
-
-  const authorName = typedAuthor?.name ?? "MAITREYA";
-  const categoryName = typedCategory?.name ?? "Bihar’s Future";
-  const seoDescription =
-    (article.meta_description?.trim() || article.subtitle) ?? undefined;
-  const readMinutes = readingTimeMinutes(article.content);
-  const correctionDate = article.updated_at
-    ? new Date(article.updated_at).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
+  const {
+    article,
+    author,
+    cover,
+    coverImageUrl,
+    authorName,
+    categoryName,
+    readMinutes,
+    seoDescription,
+    correctionDate,
+    formatLabel,
+  } = data;
 
   return (
     <>
@@ -76,14 +36,14 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
             "@type": "NewsArticle",
             headline: article.title,
             description: seoDescription,
-            author: typedAuthor
+            author: author
               ? [
                   {
                     "@type": "Person",
-                    name: typedAuthor.name,
+                    name: author.name,
                     url: `${BASE_URL}${authorPublicPath({
-                      slug: typedAuthor.slug,
-                      name: typedAuthor.name,
+                      slug: author.slug,
+                      name: author.name,
                     })}`,
                   },
                 ]
@@ -125,7 +85,7 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
           {coverImageUrl ? (
             <Image
               src={coverImageUrl}
-              alt={typedCover?.alt_text ?? article.title}
+              alt={cover?.alt_text ?? article.title}
               fill
               priority
               sizes="(max-width: 900px) 100vw, 900px"
@@ -136,13 +96,13 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
           )}
         </div>
 
-        {coverImageUrl && (typedCover?.caption || typedCover?.credit) && (
+        {coverImageUrl && (cover?.caption || cover?.credit) && (
           <div className="article-image-meta article-intro-meta">
             <span className="article-image-caption">
-              {typedCover.caption ?? ""}
+              {cover.caption ?? ""}
             </span>
             <span className="article-image-credit">
-              {typedCover.credit ?? ""}
+              {cover.credit ?? ""}
             </span>
           </div>
         )}
@@ -151,8 +111,8 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
       <section className="article-meta">
         <p>
           BY{" "}
-          {typedAuthor?.slug ? (
-            <Link href={`/authors/${typedAuthor.slug}`}>
+          {author?.slug ? (
+            <Link href={`/authors/${author.slug}`}>
               {authorName.toUpperCase()}
             </Link>
           ) : (
@@ -176,8 +136,7 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
       </section>
 
       <p className="article-stance publication-width">
-        {formatArticleLabel(article.format).toUpperCase()} ·{" "}
-        {categoryName.toUpperCase()}
+        {formatLabel.toUpperCase()} · {categoryName.toUpperCase()}
       </p>
     </>
   );

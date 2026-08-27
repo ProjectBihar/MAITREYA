@@ -1,15 +1,10 @@
 import Link from "next/link";
-import { createPublicClient } from "../../lib/supabase/public";
+import { getPublicSections } from "../../lib/taxonomy";
 import PublicMenu from "./PublicMenu";
-
-type Section = { id: string; name: string; slug: string };
 
 /**
  * Shared public masthead. Sections live in the hamburger menu;
  * Follow is the only action in the right slot.
- *
- * Uses the cookie-free public client so pages that render this
- * header remain ISR-cacheable.
  */
 export default async function PublicHeader({
   backHref,
@@ -17,18 +12,7 @@ export default async function PublicHeader({
   /** When set, the left slot links back instead of opening the menu. */
   backHref?: string;
 }) {
-  let sections: Section[] = [];
-
-  if (!backHref) {
-    const supabase = createPublicClient();
-
-    const { data: categories } = await supabase
-      .from("categories")
-      .select("id, name, slug")
-      .order("name");
-
-    sections = ((categories ?? []) as Section[]).filter((s) => s.slug);
-  }
+  const sections = backHref ? [] : await getPublicSections();
 
   return (
     <header className="publication-header">

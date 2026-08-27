@@ -1,18 +1,9 @@
 import Link from "next/link";
-import { createPublicClient } from "../../lib/supabase/public";
 import { BASE_URL } from "../../lib/site";
-
-type Section = { name: string; slug: string };
+import { getPublicSections } from "../../lib/taxonomy";
 
 export default async function Footer() {
-  const supabase = createPublicClient();
-
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("name, slug")
-    .order("name");
-
-  const sections = ((categories ?? []) as Section[]).filter((s) => s.slug);
+  const sections = await getPublicSections();
 
   return (
     <footer className="publication-footer publication-width">

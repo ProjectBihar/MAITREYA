@@ -3,11 +3,14 @@
  * Never blocks or throws on the write path — worst case the public
  * page waits out the 60s ISR window.
  */
-export function revalidatePublic(paths: string[]): void {
+export function revalidatePublic(
+  paths: string[],
+  tags: string[] = ["story-cards", "taxonomy"]
+): void {
   void fetch("/api/revalidate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ paths }),
+    body: JSON.stringify({ paths, tags }),
     keepalive: true,
   }).catch(() => undefined);
 }

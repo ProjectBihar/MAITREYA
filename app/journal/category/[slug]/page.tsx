@@ -13,6 +13,8 @@ type SearchParams = { page?: string };
 
 const PER_PAGE = 12;
 
+export const revalidate = 60;
+
 export async function generateMetadata({
   params,
   searchParams,

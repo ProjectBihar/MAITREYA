@@ -1,30 +1,24 @@
 import type { ArticleWithData } from "../../lib/types";
-import { fetchStoryCards } from "../../lib/stories";
-import { createPublicClient } from "../../lib/supabase/public";
+import type { StoryResult } from "../../lib/stories";
 import HomeStoryFeed from "./HomeStoryFeed";
 
-const PER_PAGE = 12;
-
 export default async function HomeStorySection({
-  leadPromise,
+  gridPromise,
+  leadRowPromise,
 }: {
-  leadPromise: Promise<ArticleWithData | null>;
+  gridPromise: Promise<StoryResult>;
+  leadRowPromise: Promise<ArticleWithData | null>;
 }) {
-  const leadArticle = await leadPromise;
-  const supabase = createPublicClient();
-
-  const { stories, total } = await fetchStoryCards({
-    supabase,
-    page: 1,
-    perPage: PER_PAGE,
-    excludeArticleId: leadArticle?.id,
-  });
+  const [{ stories, total }, leadRow] = await Promise.all([
+    gridPromise,
+    leadRowPromise,
+  ]);
 
   return (
     <HomeStoryFeed
       initialStories={stories}
       total={total}
-      excludeArticleId={leadArticle?.id}
+      excludeArticleId={leadRow?.id}
     />
   );
 }

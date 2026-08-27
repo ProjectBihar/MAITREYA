@@ -17,7 +17,9 @@ const LEAD_SELECT = `
   editorial_order
 `;
 
-export async function fetchLeadArticle(): Promise<ArticleWithData | null> {
+type LeadRow = ArticleWithData;
+
+export async function fetchLeadArticleRow(): Promise<LeadRow | null> {
   const supabase = createPublicClient();
 
   const { data: leadRow, error } = await supabase
@@ -35,10 +37,13 @@ export async function fetchLeadArticle(): Promise<ArticleWithData | null> {
     return null;
   }
 
-  if (!leadRow) {
-    return null;
-  }
+  return (leadRow as LeadRow | null) ?? null;
+}
 
+export async function hydrateLeadArticle(
+  leadRow: LeadRow
+): Promise<ArticleWithData> {
+  const supabase = createPublicClient();
   const authorId = leadRow.author_id as string | null;
   const categoryId = leadRow.category_id as string | null;
   const coverImageId = leadRow.cover_image_id as string | null;
@@ -46,10 +51,18 @@ export async function fetchLeadArticle(): Promise<ArticleWithData | null> {
   const [{ data: author }, { data: category }, { data: coverImage }] =
     await Promise.all([
       authorId
-        ? supabase.from("authors").select("id, name, slug").eq("id", authorId).maybeSingle()
+        ? supabase
+            .from("authors")
+            .select("id, name, slug")
+            .eq("id", authorId)
+            .maybeSingle()
         : Promise.resolve({ data: null }),
       categoryId
-        ? supabase.from("categories").select("id, name").eq("id", categoryId).maybeSingle()
+        ? supabase
+            .from("categories")
+            .select("id, name")
+            .eq("id", categoryId)
+            .maybeSingle()
         : Promise.resolve({ data: null }),
       coverImageId
         ? supabase
@@ -65,13 +78,23 @@ export async function fetchLeadArticle(): Promise<ArticleWithData | null> {
   const typedCover = coverImage as Media | null;
 
   return {
-    ...(leadRow as ArticleWithData),
+    ...leadRow,
     authorName: typedAuthor?.name ?? "MAITREYA",
     authorSlug: typedAuthor
       ? authorPublicSlug({ slug: typedAuthor.slug, name: typedAuthor.name })
       : "maitreya",
     categoryName: typedCategory?.name ?? "Bihar’s Future",
     coverImageUrl: makePublicUrl(supabase, typedCover?.storage_path ?? null),
-    coverImageAlt: typedCover?.alt_text ?? (leadRow.title as string),
+    coverImageAlt: typedCover?.alt_text ?? leadRow.title,
   };
+}
+
+export async function fetchLeadArticle(): Promise<ArticleWithData | null> {
+  const leadRow = await fetchLeadArticleRow();
+
+  if (!leadRow) {
+    return null;
+  }
+
+  return hydrateLeadArticle(leadRow);
 }

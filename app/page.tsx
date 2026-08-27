@@ -1,6 +1,9 @@
 ﻿import { Suspense } from "react";
 import type { Metadata } from "next";
-import { fetchLeadArticle } from "../lib/home-lead";
+import {
+  fetchLeadArticleRow,
+  hydrateLeadArticle,
+} from "../lib/home-lead";
 import { BASE_URL, SITE_NAME } from "../lib/site";
 import { serializeJsonLd } from "../lib/json-ld";
 import Footer from "./components/Footer";
@@ -8,6 +11,7 @@ import PublicHeader from "./components/PublicHeader";
 import NewsletterForm from "./components/NewsletterForm";
 import HomeLeadSlot from "./components/HomeLeadSlot";
 import HomeStorySection from "./components/HomeStorySection";
+import { fetchHomeStoryGrid } from "../lib/home-grid";
 import {
   HomeGridSkeleton,
   HomeLeadSkeleton,
@@ -33,7 +37,13 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const leadPromise = fetchLeadArticle();
+  const leadRowPromise = fetchLeadArticleRow();
+  const leadPromise = leadRowPromise.then((row) =>
+    row ? hydrateLeadArticle(row) : null
+  );
+  const gridPromise = leadRowPromise.then((row) =>
+    fetchHomeStoryGrid(row?.id)
+  );
 
   return (
     <main id="main-content">
@@ -58,7 +68,10 @@ export default async function Home() {
       </Suspense>
 
       <Suspense fallback={<HomeGridSkeleton />}>
-        <HomeStorySection leadPromise={leadPromise} />
+        <HomeStorySection
+          gridPromise={gridPromise}
+          leadRowPromise={leadRowPromise}
+        />
       </Suspense>
 
       <section className="newsletter newsletter-quiet" id="letter">

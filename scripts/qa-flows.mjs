@@ -243,12 +243,9 @@ if (promoted) {
 console.log("\n── D. SOCIAL SHARE INTENTS ──");
 const sharePage = await context.newPage();
 await sharePage.goto(`${BASE}/journal/${srow.slug}`, { waitUntil: "networkidle" });
-const hrefs = await sharePage.locator(".share-btn").evaluateAll((els) => els.map((a) => a.href));
-check("4 share buttons render", hrefs.length === 4);
+const hrefs = await sharePage.locator(".share-essay a").evaluateAll((els) => els.map((a) => a.href));
+check("one share affordance", hrefs.length === 1);
 check("X intent", hrefs.some((h) => h.startsWith("https://twitter.com/intent/tweet") && decodeURIComponent(h).includes(`/journal/${srow.slug}`)));
-check("Facebook intent", hrefs.some((h) => h.startsWith("https://www.facebook.com/sharer/sharer.php")));
-check("WhatsApp intent", hrefs.some((h) => h.startsWith("https://wa.me/")));
-check("LinkedIn intent", hrefs.some((h) => h.startsWith("https://www.linkedin.com/sharing/share-offsite")));
 await sharePage.close();
 
 /* ══ E. CATEGORY FILTERING — every category ══ */

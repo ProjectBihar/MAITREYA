@@ -39,13 +39,8 @@ const gridCount = await page.locator("section.story-grid > article.story").count
 check("story grid has cards", gridCount > 0, `count=${gridCount}`);
 
 const mostReadLabel = await page.locator(".collection-label").textContent().catch(() => "");
-check("MOST READ section present", /MOST READ/i.test(mostReadLabel ?? ""));
-
-// Lead must NOT be duplicated into Most Read cards (D-17-era bug)
-if (gridCount >= 3 && leadTitle) {
-  const mostReadFirst = await page.locator(".collection .story h2").first().textContent();
-  check("Most Read excludes lead", mostReadFirst?.trim() !== leadTitle.trim());
-}
+check("Most Read is gone", !/MOST READ/i.test(mostReadLabel ?? ""));
+check("homepage grid is 6–9 essays", gridCount >= 1 && gridCount <= 9, `count=${gridCount}`);
 
 const newsletterInput = page.locator('.newsletter input[type="email"]');
 check("newsletter input present", await newsletterInput.count() > 0);

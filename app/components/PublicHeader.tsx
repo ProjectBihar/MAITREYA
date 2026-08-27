@@ -78,6 +78,19 @@ export default async function PublicHeader({
       </Link>
 
       <div className="publication-actions">
+        {sections.length > 0 && (
+          <nav className="masthead-nav" aria-label="Sections">
+            {sections.slice(0, 4).map((section) => (
+              <Link
+                key={section.id}
+                href={`/journal/category/${section.slug}`}
+              >
+                {section.name}
+              </Link>
+            ))}
+          </nav>
+        )}
+
         <a
           href="https://x.com/ProjectBihar"
           target="_blank"

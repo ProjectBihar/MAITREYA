@@ -136,7 +136,7 @@ export default async function Home() {
             }}
           >
             <p className="kicker">
-              PROJECT BIHAR JOURNAL
+              MAITREYA
             </p>
 
             <h1>
@@ -311,22 +311,7 @@ export default async function Home() {
     articlesWithData[0] ?? null;
 
   const remainingArticles =
-    articlesWithData.slice(1);
-
-  const mostReadArticles = articlesWithData
-    .filter((article) => article.id !== leadArticle?.id)
-    .sort((a, b) => {
-      const viewDiff =
-        Number(b.view_count ?? 0) - Number(a.view_count ?? 0);
-
-      if (viewDiff !== 0) return viewDiff;
-
-      const da = a.published_at ?? "";
-      const db = b.published_at ?? "";
-
-      return db.localeCompare(da);
-    })
-    .slice(0, 3);
+    articlesWithData.slice(1, 10);
 
   /*
    * =====================================================
@@ -466,71 +451,12 @@ export default async function Home() {
       )}
 
       {/* =====================================================
-          MOST READ
+          LETTER — below the fold, after the issue grid
           ===================================================== */}
 
-      {articlesWithData.length > 0 && (
-        <section className="collection">
-          <div className="publication-width">
-            <p className="collection-label">
-              MOST READ
-            </p>
-
-            <div className="story-grid compact">
-              {mostReadArticles.map((article) => (
-                  <article
-                    className="story"
-                    key={`popular-${article.id}`}
-                  >
-                    <Link
-                      href={`/journal/${article.slug}`}
-                      className="story-art"
-                      aria-label={`Read ${article.title}`}
-                    >
-                      {article.coverImageUrl && (
-                        <Image
-                          src={article.coverImageUrl}
-                          alt={article.coverImageAlt}
-                          fill
-                          sizes="(max-width: 700px) 100vw, 380px"
-                          style={{ objectFit: "cover" }}
-                        />
-                      )}
-                    </Link>
-
-                    <div className="story-meta">
-                      <span>
-                        {article.categoryName.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <h2>
-                      <Link
-                        href={`/journal/${article.slug}`}
-                      >
-                        {article.title}
-                      </Link>
-                    </h2>
-
-                    <p className="story-author">
-                      <Link href={`/authors/${article.authorSlug}`}>
-                        {article.authorName}
-                      </Link>
-                    </p>
-                  </article>
-                ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* =====================================================
-          NEWSLETTER
-          ===================================================== */}
-
-      <section className="newsletter">
+      <section className="newsletter newsletter-quiet" id="letter">
         <p>
-          MAITREYA LETTER
+          THE LETTER
         </p>
 
         <h2>

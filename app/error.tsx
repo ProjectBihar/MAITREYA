@@ -22,7 +22,7 @@ export default function Error({
         margin: "0 auto",
       }}
     >
-      <p className="kicker">PROJECT BIHAR JOURNAL</p>
+      <p className="kicker">MAITREYA</p>
 
       <h1 style={{ fontSize: "36px", margin: "16px 0" }}>
         Something went wrong

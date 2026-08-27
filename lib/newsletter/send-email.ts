@@ -5,6 +5,7 @@ type SendEmailInput = {
   subject: string;
   html: string;
   text: string;
+  replyTo?: string;
 };
 
 export async function sendEmail(input: SendEmailInput): Promise<boolean> {
@@ -29,6 +30,7 @@ export async function sendEmail(input: SendEmailInput): Promise<boolean> {
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
       }),
     });
 
@@ -53,6 +55,7 @@ export async function sendEmail(input: SendEmailInput): Promise<boolean> {
       subject: input.subject,
       htmlContent: input.html,
       textContent: input.text,
+      ...(input.replyTo ? { replyTo: { email: input.replyTo } } : {}),
     }),
   });
 

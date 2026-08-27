@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ContactForm from "../components/ContactForm";
 import TrustPage from "../components/TrustPage";
 
 export const metadata: Metadata = {
@@ -11,11 +12,10 @@ export default function ContactPage() {
   return (
     <TrustPage kicker="MAITREYA" title="Contact">
       <p>
-        For editorial pitches, corrections, and general correspondence:
+        For editorial pitches, corrections, and general correspondence, write
+        here. There is no public mailbox on this site.
       </p>
-      <p>
-        <a href="mailto:hello@pb-maitreya.vercel.app">hello@pb-maitreya.vercel.app</a>
-      </p>
+      <ContactForm />
       <p>
         We read every message. Response times vary; we prioritise factual
         corrections and substantive pitches over promotional mail.

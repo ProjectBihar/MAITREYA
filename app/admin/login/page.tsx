@@ -12,10 +12,10 @@ export default function LoginPage({
     <main className="admin-login-page">
       <div className="admin-login-card">
         <p className="admin-eyebrow">
-          PROJECT BIHAR JOURNAL
+          MAITREYA
         </p>
 
-        <h1>H-panel</h1>
+        <h1>Editor</h1>
 
         <p className="admin-login-description">
           Sign in to manage the journal.

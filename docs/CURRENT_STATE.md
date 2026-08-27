@@ -1,15 +1,13 @@
 # Current State
 
-**Last updated:** 2026-08-27 (Most Read unique-view pipeline)
+**Last updated:** 2026-08-27 (Phase C–D complete)
 
 MAITREYA is a pre-launch online magazine (Project Bihar Journal) on Next.js 14 App Router +
 Supabase, deployed at **`https://pb-maitreya.vercel.app`** (no custom domain). The editorial
-loop — write, publish, read — works end-to-end. Production currently tracks `master`; feature
-work on `cursor/phase-0-1-security-discovery` must be merged to appear live.
+loop — write, publish, read — works end-to-end. Production tracks `master`.
 
-Most Read is restored on the homepage. Views are recorded via `/api/views` (bot filter, IP rate
-limit, visible-tab beacon) and, after migration **0009**, at most once per hashed reader per UTC
-day. Ranking is `view_count` excluding the lead essay.
+Homepage presents a curated issue: lead + three supporting essays; the archive lists the rest.
+Article pages use a vertical opener and human-scale cover art.
 
 ---
 
@@ -21,20 +19,22 @@ day. Ranking is `view_count` excluding the lead essay.
 | `ADMIN_EMAILS` | Set |
 | Supabase public signup | Disabled |
 | `0006_phase0_security.sql` | Applied |
+| `0008_phase3_format.sql` | Applied (article format kicker) |
+| `0009_most_read_pipeline.sql` | Applied (view receipts; homepage no longer uses Most Read) |
 | `projectbihar.in` in repo | Removed (was hardcoded on old `master`; now env-only) |
 
 ---
 
 ## What's built and working
 
-- **Homepage:** lead + 6–9 grid + Most Read (unique-view `view_count`, lead excluded) + letter
+- **Homepage:** lead + 3 supporting (“In this issue”) + letter; archive for the rest
 - **Article pages:** dual-format renderer (`articleImage`, `horizontalRule`), progress, related, read time
 - **Admin:** Tiptap editor, unified ArticleForm, dashboard, media library, taxonomy, revisions, scheduling, ⌘K
 - **Discoverability:** archive, sections, authors, search (`noindex`), dynamic sitemap, `/rss.xml`
 - **SEO:** per-article metadata, JSON-LD, `metadataBase`, listing canonicals, dynamic sitemap/robots
 - **Performance:** ISR 60s, `next/image`, beacon views
 - **Auth:** allowlist gate (`lib/admin-auth.ts`), password recovery, middleware fail-closed
-- **DB migrations:** through 0006 (security); 0004 newsletter table; 0005 revisions/scheduling
+- **DB migrations:** through **0009** applied in Supabase (0008 format field live)
 
 ---
 

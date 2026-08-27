@@ -33,7 +33,7 @@ export function ArticlePageSkeleton() {
         <SkBlock className="pj-skeleton-opener-art" />
       </header>
 
-      <article className="article-body pj-skeleton-article-body">
+      <article className="article-body pj-skeleton-article-body" id="article-content" tabIndex={-1}>
         <SkLine width="100%" height={21} />
         <SkLine width="100%" height={21} style={{ marginTop: 26 }} />
         <SkLine width="96%" height={21} style={{ marginTop: 26 }} />

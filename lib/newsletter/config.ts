@@ -33,7 +33,9 @@ export function isNewsletterSendingEnabled(): boolean {
 export function newsletterFromAddress(): string {
   const from = process.env.NEWSLETTER_FROM?.trim();
   if (!from) {
-    throw new Error("NEWSLETTER_FROM is not configured.");
+    throw new Error(
+      "NEWSLETTER_FROM is not configured. Until a custom domain exists, use: MAITREYA <onboarding@resend.dev>"
+    );
   }
   return from;
 }

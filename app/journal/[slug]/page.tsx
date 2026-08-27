@@ -548,7 +548,11 @@ export default async function Article({
         )}
       </header>
 
-      <article className="article-body">
+      <article
+        id="article-content"
+        tabIndex={-1}
+        className="article-body"
+      >
         {renderedContent ? (
           renderedContent
         ) : (
@@ -579,9 +583,7 @@ export default async function Article({
 
       {moreStories.length > 0 && (
         <section className="more-stories">
-          <p>
-            MORE FROM MAITREYA
-          </p>
+          <h2 className="more-stories-label">MORE FROM MAITREYA</h2>
 
           <div className="publication-width">
             <StoryGrid

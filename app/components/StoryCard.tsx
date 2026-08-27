@@ -14,7 +14,7 @@ function formatDate(value: string | null): string {
 }
 
 /**
- * Single story card — shared by the homepage issue set and StoryGrid (C5).
+ * Single story card — one primary link per card (Phase D2).
  */
 export default function StoryCard({ story }: { story: StoryCardData }) {
   const authorHref = story.authorName
@@ -24,35 +24,33 @@ export default function StoryCard({ story }: { story: StoryCardData }) {
       })
     : null;
 
+  const articleHref = `/journal/${story.slug}`;
+
   return (
     <article className="story">
-      <Link
-        href={`/journal/${story.slug}`}
-        className="story-art"
-        aria-label={`Read ${story.title}`}
-      >
-        {story.coverImageUrl && (
-          <Image
-            src={story.coverImageUrl}
-            alt={story.title}
-            fill
-            sizes="(max-width: 700px) 100vw, (max-width: 1100px) 33vw, 380px"
-            style={{ objectFit: "cover" }}
-          />
+      <Link href={articleHref} className="story-card-hit">
+        <div className="story-art">
+          {story.coverImageUrl && (
+            <Image
+              src={story.coverImageUrl}
+              alt=""
+              fill
+              sizes="(max-width: 700px) 100vw, (max-width: 1100px) 33vw, 380px"
+              style={{ objectFit: "cover" }}
+            />
+          )}
+        </div>
+
+        <div className="story-meta">
+          {story.categoryName && <span>{story.categoryName.toUpperCase()}</span>}
+        </div>
+
+        <h2>{story.title}</h2>
+
+        {story.subtitle && (
+          <p className="story-standfirst">{story.subtitle}</p>
         )}
       </Link>
-
-      <div className="story-meta">
-        {story.categoryName && <span>{story.categoryName.toUpperCase()}</span>}
-      </div>
-
-      <h2>
-        <Link href={`/journal/${story.slug}`}>{story.title}</Link>
-      </h2>
-
-      {story.subtitle && (
-        <p className="story-standfirst">{story.subtitle}</p>
-      )}
 
       <p className="story-author">
         {authorHref ? (
@@ -61,7 +59,9 @@ export default function StoryCard({ story }: { story: StoryCardData }) {
           (story.authorName ?? "")
         )}{" "}
         {formatDate(story.published_at) && (
-          <time>{formatDate(story.published_at)}</time>
+          <time dateTime={story.published_at ?? undefined}>
+            {formatDate(story.published_at)}
+          </time>
         )}
       </p>
     </article>

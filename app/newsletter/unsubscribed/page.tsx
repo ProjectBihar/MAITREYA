@@ -10,7 +10,7 @@ export default function NewsletterUnsubscribedPage({
   const failed = searchParams.error === "1";
 
   return (
-    <main>
+    <main id="main-content">
       <PublicHeader backHref="/" />
 
       <section className="publication-width pj-static-page">

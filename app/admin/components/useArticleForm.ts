@@ -14,6 +14,7 @@ import {
   wordCount,
   type ArticleContent,
 } from "../../../lib/content-model";
+import { ARTICLE_FORMATS, isArticleFormat } from "../../../lib/article-format";
 import type { Option } from "../../../lib/types";
 import { revalidateArticle } from "../../../lib/revalidate-client";
 import { toast } from "./Toasts";
@@ -40,6 +41,7 @@ export type ExistingArticle = {
   meta_description?: string | null;
   corrected_note?: string | null;
   updated_at?: string | null;
+  format?: string | null;
 };
 
 function makeSlug(value: string): string {
@@ -80,6 +82,11 @@ export function useArticleForm(
   );
   const [correctedNote, setCorrectedNote] = useState(
     article?.corrected_note ?? ""
+  );
+  const [format, setFormat] = useState(
+    article?.format && isArticleFormat(article.format)
+      ? article.format
+      : "essay"
   );
   const [slug, setSlug] = useState(article?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(mode === "edit");
@@ -259,6 +266,7 @@ export function useArticleForm(
           title: cleanTitle,
           subtitle: subtitle.trim() || null,
           meta_description: metaDescription.trim() || null,
+          format,
           slug: cleanSlug,
           author_id: authorId,
           category_id: categoryId,
@@ -451,6 +459,7 @@ export function useArticleForm(
       subtitle,
       metaDescription,
       correctedNote,
+      format,
       authorId,
       categoryId,
       doc,
@@ -530,6 +539,7 @@ export function useArticleForm(
     subtitle,
     metaDescription,
     correctedNote,
+    format,
     slug,
     authorId,
     categoryId,
@@ -610,6 +620,7 @@ export function useArticleForm(
     subtitle,
     metaDescription,
     correctedNote,
+    format,
     slug,
     authorId,
     categoryId,
@@ -638,6 +649,11 @@ export function useArticleForm(
       setCorrectedNote(value);
       markDirty();
     },
+    setFormat: (value: string) => {
+      setFormat(isArticleFormat(value) ? value : "essay");
+      markDirty();
+    },
+    formatOptions: ARTICLE_FORMATS,
     setAuthorId: (id: string) => {
       setAuthorId(id);
       markDirty();

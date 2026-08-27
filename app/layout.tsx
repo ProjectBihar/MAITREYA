@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { BASE_URL, SITE_NAME } from "../lib/site";
+import SkipLink from "./components/SkipLink";
+import PlausibleAnalytics from "./components/PlausibleAnalytics";
 import "./globals.css";
 
 /*
@@ -32,7 +34,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={calluna.className}>{children}</body>
+      <body className={calluna.className}>
+        <SkipLink />
+        <PlausibleAnalytics />
+        {children}
+      </body>
     </html>
   );
 }

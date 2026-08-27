@@ -42,7 +42,7 @@ export default async function SearchPage({
     : null;
 
   return (
-    <main>
+    <main id="main-content">
       <PublicHeader />
 
       <section className="publication-width pj-archive-head">

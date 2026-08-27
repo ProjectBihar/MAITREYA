@@ -53,6 +53,38 @@ a {
   text-decoration: none;
 }
 
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 200;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 14px/1.2 Arial, sans-serif;
+  border-radius: 4px;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 
 /* =========================================================
    3. GENERAL LAYOUT
@@ -478,30 +510,81 @@ a {
 
 .publication-footer {
   display: grid;
-  grid-template-columns: 2.2fr 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
 
-  gap: 25px;
+  gap: 32px 25px;
 
   padding: 45px 0 65px;
 
   font-size: 14px;
   line-height: 1.35;
+
+  border-top: 1px solid var(--line);
 }
 
 
-.publication-footer .publication-logo {
+.publication-footer-brand .publication-logo {
   font-size: 43px;
+  margin-bottom: 12px;
 }
 
 
-.publication-footer p {
-  margin: 0 0 9px;
+.publication-footer-brand p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  max-width: 280px;
 }
 
 
-.publication-footer small {
+.publication-footer-brand small {
   font: 10px Arial, sans-serif;
-  color: #777;
+  color: var(--muted);
+}
+
+
+.publication-footer-label {
+  font: 600 10.5px/1 Arial, sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+
+.publication-footer-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+.publication-footer-nav a,
+.publication-footer-follow a {
+  display: block;
+  color: var(--ink);
+  font: 15px/1.35 var(--serif);
+}
+
+
+.publication-footer-nav a:hover,
+.publication-footer-follow a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.28em;
+}
+
+
+.publication-footer-brand small a {
+  color: var(--muted);
+}
+
+
+.publication-footer-brand small a:hover {
+  color: var(--ink);
 }
 
 
@@ -942,10 +1025,15 @@ a {
 
   .publication-footer {
     grid-template-columns: 1fr 1fr;
+    gap: 28px 20px;
     padding: 35px 0;
   }
 
-  .publication-footer .publication-logo {
+  .publication-footer-brand {
+    grid-column: 1 / -1;
+  }
+
+  .publication-footer-brand .publication-logo {
     font-size: 33px;
   }
 

@@ -78,7 +78,7 @@ export default function ArticleRowActions({ row }: { row: Article }) {
     const { data: source, error: fetchError } = await supabase
       .from("articles")
       .select(
-        "title, subtitle, author_id, category_id, cover_image_id, content"
+        "title, subtitle, author_id, category_id, cover_image_id, content, format"
       )
       .eq("id", row.id)
       .single();
@@ -115,6 +115,7 @@ export default function ArticleRowActions({ row }: { row: Article }) {
         category_id: source.category_id,
         cover_image_id: source.cover_image_id,
         content: source.content,
+        format: source.format ?? "essay",
         status: "draft",
         featured: false,
         editorial_order: 0,

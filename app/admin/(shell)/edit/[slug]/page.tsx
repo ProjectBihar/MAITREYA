@@ -33,7 +33,8 @@ export default async function EditArticlePage({
             content,
             meta_description,
             corrected_note,
-            updated_at
+            updated_at,
+            format
           `
         )
         .eq("slug", params.slug)

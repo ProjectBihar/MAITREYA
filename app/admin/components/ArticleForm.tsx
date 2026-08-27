@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Editor as TiptapEditorInstance } from "@tiptap/core";
+import { formatArticleLabel } from "../../../lib/article-format";
 import {
   useArticleForm,
   type ExistingArticle,
@@ -216,6 +217,21 @@ export default function ArticleForm({
               </button>
             </div>
           )}
+        </div>
+
+        <div className="pj-field">
+          <span className="pj-field-name">Format</span>
+          <select
+            value={form.format}
+            onChange={(event) => form.setFormat(event.target.value)}
+            aria-label="Article format"
+          >
+            {form.formatOptions.map((value) => (
+              <option key={value} value={value}>
+                {formatArticleLabel(value)}
+              </option>
+            ))}
+          </select>
         </div>
 
         <label>

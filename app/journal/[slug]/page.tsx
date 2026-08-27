@@ -6,6 +6,7 @@ import { createPublicClient } from "../../../lib/supabase/public";
 import { BASE_URL } from "../../../lib/site";
 import { serializeJsonLd } from "../../../lib/json-ld";
 import { authorPublicPath } from "../../../lib/author-url";
+import { formatArticleLabel } from "../../../lib/article-format";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
 import { slugify } from "../../../lib/slug";
@@ -41,7 +42,7 @@ export async function generateMetadata({
 
   const { data: article } = await supabase
     .from("articles")
-    .select("title, subtitle, slug, cover_image_id, status, meta_description")
+    .select("title, subtitle, slug, status, meta_description")
     .eq("slug", params.slug)
     .eq("status", "published")
     .single();
@@ -50,26 +51,12 @@ export async function generateMetadata({
     return { title: "Article Not Found \u2014 MAITREYA" };
   }
 
-  let coverUrl: string | null = null;
-  if (article.cover_image_id) {
-    const { data: media } = await supabase
-      .from("media")
-      .select("storage_path")
-      .eq("id", article.cover_image_id)
-      .single();
-    if (media) {
-      const { data } = supabase.storage
-        .from("article-images")
-        .getPublicUrl(media.storage_path);
-      coverUrl = data.publicUrl;
-    }
-  }
-
   const description =
     (article.meta_description?.trim() || article.subtitle) ??
     "Ideas, evidence, and stories for Bihar's next chapter.";
 
   const url = `${BASE_URL}/journal/${article.slug}`;
+  const ogImage = `${url}/opengraph-image`;
 
   return {
     title: `${article.title} \u2014 MAITREYA`,
@@ -80,13 +67,13 @@ export async function generateMetadata({
       url,
       siteName: "MAITREYA",
       type: "article",
-      ...(coverUrl ? { images: [{ url: coverUrl, width: 1200, height: 630 }] } : {}),
+      images: [{ url: ogImage, width: 1200, height: 630, alt: article.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
       description,
-      ...(coverUrl ? { images: [coverUrl] } : {}),
+      images: [ogImage],
     },
     alternates: {
       canonical: url,
@@ -139,6 +126,7 @@ export default async function Article({
         meta_description,
         corrected_note,
         updated_at,
+        format,
         author_id,
         category_id,
         cover_image_id
@@ -427,7 +415,7 @@ export default async function Article({
    */
 
   return (
-    <main>
+    <main id="main-content">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -484,7 +472,7 @@ export default async function Article({
       <section className="article-intro publication-width">
         <div>
           <p className="kicker">
-            ESSAY ·{" "}
+            {formatArticleLabel(typedArticle.format).toUpperCase()} ·{" "}
             {categoryName.toUpperCase()}
           </p>
 

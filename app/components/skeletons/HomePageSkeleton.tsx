@@ -27,18 +27,15 @@ export function HomePageSkeleton() {
         <SkBlock className="lead-art pj-skeleton-lead-art" />
       </section>
 
-      <StoryGridSkeleton
-        count={6}
-        className="publication-width story-grid--home"
-      />
+      <section className="home-featured-set publication-width">
+        <p className="home-issue-label">
+          <SkLine width={120} height={13} style={{ margin: "0 auto" }} />
+        </p>
+        <StoryGridSkeleton count={3} className="story-grid--issue" />
+      </section>
 
-      <section className="collection">
-        <div className="publication-width">
-          <p className="collection-label">
-            <SkLine width={96} height={13} style={{ margin: "0 auto" }} />
-          </p>
-          <StoryGridSkeleton count={3} compact />
-        </div>
+      <section className="home-archive-cta publication-width">
+        <SkLine width={180} height={40} style={{ margin: "0 auto" }} />
       </section>
 
       <section className="newsletter newsletter-quiet" id="letter">

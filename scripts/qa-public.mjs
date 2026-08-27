@@ -35,17 +35,15 @@ check("lead story rendered", !!leadTitle?.trim(), `got "${leadTitle}"`);
 const kicker = await page.locator(".lead-copy .kicker").textContent().catch(() => "");
 check("lead kicker present", /FEATURE/i.test(kicker ?? ""));
 
-const gridCount = await page.locator("section.story-grid > article.story").count();
-check("story grid has cards", gridCount > 0, `count=${gridCount}`);
+const gridCount = await page.locator(".story-grid--issue > article.story").count();
+check("issue set has supporting cards", gridCount > 0, `count=${gridCount}`);
+check("issue set capped at three", gridCount <= 3, `count=${gridCount}`);
 
-const mostReadLabel = await page.locator(".collection-label").textContent().catch(() => "");
-check("MOST READ section present", /MOST READ/i.test(mostReadLabel ?? ""));
+const issueLabel = await page.locator(".home-issue-label").textContent().catch(() => "");
+check("IN THIS ISSUE label present", /IN THIS ISSUE/i.test(issueLabel ?? ""));
 
-if (gridCount >= 1 && leadTitle) {
-  const mostReadTitles = await page.locator(".collection .story h2").allTextContents();
-  check("Most Read excludes lead", !mostReadTitles.some((t) => t.trim() === leadTitle.trim()));
-  check("Most Read has up to 3 cards", mostReadTitles.length >= 1 && mostReadTitles.length <= 3);
-}
+const archiveLink = await page.locator(".home-archive-link").getAttribute("href").catch(() => null);
+check("archive CTA links to journal", archiveLink === "/journal");
 
 const newsletterInput = page.locator('.newsletter input[type="email"]');
 check("newsletter input present", await newsletterInput.count() > 0);
@@ -74,7 +72,7 @@ const archiveLink = page.locator('.pj-menu-panel a[href="/journal"]');
 check("menu lists Archive", await archiveLink.count() > 0);
 
 // ---------- 4. ARTICLE PAGE from a grid card ----------
-const cardHref = await page.locator("section.story-grid .story h2 a").first().getAttribute("href");
+const cardHref = await page.locator(".story-grid--issue .story h2 a").first().getAttribute("href");
 check("card link is /journal/<slug>", !!cardHref && cardHref.startsWith("/journal/"));
 
 await page.goto(`${BASE}${cardHref}`, { waitUntil: "networkidle" });

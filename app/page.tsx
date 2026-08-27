@@ -6,10 +6,11 @@ import type { Author, Category, Media, ArticleWithData } from "../lib/types";
 import { authorPublicSlug } from "../lib/author-url";
 import { BASE_URL, SITE_NAME } from "../lib/site";
 import { serializeJsonLd } from "../lib/json-ld";
-import { selectMostRead } from "../lib/most-read";
 import Footer from "./components/Footer";
 import PublicHeader from "./components/PublicHeader";
 import NewsletterForm from "./components/NewsletterForm";
+import StoryCard from "./components/StoryCard";
+import { articleToStoryCard } from "./components/home-story-card";
 
 /*
  * ISR: the homepage is statically cached and revalidated at most
@@ -60,26 +61,11 @@ export default async function Home() {
    *
    * Phase 5 (TD-07): editorial ordering now happens in PostgREST
    * (featured DESC → editorial_order ASC → published_at DESC) and
-   * the query is hard-bounded to 50 rows. Index 0 of the result is
-   * the editorial lead by construction.
+   * the query is hard-bounded to four rows: one lead and three supporting
+   * essays for the current issue. The archive lists everything else.
    */
 
-  const articleSelectWithViews = `
-        id,
-        title,
-        subtitle,
-        slug,
-        status,
-        published_at,
-        author_id,
-        category_id,
-        cover_image_id,
-        featured,
-        editorial_order,
-        view_count
-      `;
-
-  const articleSelectFallback = `
+  const articleSelect = `
         id,
         title,
         subtitle,
@@ -93,31 +79,14 @@ export default async function Home() {
         editorial_order
       `;
 
-  const fullQuery = await supabase
+  const { data: articles, error: articlesError } = await supabase
     .from("articles")
-    .select(articleSelectWithViews)
+    .select(articleSelect)
     .eq("status", "published")
     .order("featured", { ascending: false })
     .order("editorial_order", { ascending: true })
     .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(50);
-
-  const articlesResult =
-    fullQuery.error
-      ? await supabase
-          .from("articles")
-          .select(articleSelectFallback)
-          .eq("status", "published")
-          .order("featured", { ascending: false })
-          .order("editorial_order", { ascending: true })
-          .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(50)
-      : fullQuery;
-
-  const {
-    data: articles,
-    error: articlesError,
-  } = articlesResult;
+    .limit(4);
 
   if (articlesError) {
     console.error(
@@ -156,57 +125,13 @@ export default async function Home() {
   const publishedArticles =
     (articles ?? []) as NonNullable<typeof articles>;
 
-  const leadId = publishedArticles[0]?.id ?? null;
-
-  const mostReadSelect = articleSelectWithViews;
-  const mostReadFallbackSelect = articleSelectFallback;
-
-  let mostReadRows: typeof publishedArticles = [];
-
-  if (leadId) {
-    const ranked = await supabase
-      .from("articles")
-      .select(mostReadSelect)
-      .eq("status", "published")
-      .neq("id", leadId)
-      .order("view_count", { ascending: false, nullsFirst: false })
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .limit(3);
-
-    if (ranked.error) {
-      const recency = await supabase
-        .from("articles")
-        .select(mostReadFallbackSelect)
-        .eq("status", "published")
-        .neq("id", leadId)
-        .order("published_at", { ascending: false, nullsFirst: false })
-        .limit(3);
-
-      mostReadRows = (recency.data ?? []) as typeof publishedArticles;
-    } else {
-      mostReadRows = (ranked.data ?? []) as typeof publishedArticles;
-    }
-  }
-
-  if (mostReadRows.length === 0 && publishedArticles.length > 1) {
-    mostReadRows = selectMostRead(publishedArticles, {
-      excludeId: leadId,
-      limit: 3,
-    });
-  }
-
   /*
    * =====================================================
    * RELATED DATA — bulk hydration
    * =====================================================
    */
 
-  const articlesForMaps = [
-    ...publishedArticles,
-    ...mostReadRows.filter(
-      (row) => !publishedArticles.some((article) => article.id === row.id)
-    ),
-  ];
+  const articlesForMaps = publishedArticles;
 
   const authorIds = Array.from(
     new Set(
@@ -350,7 +275,7 @@ export default async function Home() {
 
   /*
    * =====================================================
-   * LEAD + REMAINING ARTICLES
+   * LEAD + SUPPORTING (issue set)
    * =====================================================
    */
 
@@ -363,16 +288,10 @@ export default async function Home() {
       ? articleById.get(publishedArticles[0].id)
       : undefined) ?? null;
 
-  const remainingArticles = publishedArticles
-    .slice(1, 10)
+  const supportingArticles = publishedArticles
+    .slice(1, 4)
     .map((article) => articleById.get(article.id))
     .filter((article): article is ArticleWithData => Boolean(article));
-
-  const mostReadArticles = mostReadRows
-    .map((row) => articleById.get(row.id))
-    .filter((article): article is ArticleWithData => Boolean(article))
-    .filter((article) => article.id !== leadArticle?.id)
-    .slice(0, 3);
 
   /*
    * =====================================================
@@ -464,110 +383,29 @@ export default async function Home() {
           STORIES
           ===================================================== */}
 
-      {remainingArticles.length > 0 && (
-        <section className="story-grid publication-width">
-          {remainingArticles.map((article) => (
-            <article
-              className="story"
-              key={article.id}
-            >
-              <Link
-                href={`/journal/${article.slug}`}
-                className="story-art"
-                aria-label={`Read ${article.title}`}
-              >
-                {article.coverImageUrl && (
-                  <Image
-                    src={article.coverImageUrl}
-                    alt={article.coverImageAlt}
-                    fill
-                    sizes="(max-width: 700px) 100vw, (max-width: 1100px) 33vw, 380px"
-                    style={{ objectFit: "cover" }}
-                  />
-                )}
-              </Link>
+      {supportingArticles.length > 0 && (
+        <section className="home-featured-set publication-width">
+          <p className="home-issue-label">IN THIS ISSUE</p>
 
-              <div className="story-meta">
-                <span>
-                  {article.categoryName.toUpperCase()}
-                </span>
-              </div>
-
-              <h2>
-                <Link
-                  href={`/journal/${article.slug}`}
-                >
-                  {article.title}
-                </Link>
-              </h2>
-
-              <p className="story-author">
-                <Link href={`/authors/${article.authorSlug}`}>
-                  {article.authorName}
-                </Link>
-              </p>
-            </article>
-          ))}
-        </section>
-      )}
-
-      {mostReadArticles.length > 0 && (
-        <section className="collection">
-          <div className="publication-width">
-            <p className="collection-label">
-              MOST READ
-            </p>
-
-            <div className="story-grid compact">
-              {mostReadArticles.map((article) => (
-                <article
-                  className="story"
-                  key={`popular-${article.id}`}
-                >
-                  <Link
-                    href={`/journal/${article.slug}`}
-                    className="story-art"
-                    aria-label={`Read ${article.title}`}
-                  >
-                    {article.coverImageUrl && (
-                      <Image
-                        src={article.coverImageUrl}
-                        alt={article.coverImageAlt}
-                        fill
-                        sizes="(max-width: 700px) 100vw, 380px"
-                        style={{ objectFit: "cover" }}
-                      />
-                    )}
-                  </Link>
-
-                  <div className="story-meta">
-                    <span>
-                      {article.categoryName.toUpperCase()}
-                    </span>
-                  </div>
-
-                  <h2>
-                    <Link
-                      href={`/journal/${article.slug}`}
-                    >
-                      {article.title}
-                    </Link>
-                  </h2>
-
-                  <p className="story-author">
-                    <Link href={`/authors/${article.authorSlug}`}>
-                      {article.authorName}
-                    </Link>
-                  </p>
-                </article>
-              ))}
-            </div>
+          <div className="story-grid story-grid--issue">
+            {supportingArticles.map((article) => (
+              <StoryCard
+                key={article.id}
+                story={articleToStoryCard(article)}
+              />
+            ))}
           </div>
         </section>
       )}
 
+      <section className="home-archive-cta publication-width">
+        <Link href="/journal" className="home-archive-link">
+          Browse the Archive
+        </Link>
+      </section>
+
       {/* =====================================================
-          LETTER — below the fold, after Most Read
+          LETTER — below the fold
           ===================================================== */}
 
       <section className="newsletter newsletter-quiet" id="letter">

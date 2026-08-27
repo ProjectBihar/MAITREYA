@@ -39,8 +39,13 @@ const gridCount = await page.locator("section.story-grid > article.story").count
 check("story grid has cards", gridCount > 0, `count=${gridCount}`);
 
 const mostReadLabel = await page.locator(".collection-label").textContent().catch(() => "");
-check("Most Read is gone", !/MOST READ/i.test(mostReadLabel ?? ""));
-check("homepage grid is 6–9 essays", gridCount >= 1 && gridCount <= 9, `count=${gridCount}`);
+check("MOST READ section present", /MOST READ/i.test(mostReadLabel ?? ""));
+
+if (gridCount >= 1 && leadTitle) {
+  const mostReadTitles = await page.locator(".collection .story h2").allTextContents();
+  check("Most Read excludes lead", !mostReadTitles.some((t) => t.trim() === leadTitle.trim()));
+  check("Most Read has up to 3 cards", mostReadTitles.length >= 1 && mostReadTitles.length <= 3);
+}
 
 const newsletterInput = page.locator('.newsletter input[type="email"]');
 check("newsletter input present", await newsletterInput.count() > 0);

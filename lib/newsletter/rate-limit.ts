@@ -41,6 +41,26 @@ export function isContactRateLimited(key: string): boolean {
   return false;
 }
 
+const viewHits = new Map<string, { count: number; windowStart: number }>();
+const VIEW_MAX = 40;
+
+export function isViewRateLimited(key: string): boolean {
+  const now = Date.now();
+  const entry = viewHits.get(key);
+
+  if (!entry || now - entry.windowStart > WINDOW_MS) {
+    viewHits.set(key, { count: 1, windowStart: now });
+    return false;
+  }
+
+  if (entry.count >= VIEW_MAX) {
+    return true;
+  }
+
+  entry.count += 1;
+  return false;
+}
+
 export function clientIpFromRequest(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {

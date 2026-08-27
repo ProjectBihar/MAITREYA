@@ -121,3 +121,8 @@ Agents must consult this log BEFORE changing architecture.
 - **Decision:** (1) A freshly-uploaded cover is rolled back ONLY when the article write itself fails; featured-RPC or revision-snapshot failures must never destroy a live media link. (2) QA must verify server truth, not UI echoes — qa-auth now asserts articles.cover_image_id in the DB, media.alt_text/credit equal the typed values, and storage serves the publicUrl with HTTP 200, plus a no-duplicate-upload regression on resave. (3) Client state is treated as volatile: beforeunload guard when dirty; success toasts name cover upload explicitly.
 - **Rationale:** a founder cover upload was silently lost (save ran without the attached file after hot-reload state loss) and every prior suite stayed green because the cover check asserted literal true. Silent data loss is the worst editorial failure mode.
 - **Status:** Adopted. qa-auth 90/90 · qa-public 43/43 · build green.
+
+## D-26 · 2026-08-27 ? Most Read ranks unique human views, not raw hits
+- **Decision:** Keep `articles.view_count` as the ranking column. Record views through `/api/views` only when the reader is visible, not a bot, and not rate-limited. Persist a hashed `(article, viewer, UTC day)` receipt in `article_view_receipts` (migration 0009) so refresh/spam cannot inflate the rail. Homepage Most Read is a dedicated query excluding the lead, with recency fallback if `view_count` is missing or all zeros.
+- **Rationale:** A Most Read rail that repeats the lead or counts crawlers is fake social proof. Unique-per-day is honest at this scale without storing IPs.
+- **Status:** Adopted. Founder must apply `0009_most_read_pipeline.sql` in Supabase (0002 still required).

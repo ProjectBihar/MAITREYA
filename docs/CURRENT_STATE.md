@@ -1,81 +1,76 @@
 # Current State
 
-**Last updated:** 2026-08-23 (post authenticated QA + migration file)
-**Rule:** This file always reflects the latest verified state of the repository.
-Update it in the same session as any major change (see `AGENT_INSTRUCTIONS.md`).
+**Last updated:** 2026-08-27 (Most Read unique-view pipeline)
+
+MAITREYA is a pre-launch online magazine (Project Bihar Journal) on Next.js 14 App Router +
+Supabase, deployed at **`https://pb-maitreya.vercel.app`** (no custom domain). The editorial
+loop — write, publish, read — works end-to-end. Production currently tracks `master`; feature
+work on `cursor/phase-0-1-security-discovery` must be merged to appear live.
+
+Most Read is restored on the homepage. Views are recorded via `/api/views` (bot filter, IP rate
+limit, visible-tab beacon) and, after migration **0009**, at most once per hashed reader per UTC
+day. Ranking is `view_count` excluding the lead essay.
 
 ---
 
-## One-paragraph status
+## Production configuration
 
-The project is a pre-launch online magazine ("Project Bihar Journal") built on
-Next.js 14 App Router + Supabase. The core editorial loop — write, publish,
-read — works end-to-end against live Supabase; the build passes. All roadmap
-phases are built (0–7): TS/lint stabilized, Tiptap newsroom with unified form
-and autosave, reader experience with drop caps/progress/related stories, full
-discoverability with dashboard/media/taxonomy/search/menu, SEO metadata + OG
-cards + JSON-LD, performance via ISR + next/image + beacon views, and power
-tools (revisions, scheduled publishing, ⌘K palette, dashboard analytics). Auth
-includes password recovery flow. Published articles persist their status on save.
-Login page fully styled. Cover pipeline hardened: uploads roll back only on
-article-write failure, alt/credit persist to media, unload guard protects
-unsaved work. 210 automated checks pass across 5 suites (qa-public 42,
-qa-editor 27, qa-admin 46, e2e-quote 5, qa-auth 90 — cover now verified
-against live DB + storage). All gates green: tsc 0, lint clean, build green.
+| Setting | Status |
+|---------|--------|
+| `NEXT_PUBLIC_SITE_URL` | `https://pb-maitreya.vercel.app` on Vercel |
+| `ADMIN_EMAILS` | Set |
+| Supabase public signup | Disabled |
+| `0006_phase0_security.sql` | Applied |
+| `projectbihar.in` in repo | Removed (was hardcoded on old `master`; now env-only) |
 
-**Composite maturity: ~85% of an MVP-quality publication; ~55% of the world-class bar.**
+---
 
 ## What's built and working
 
-- **Homepage:** lead story + story grid + Most Read (no lead duplication) + newsletter signup
-- **Article pages:** block renderer (dual-format), reading progress, related-by-section, read time
-- **Admin:** Tiptap editor (bubble/slash menus, inline images, autosave, ⌘S/⌘↵), unified ArticleForm, dashboard with thumbnails/chips/filters, media library, authors & sections management
-- **Public discoverability:** paginated archive, section pages, author pages, server-side search
-- **Navigation:** working hamburger menu with sections/archive/search
-- **Newsletter:** client form → API route → `newsletter_subscribers` table (dormant)
-- **Auth:** email/password login, forgot password → reset flow, `ADMIN_EMAILS` allowlist, session middleware
-- **Type system:** shared types in `lib/types.ts`
-- **DB migrations:** 0002 (view counts + RPC), 0003 (author slugs), 0004 (newsletter subscribers), 0005 (revisions + publish_at)
-- **QA:** 120 automated browser checks across 4 suites (qa-public 42, qa-editor 27, qa-admin 46, e2e-quote 5)
+- **Homepage:** lead + 6–9 grid + Most Read (unique-view `view_count`, lead excluded) + letter
+- **Article pages:** dual-format renderer (`articleImage`, `horizontalRule`), progress, related, read time
+- **Admin:** Tiptap editor, unified ArticleForm, dashboard, media library, taxonomy, revisions, scheduling, ⌘K
+- **Discoverability:** archive, sections, authors, search (`noindex`), dynamic sitemap, `/rss.xml`
+- **SEO:** per-article metadata, JSON-LD, `metadataBase`, listing canonicals, dynamic sitemap/robots
+- **Performance:** ISR 60s, `next/image`, beacon views
+- **Auth:** allowlist gate (`lib/admin-auth.ts`), password recovery, middleware fail-closed
+- **DB migrations:** through 0006 (security); 0004 newsletter table; 0005 revisions/scheduling
+
+---
 
 ## What's next
 
-| Phase | Scope | Status |
-|---|---|---|
-| **4 — SEO** | Per-article metadata, OG cards, sitemap/robots, JSON-LD, custom 404 | **COMPLETE** |
-| **5 — Performance** | Bounded queries, ISR (60s + instant invalidation), next/image, beacon views | **COMPLETE** |
-| **7 — Power tools** | Revisions + restore, scheduled publishing (lazy), ⌘K palette, views in dashboard | **COMPLETE** |
-| 6 — Newsletter | Email provider integration, send-on-publish, unsubscribe | Architecture ready — the only phase left |
+| Priority | Scope | Doc ref |
+|----------|--------|---------|
+| **1** | Trust pages: About, Masthead, Contact, Privacy | Phase 2.1 |
+| **2** | Working newsletter (provider, confirm, unsubscribe) | Phase 2.2 |
+| **3** | Ethics/corrections + meta dek field | Phase 2.4–2.5 |
+| **4** | OG share cards | Phase 3.1 |
+| **Later** | GSC when custom domain purchased | Phase 1.5 |
+| **Later** | Tags/series after 15+ URLs | Phase 4 |
 
-All roadmap phases are now built. Remaining before public launch: apply
-migrations 0004/0005 in Supabase, activate an email provider when a domain
-exists (D-07/D-18), and run Lighthouse against the deployed URL.
+---
 
-## Verification log (latest)
+## Verification log (2026-08-26)
 
-- `npx tsc --noEmit` → exit 0
-- `npm run lint` → clean
-- `npm run build` → green
-- qa-public.mjs → 42/42 ✅ (homepage, articles, optimized images, search, archive, 404, sitemap, robots, newsletter, views)
-- qa-editor.mjs → 27/27 ✅ (slug, subtitle, author UI, cover upload, schedule, Tiptap: bold/italic/H2/lists/quote/hr/link/undo/redo/images/⌘S)
-- qa-admin.mjs → 46/46 ✅ (login page, reset password validation, auth callback, admin auth gates, API auth gates, public smoke, editor harness)
-- e2e-quote.mjs → 5/5 ✅ (slash menu, toolbar, markdown input, roundtrip, no duplication)
-- qa-auth.mjs → 90/90 ✅ (login, dashboard CRUD, full article lifecycle, cover upload verified against DB+storage (alt/credit match, HTTP 200, no duplicate on resave), publish/unpublish/republish with frontend verification, duplicate/delete, status preservation, revisions, scheduling, ⌘K, inline author create, editor marks/commands, cleanup incl. cover media)
+- Phase 0–1 implementation: `npx tsc --noEmit` and `npm run lint` passed in session
+- Live: `https://pb-maitreya.vercel.app/robots.txt` → correct sitemap URL
+- Live: `https://pb-maitreya.vercel.app/sitemap.xml` → article URLs on Vercel host
+- Git: `cursor/phase-0-1-security-discovery` @ `925414e` (QA email cleanup); merged to `master` by founder
+
+---
 
 ## Project status snapshot
 
 | Area | % complete | Notes |
-|---|---|---|
-| Search | 100% | Server-side ilike, paginated results |
-| Analytics | 15% | View counting RPC + dashboard column |
-| SEO | ~85% | Per-article metadata, OG, JSON-LD, sitemap, robots, 404; RSS pending |
-| Editorial workflow | ~90% | Draft/publish/ordering/autosave/preview/revisions/scheduling |
-| Infrastructure | ~70% | Green build + lint; newsletter API dormant; no CI/tests |
-| Performance | ~85% | ISR 60s + instant invalidation + next/image + beacon views |
-| Security | ~75% | Allowlist gate + RLS + auth recovery + password reset |
-| Accessibility | ~35% | Semantic HTML present; no skip links/focus system |
-| CMS/admin | ~90% | Full editor + media + taxonomy + revisions + scheduling + ⌘K |
-| Public frontend | ~85% | Core works; share buttons inert |
-| Authentication | ~98% | Full loop + password recovery + authorization allowlist |
-| UX | ~70% | Strong visual base; login page styled |
-
+|------|------------|-------|
+| Launch integrity | ~95% | Phase 0 done; ongoing doc sync |
+| Organic discovery | ~80% | Sitemap/RSS live; GSC deferred |
+| Newsletter | ~25% | Table + API; no sender |
+| Trust / E-E-A-T | ~10% | No institutional pages |
+| Editorial workflow | ~90% | Revisions, scheduling, autosave |
+| Security | ~85% | Fail-closed admin, RLS migration, signup off |
+| SEO on-page | ~75% | Metadata + JSON-LD; OG cards pending |
+| Performance | ~85% | ISR + images + beacon views |
+| CMS/admin | ~90% | Full newsroom surface |
+| Public frontend | ~85% | Core reading experience strong |

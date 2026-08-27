@@ -59,7 +59,7 @@ const newsletterInput = page.locator('.newsletter input[type="email"]');
 check("newsletter input present", await newsletterInput.count() > 0);
 check("newsletter button present", await page.locator('.newsletter button[type="submit"]').count() > 0);
 
-const headerMenu = page.locator("details.pj-menu");
+const headerMenu = page.locator(".pj-menu .menu-button");
 check("hamburger menu present", await headerMenu.count() > 0);
 
 // ---------- 2. OPTIMIZED IMAGES actually load ----------
@@ -74,10 +74,12 @@ for (const [i, img] of imgUrls.entries()) {
     !!resp && resp.status() === 200 && resp.headers()["content-type"]?.startsWith("image/"));
 }
 
-// ---------- 3. MENU DROPDOWN navigates ----------
-await page.locator("details.pj-menu summary").click();
-const panelVisible = await page.locator(".pj-menu-panel").isVisible();
+// ---------- 3. MENU navigates ----------
+await page.locator(".pj-menu .menu-button").click();
+await page.waitForTimeout(550);
+const panelVisible = await page.locator(".pj-menu-panel.is-visible").isVisible();
 check("menu panel opens", panelVisible);
+check("menu has two columns", await page.locator(".pj-menu-columns .pj-menu-column").count() === 2);
 const archiveLink = page.locator('.pj-menu-panel a[href="/journal"]');
 check("menu lists Archive", await archiveLink.count() > 0);
 
@@ -145,7 +147,8 @@ check("empty search shows graceful state", emptyState > 0);
 
 // ---------- 7. CATEGORY + AUTHOR pages ----------
 await page.goto(BASE, { waitUntil: "networkidle" });
-await page.locator("details.pj-menu summary").click();
+await page.locator(".pj-menu .menu-button").click();
+await page.waitForTimeout(550);
 const catLink = page.locator('.pj-menu-panel a[href^="/journal/category/"]').first();
 if (await catLink.count()) {
   const catHref = await catLink.getAttribute("href");

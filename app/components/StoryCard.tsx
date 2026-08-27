@@ -1,5 +1,5 @@
-import Link from "next/link";
 import Image from "next/image";
+import PrefetchOnHoverLink from "./PrefetchOnHoverLink";
 import { authorPublicPath } from "../../lib/author-url";
 import type { StoryCard as StoryCardData } from "../../lib/types";
 
@@ -38,7 +38,11 @@ export default function StoryCard({
 
   return (
     <article className="story">
-      <Link href={articleHref} className="story-card-hit" prefetch={prefetch}>
+      <PrefetchOnHoverLink
+        href={articleHref}
+        className="story-card-hit"
+        prefetch={prefetch}
+      >
         <div className="story-art">
           {story.coverImageUrl && (
             <Image
@@ -62,13 +66,16 @@ export default function StoryCard({
         {!isHome && story.subtitle && (
           <p className="story-standfirst">{story.subtitle}</p>
         )}
-      </Link>
+      </PrefetchOnHoverLink>
 
       <p className="story-author">
         {authorHref ? (
-          <Link href={authorHref} prefetch={isHome ? false : prefetch}>
+          <PrefetchOnHoverLink
+            href={authorHref}
+            prefetch={isHome ? false : prefetch}
+          >
             {story.authorName}
-          </Link>
+          </PrefetchOnHoverLink>
         ) : (
           (story.authorName ?? "")
         )}

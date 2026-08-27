@@ -1,8 +1,11 @@
-import Link from "next/link";
 import Image from "next/image";
+import PrefetchOnHoverLink from "./PrefetchOnHoverLink";
 import type { ArticleWithData } from "../../lib/types";
 
 export default function HomeLead({ article }: { article: ArticleWithData }) {
+  const articleHref = `/journal/${article.slug}`;
+  const authorHref = `/authors/${article.authorSlug}`;
+
   return (
     <section className="lead-story publication-width">
       <article className="lead-copy">
@@ -11,14 +14,16 @@ export default function HomeLead({ article }: { article: ArticleWithData }) {
         </p>
 
         <h1>
-          <Link href={`/journal/${article.slug}`}>{article.title}</Link>
+          <PrefetchOnHoverLink href={articleHref} prefetch>
+            {article.title}
+          </PrefetchOnHoverLink>
         </h1>
 
         <p className="lead-byline">
           BY{" "}
-          <Link href={`/authors/${article.authorSlug}`}>
+          <PrefetchOnHoverLink href={authorHref} prefetch={false}>
             {article.authorName.toUpperCase()}
-          </Link>
+          </PrefetchOnHoverLink>
         </p>
 
         <p className="lead-summary">
@@ -27,9 +32,10 @@ export default function HomeLead({ article }: { article: ArticleWithData }) {
         </p>
       </article>
 
-      <Link
+      <PrefetchOnHoverLink
         className="lead-art"
-        href={`/journal/${article.slug}`}
+        href={articleHref}
+        prefetch
         aria-label={`Read ${article.title}`}
       >
         {article.coverImageUrl && (
@@ -44,7 +50,7 @@ export default function HomeLead({ article }: { article: ArticleWithData }) {
         )}
 
         {!article.coverImageUrl && <span>MAITREYA</span>}
-      </Link>
+      </PrefetchOnHoverLink>
     </section>
   );
 }

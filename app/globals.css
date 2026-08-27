@@ -169,32 +169,9 @@ a {
 }
 
 .publication-actions a:last-child {
-  color: inherit;
-}
-
-.masthead-nav {
-  display: none;
-}
-
-@media (min-width: 901px) {
-  .masthead-nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 18px;
-    max-width: min(520px, 46vw);
-  }
-
-  .masthead-nav a {
-    font: 400 13px/1.2 var(--body);
-    letter-spacing: 0.04em;
-    text-transform: none;
-    color: var(--muted);
-  }
-
-  .masthead-nav a:hover {
-    color: var(--ink);
-  }
+  border: 1px solid #777;
+  border-radius: 99px;
+  padding: 5px 12px;
 }
 
 
@@ -520,23 +497,23 @@ a {
 }
 
 .newsletter-quiet {
-  background: var(--paper);
-  border-top: 1px solid var(--line);
-  padding: 48px 20px 72px;
+  background: #dedede;
+  border-top: 0;
+  padding: 63px 20px;
 }
 
 .newsletter-quiet h2 {
-  font-size: 26px;
+  font-size: 32px;
 }
 
 .newsletter-quiet input {
-  border: 1px solid var(--line);
-  background: #f6f6f4;
+  border: 0;
+  background: transparent;
 }
 
 .newsletter-quiet button {
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border: 0;
+  background: #fff;
 }
 
 
@@ -827,19 +804,48 @@ a {
    15c. SOCIAL SHARE ROW
    ========================================================= */
 
-.share-essay {
-  width: min(var(--article-width), calc(100% - 40px));
-  margin: 8px auto 48px;
-  font: 400 16px/1.5 var(--body);
-  letter-spacing: 0.02em;
+.share-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+
+  margin: 40px auto 0;
+  padding: 0 20px;
 }
 
-.share-essay a {
-  border-bottom: 1px solid currentColor;
+.share-btn {
+  display: grid;
+  place-items: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid #ddd9d0;
+  border-radius: 50%;
+  background: #fffefc;
+  color: var(--ink);
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.share-essay a:hover {
-  color: var(--muted);
+.share-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.share-btn:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.share-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 

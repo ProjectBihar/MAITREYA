@@ -9,6 +9,7 @@
 
 import type { ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import Image from "next/image";
 import {
   collectMediaIds,
   getSafeLinkUrl,
@@ -158,10 +159,29 @@ function renderTiptapFigure(
     media?.credit ||
     "";
 
+  let optimize = false;
+  try {
+    optimize = new URL(src).hostname.endsWith("supabase.co");
+  } catch {
+    optimize = false;
+  }
+
   return (
     <figure key={key} className="article-inline-image">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
+      {optimize ? (
+        <Image
+          src={src}
+          alt={alt}
+          width={1600}
+          height={1000}
+          sizes="(max-width: 720px) 100vw, 640px"
+          loading="lazy"
+          style={{ width: "100%", height: "auto" }}
+        />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} loading="lazy" decoding="async" />
+      )}
 
       {(caption || credit) && (
         <figcaption className="article-inline-image-meta">

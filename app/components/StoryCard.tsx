@@ -20,9 +20,11 @@ function formatDate(value: string | null): string {
 export default function StoryCard({
   story,
   variant = "default",
+  prefetch = true,
 }: {
   story: StoryCardData;
   variant?: "default" | "home";
+  prefetch?: boolean;
 }) {
   const isHome = variant === "home";
   const authorHref = story.authorName
@@ -36,7 +38,7 @@ export default function StoryCard({
 
   return (
     <article className="story">
-      <Link href={articleHref} className="story-card-hit">
+      <Link href={articleHref} className="story-card-hit" prefetch={prefetch}>
         <div className="story-art">
           {story.coverImageUrl && (
             <Image
@@ -44,6 +46,8 @@ export default function StoryCard({
               alt=""
               fill
               sizes="(max-width: 700px) 100vw, (max-width: 1100px) 33vw, 380px"
+              loading="lazy"
+              fetchPriority="low"
               style={{ objectFit: "cover" }}
             />
           )}
@@ -62,7 +66,9 @@ export default function StoryCard({
 
       <p className="story-author">
         {authorHref ? (
-          <Link href={authorHref}>{story.authorName}</Link>
+          <Link href={authorHref} prefetch={isHome ? false : prefetch}>
+            {story.authorName}
+          </Link>
         ) : (
           (story.authorName ?? "")
         )}

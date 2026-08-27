@@ -10,11 +10,14 @@ export default function StoryGrid({
   emptyMessage = "Nothing published here yet.",
   className = "",
   variant = "default",
+  prefetchCount,
 }: {
   stories: StoryCard[];
   emptyMessage?: string;
   className?: string;
   variant?: "default" | "home";
+  /** When set, only the first N cards prefetch the article route. */
+  prefetchCount?: number;
 }) {
   if (stories.length === 0) {
     return <p className="pj-empty">{emptyMessage}</p>;
@@ -22,8 +25,13 @@ export default function StoryGrid({
 
   return (
     <div className={`story-grid ${className}`.trim()}>
-      {stories.map((story) => (
-        <StoryCardComponent key={story.id} story={story} variant={variant} />
+      {stories.map((story, index) => (
+        <StoryCardComponent
+          key={story.id}
+          story={story}
+          variant={variant}
+          prefetch={prefetchCount == null || index < prefetchCount}
+        />
       ))}
     </div>
   );

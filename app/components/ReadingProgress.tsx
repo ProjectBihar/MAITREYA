@@ -1,43 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Fixed reading-progress indicator for longform pieces.
- * Respects prefers-reduced-motion by design (no animation, width only).
+ * Width is driven with transform (no React state on scroll).
  */
 export default function ReadingProgress() {
-  const [percent, setPercent] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const bar = barRef.current;
+    const fill = fillRef.current;
+    const article = document.querySelector<HTMLElement>(
+      "article.article-body, .article-body"
+    );
+
+    if (!bar || !fill) return;
+
+    const progressBar = bar;
+    const progressFill = fill;
     let frame = 0;
 
     function update() {
       frame = 0;
 
-      const article = document.querySelector<HTMLElement>(
-        "article.article-body, .article-body"
-      );
-      const root = document.documentElement;
-
       if (!article) {
-        setPercent(0);
+        progressFill.style.transform = "scaleX(0)";
+        progressBar.setAttribute("aria-valuenow", "0");
         return;
       }
 
       const start = article.getBoundingClientRect().top + window.scrollY;
       const total = article.offsetHeight - window.innerHeight * 0.6;
 
+      let ratio = 0;
+
       if (total <= 0) {
-        setPercent(window.scrollY > start ? 100 : 0);
-        return;
+        ratio = window.scrollY > start ? 1 : 0;
+      } else {
+        ratio = Math.min(1, Math.max(0, (window.scrollY - start) / total));
       }
 
-      const scrolled = window.scrollY - start;
-      const next = Math.min(100, Math.max(0, Math.round((scrolled / total) * 100)));
-
-      setPercent(next);
-      void root;
+      progressFill.style.transform = `scaleX(${ratio})`;
+      progressBar.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
     }
 
     function onScroll() {
@@ -59,14 +66,15 @@ export default function ReadingProgress() {
 
   return (
     <div
+      ref={barRef}
       className="reading-progress"
       role="progressbar"
       aria-label="Reading progress"
-      aria-valuenow={percent}
+      aria-valuenow={0}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className="reading-progress-fill" style={{ width: `${percent}%` }} />
+      <div ref={fillRef} className="reading-progress-fill" />
     </div>
   );
 }

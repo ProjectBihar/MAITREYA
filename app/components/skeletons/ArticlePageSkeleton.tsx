@@ -2,17 +2,10 @@ import { PublicationFooterSkeleton, PublicationHeaderSkeleton } from "./Publicat
 import { Sk, SkBlock, SkLine } from "./SkeletonPrimitives";
 import { StoryGridSkeleton } from "./StoryGridSkeleton";
 
-export function ArticlePageSkeleton() {
+export function ArticleIntroSkeleton() {
   return (
-    <main
-      id="main-content"
-      className="pj-skeleton-page"
-      aria-busy="true"
-      aria-label="Loading article"
-    >
-      <PublicationHeaderSkeleton />
-
-      <section className="article-intro publication-width">
+    <>
+      <section className="article-intro publication-width" aria-busy="true">
         <div className="article-intro-copy">
           <h1>
             <SkLine width="88%" height={48} style={{ margin: "0 auto" }} />
@@ -35,7 +28,13 @@ export function ArticlePageSkeleton() {
       </section>
 
       <SkLine width={160} height={11} style={{ margin: "0 auto 28px" }} />
+    </>
+  );
+}
 
+export function ArticleBodySkeleton() {
+  return (
+    <>
       <article
         className="article-body pj-skeleton-article-body"
         id="article-content"
@@ -57,10 +56,16 @@ export function ArticlePageSkeleton() {
           <Sk key={index} className="share-btn pj-skeleton-share-btn" />
         ))}
       </div>
+    </>
+  );
+}
 
+export function ArticleAfterwordSkeleton() {
+  return (
+    <>
       <div className="article-subscribe-divider" aria-hidden="true" />
 
-      <section className="article-subscribe">
+      <section className="article-subscribe" aria-busy="true">
         <SkLine width={140} height={12} style={{ margin: "0 auto" }} />
         <h2>
           <SkLine width="min(320px, 90%)" height={28} style={{ margin: "16px auto 0" }} />
@@ -79,7 +84,22 @@ export function ArticlePageSkeleton() {
           <StoryGridSkeleton count={3} />
         </div>
       </section>
+    </>
+  );
+}
 
+export function ArticlePageSkeleton() {
+  return (
+    <main
+      id="main-content"
+      className="pj-skeleton-page"
+      aria-busy="true"
+      aria-label="Loading article"
+    >
+      <PublicationHeaderSkeleton />
+      <ArticleIntroSkeleton />
+      <ArticleBodySkeleton />
+      <ArticleAfterwordSkeleton />
       <PublicationFooterSkeleton />
     </main>
   );

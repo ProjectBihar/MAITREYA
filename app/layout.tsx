@@ -13,9 +13,11 @@ import "./globals.css";
  */
 
 const calluna = localFont({
-  src: "../fonts/Calluna-Regular.otf",
+  src: "../fonts/Calluna-Regular.woff2",
   variable: "--font-calluna",
   display: "swap",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+  adjustFontFallback: "Times New Roman",
 });
 
 const mackinac = localFont({
@@ -23,6 +25,8 @@ const mackinac = localFont({
   weight: "500",
   variable: "--font-mackinac",
   display: "swap",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+  adjustFontFallback: "Times New Roman",
 });
 
 export const metadata: Metadata = {

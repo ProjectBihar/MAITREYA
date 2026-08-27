@@ -269,15 +269,7 @@ a {
 
   overflow: hidden;
 
-  background:
-    linear-gradient(
-      145deg,
-      #e5b84a 0 12%,
-      transparent 12% 86%,
-      #b33225 86%
-    ),
-    url("https://images.unsplash.com/photo-1590588693920-0a6c3b132a29?auto=format&fit=crop&w=1300&q=85")
-      center / cover;
+  background: #f2f1ee;
 }
 
 .lead-art span {
@@ -509,6 +501,15 @@ a {
 
 .home-story-grid {
   padding-top: 32px;
+}
+
+.home-more-island {
+  display: contents;
+}
+
+.home-story-grid .home-more-cta {
+  grid-column: 1 / -1;
+  padding-bottom: 48px;
 }
 
 .home-empty {
@@ -1014,6 +1015,16 @@ a {
 
 .article-body p {
   margin: 0 0 var(--article-paragraph-space);
+}
+
+.article-body .article-inline-image {
+  margin: 28px 0;
+}
+
+.article-body .article-inline-image img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 
@@ -2670,8 +2681,10 @@ button {
 
 .reading-progress-fill {
   height: 100%;
-  width: 0;
-
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
   background: var(--ink);
 }
 

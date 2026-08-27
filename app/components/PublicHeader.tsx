@@ -17,14 +17,18 @@ export default async function PublicHeader({
   /** When set, the left slot links back instead of opening the menu. */
   backHref?: string;
 }) {
-  const supabase = createPublicClient();
+  let sections: Section[] = [];
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name, slug")
-    .order("name");
+  if (!backHref) {
+    const supabase = createPublicClient();
 
-  const sections = ((categories ?? []) as Section[]).filter((s) => s.slug);
+    const { data: categories } = await supabase
+      .from("categories")
+      .select("id, name, slug")
+      .order("name");
+
+    sections = ((categories ?? []) as Section[]).filter((s) => s.slug);
+  }
 
   return (
     <header className="publication-header">

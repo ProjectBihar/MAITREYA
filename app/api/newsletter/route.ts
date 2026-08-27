@@ -62,9 +62,33 @@ export async function POST(request: Request) {
       }
 
       if (existing.status === "pending") {
-        if (sendingEnabled && existing.confirm_token) {
-          void sendConfirmEmail(normalizedEmail, existing.confirm_token);
+        let token = existing.confirm_token as string | null;
+
+        if (!token) {
+          token = confirmToken;
+          await supabase
+            .from("newsletter_subscribers")
+            .update({
+              confirm_token: token,
+              unsubscribe_token: unsubscribeToken,
+            })
+            .eq("id", existing.id);
         }
+
+        if (sendingEnabled && token) {
+          const sent = await sendConfirmEmail(normalizedEmail, token);
+          if (!sent) {
+            console.error(
+              "Newsletter: confirmation email failed for",
+              normalizedEmail
+            );
+          }
+        } else if (!sendingEnabled) {
+          console.warn(
+            "Newsletter: sending disabled — check SUPABASE_SERVICE_ROLE_KEY, NEWSLETTER_FROM, and email provider keys."
+          );
+        }
+
         return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
       }
 
@@ -90,7 +114,13 @@ export async function POST(request: Request) {
         }
 
         if (sendingEnabled) {
-          void sendConfirmEmail(normalizedEmail, confirmToken);
+          const sent = await sendConfirmEmail(normalizedEmail, confirmToken);
+          if (!sent) {
+            console.error(
+              "Newsletter: confirmation email failed for",
+              normalizedEmail
+            );
+          }
         }
 
         return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
@@ -115,7 +145,17 @@ export async function POST(request: Request) {
     }
 
     if (sendingEnabled) {
-      void sendConfirmEmail(normalizedEmail, confirmToken);
+      const sent = await sendConfirmEmail(normalizedEmail, confirmToken);
+      if (!sent) {
+        console.error(
+          "Newsletter: confirmation email failed for",
+          normalizedEmail
+        );
+      }
+    } else {
+      console.warn(
+        "Newsletter: sending disabled — check SUPABASE_SERVICE_ROLE_KEY, NEWSLETTER_FROM, and email provider keys."
+      );
     }
 
     return NextResponse.json({ message: GENERIC_OK }, { status: 200 });

@@ -47,7 +47,7 @@ export default function ResetPasswordPage() {
     return (
       <main className="admin-login-page">
         <div className="admin-login-card">
-          <p className="admin-eyebrow">PROJECT BIHAR JOURNAL</p>
+          <p className="admin-eyebrow">MAITREYA</p>
           <h1>Password updated</h1>
           <p className="admin-login-description">
             You can now sign in with your new password.
@@ -67,8 +67,8 @@ export default function ResetPasswordPage() {
   return (
     <main className="admin-login-page">
       <div className="admin-login-card">
-        <p className="admin-eyebrow">PROJECT BIHAR JOURNAL</p>
-        <h1>Reset password</h1>
+          <p className="admin-eyebrow">MAITREYA</p>
+          <h1>Reset password</h1>
         <p className="admin-login-description">
           Choose a new password for your account.
         </p>

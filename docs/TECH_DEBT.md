@@ -71,8 +71,9 @@ fixed-dimension optimization adds layout risk for marginal gain.
 No SQL in version control. Tied to TD-09 fix.
 
 ### TD-18 · Migration 0002 (view counts) not yet applied to cloud DB
-`supase/migrations/0002_article_views.sql` written but must be run by founder
+`supabase/migrations/0002_article_views.sql` written but must be run by founder
 in SQL editor. Until applied: homepage Most Read uses recency fallback.
+**Also apply 0009** (`article_view_receipts` + `record_article_view`) for unique-per-day counting. `/api/views` falls back to 0002 until 0009 exists.
 
 ### TD-19 · Footnote support deferred
 Free-tier Tiptap has no footnotes extension; custom node + renderer queued.

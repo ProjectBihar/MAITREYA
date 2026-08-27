@@ -1,10 +1,9 @@
 import { BASE_URL } from "../../lib/site";
 
-
 /*
  * Compact, fully-rounded share row for article pages.
  * Each button deep-links straight into the platform's share intent —
- * no JS, no popups, no third-party scripts (D-09 ₹0 / minimal ethos).
+ * no JS, no popups, no third-party scripts.
  */
 
 type Props = { slug: string; title: string };
@@ -54,17 +53,17 @@ export default function ShareButtons({ slug, title }: Props) {
 
   return (
     <div className="share-row" aria-label="Share this article">
-      {links.map((l) => (
+      {links.map((link) => (
         <a
-          key={l.name}
-          href={l.href}
+          key={link.name}
+          href={link.href}
           target="_blank"
           rel="noopener noreferrer"
           className="share-btn"
-          aria-label={l.name}
-          title={l.name}
+          aria-label={link.name}
+          title={link.name}
         >
-          {l.icon}
+          {link.icon}
         </a>
       ))}
     </div>

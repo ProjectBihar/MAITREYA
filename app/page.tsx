@@ -6,6 +6,7 @@ import type { Author, Category, Media, ArticleWithData } from "../lib/types";
 import { authorPublicSlug } from "../lib/author-url";
 import { BASE_URL, SITE_NAME } from "../lib/site";
 import { serializeJsonLd } from "../lib/json-ld";
+import { selectMostRead } from "../lib/most-read";
 import Footer from "./components/Footer";
 import PublicHeader from "./components/PublicHeader";
 import NewsletterForm from "./components/NewsletterForm";
@@ -136,7 +137,7 @@ export default async function Home() {
             }}
           >
             <p className="kicker">
-              PROJECT BIHAR JOURNAL
+              MAITREYA
             </p>
 
             <h1>
@@ -155,15 +156,61 @@ export default async function Home() {
   const publishedArticles =
     (articles ?? []) as NonNullable<typeof articles>;
 
+  const leadId = publishedArticles[0]?.id ?? null;
+
+  const mostReadSelect = articleSelectWithViews;
+  const mostReadFallbackSelect = articleSelectFallback;
+
+  let mostReadRows: typeof publishedArticles = [];
+
+  if (leadId) {
+    const ranked = await supabase
+      .from("articles")
+      .select(mostReadSelect)
+      .eq("status", "published")
+      .neq("id", leadId)
+      .order("view_count", { ascending: false, nullsFirst: false })
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(3);
+
+    if (ranked.error) {
+      const recency = await supabase
+        .from("articles")
+        .select(mostReadFallbackSelect)
+        .eq("status", "published")
+        .neq("id", leadId)
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(3);
+
+      mostReadRows = (recency.data ?? []) as typeof publishedArticles;
+    } else {
+      mostReadRows = (ranked.data ?? []) as typeof publishedArticles;
+    }
+  }
+
+  if (mostReadRows.length === 0 && publishedArticles.length > 1) {
+    mostReadRows = selectMostRead(publishedArticles, {
+      excludeId: leadId,
+      limit: 3,
+    });
+  }
+
   /*
    * =====================================================
    * RELATED DATA — bulk hydration
    * =====================================================
    */
 
+  const articlesForMaps = [
+    ...publishedArticles,
+    ...mostReadRows.filter(
+      (row) => !publishedArticles.some((article) => article.id === row.id)
+    ),
+  ];
+
   const authorIds = Array.from(
     new Set(
-      publishedArticles
+      articlesForMaps
         .map((article) => article.author_id)
         .filter(
           (id): id is string => Boolean(id)
@@ -173,7 +220,7 @@ export default async function Home() {
 
   const categoryIds = Array.from(
     new Set(
-      publishedArticles
+      articlesForMaps
         .map((article) => article.category_id)
         .filter(
           (id): id is string => Boolean(id)
@@ -183,7 +230,7 @@ export default async function Home() {
 
   const mediaIds = Array.from(
     new Set(
-      publishedArticles
+      articlesForMaps
         .map((article) => article.cover_image_id)
         .filter(
           (id): id is string => Boolean(id)
@@ -264,7 +311,7 @@ export default async function Home() {
    */
 
   const articlesWithData: ArticleWithData[] =
-    publishedArticles.map((article) => {
+    articlesForMaps.map((article) => {
       const author = article.author_id
         ? authorMap.get(article.author_id)
         : undefined;
@@ -307,25 +354,24 @@ export default async function Home() {
    * =====================================================
    */
 
+  const articleById = new Map(
+    articlesWithData.map((article) => [article.id, article])
+  );
+
   const leadArticle =
-    articlesWithData[0] ?? null;
+    (publishedArticles[0]
+      ? articleById.get(publishedArticles[0].id)
+      : undefined) ?? null;
 
-  const remainingArticles =
-    articlesWithData.slice(1);
+  const remainingArticles = publishedArticles
+    .slice(1, 10)
+    .map((article) => articleById.get(article.id))
+    .filter((article): article is ArticleWithData => Boolean(article));
 
-  const mostReadArticles = articlesWithData
+  const mostReadArticles = mostReadRows
+    .map((row) => articleById.get(row.id))
+    .filter((article): article is ArticleWithData => Boolean(article))
     .filter((article) => article.id !== leadArticle?.id)
-    .sort((a, b) => {
-      const viewDiff =
-        Number(b.view_count ?? 0) - Number(a.view_count ?? 0);
-
-      if (viewDiff !== 0) return viewDiff;
-
-      const da = a.published_at ?? "";
-      const db = b.published_at ?? "";
-
-      return db.localeCompare(da);
-    })
     .slice(0, 3);
 
   /*
@@ -465,11 +511,7 @@ export default async function Home() {
         </section>
       )}
 
-      {/* =====================================================
-          MOST READ
-          ===================================================== */}
-
-      {articlesWithData.length > 0 && (
+      {mostReadArticles.length > 0 && (
         <section className="collection">
           <div className="publication-width">
             <p className="collection-label">
@@ -478,59 +520,59 @@ export default async function Home() {
 
             <div className="story-grid compact">
               {mostReadArticles.map((article) => (
-                  <article
-                    className="story"
-                    key={`popular-${article.id}`}
+                <article
+                  className="story"
+                  key={`popular-${article.id}`}
+                >
+                  <Link
+                    href={`/journal/${article.slug}`}
+                    className="story-art"
+                    aria-label={`Read ${article.title}`}
                   >
+                    {article.coverImageUrl && (
+                      <Image
+                        src={article.coverImageUrl}
+                        alt={article.coverImageAlt}
+                        fill
+                        sizes="(max-width: 700px) 100vw, 380px"
+                        style={{ objectFit: "cover" }}
+                      />
+                    )}
+                  </Link>
+
+                  <div className="story-meta">
+                    <span>
+                      {article.categoryName.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <h2>
                     <Link
                       href={`/journal/${article.slug}`}
-                      className="story-art"
-                      aria-label={`Read ${article.title}`}
                     >
-                      {article.coverImageUrl && (
-                        <Image
-                          src={article.coverImageUrl}
-                          alt={article.coverImageAlt}
-                          fill
-                          sizes="(max-width: 700px) 100vw, 380px"
-                          style={{ objectFit: "cover" }}
-                        />
-                      )}
+                      {article.title}
                     </Link>
+                  </h2>
 
-                    <div className="story-meta">
-                      <span>
-                        {article.categoryName.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <h2>
-                      <Link
-                        href={`/journal/${article.slug}`}
-                      >
-                        {article.title}
-                      </Link>
-                    </h2>
-
-                    <p className="story-author">
-                      <Link href={`/authors/${article.authorSlug}`}>
-                        {article.authorName}
-                      </Link>
-                    </p>
-                  </article>
-                ))}
+                  <p className="story-author">
+                    <Link href={`/authors/${article.authorSlug}`}>
+                      {article.authorName}
+                    </Link>
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
       )}
 
       {/* =====================================================
-          NEWSLETTER
+          LETTER — below the fold, after Most Read
           ===================================================== */}
 
-      <section className="newsletter">
+      <section className="newsletter newsletter-quiet" id="letter">
         <p>
-          MAITREYA LETTER
+          THE LETTER
         </p>
 
         <h2>

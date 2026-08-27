@@ -14,7 +14,7 @@ export default function NotFound() {
           textAlign: "center",
         }}
       >
-        <p className="kicker">PROJECT BIHAR JOURNAL</p>
+        <p className="kicker">MAITREYA</p>
 
         <h1 style={{ fontSize: "48px", margin: "16px 0" }}>
           404

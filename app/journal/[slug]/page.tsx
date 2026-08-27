@@ -560,12 +560,6 @@ export default async function Article({
         </p>
       </section>
 
-      <ShareButtons slug={typedArticle.slug} title={typedArticle.title} />
-
-      {/* =====================================================
-          ARTICLE BODY
-          ===================================================== */}
-
       <article className="article-body">
         {renderedContent ? (
           renderedContent
@@ -577,8 +571,10 @@ export default async function Article({
         )}
       </article>
 
+      <ShareButtons slug={typedArticle.slug} title={typedArticle.title} />
+
       {/* =====================================================
-          SUBSCRIBE CTA
+          SUBSCRIBE CTA — once, after the essay
           ===================================================== */}
 
       <div className="article-subscribe-divider" aria-hidden="true" />

@@ -8,7 +8,7 @@ export default function Loading() {
         margin: "0 auto",
       }}
     >
-      <p className="kicker">PROJECT BIHAR JOURNAL</p>
+      <p className="kicker">MAITREYA</p>
 
       <h1
         style={{

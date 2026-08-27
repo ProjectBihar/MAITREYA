@@ -34,6 +34,7 @@ export default async function Footer() {
           <li><Link href="/about">About</Link></li>
           <li><Link href="/masthead">Masthead</Link></li>
           <li><Link href="/contact">Contact</Link></li>
+          <li><Link href="/#letter">The letter</Link></li>
           <li>
             <a href={`${BASE_URL}/rss.xml`}>RSS</a>
           </li>

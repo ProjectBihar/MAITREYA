@@ -489,16 +489,31 @@ a {
 
 .newsletter button {
   border: 0;
-
   background: #fff;
-
   margin-left: 8px;
-
   padding: 0 18px;
-
   font: 500 12px/1.2 var(--body);
-
   text-transform: uppercase;
+}
+
+.newsletter-quiet {
+  background: #dedede;
+  border-top: 0;
+  padding: 63px 20px;
+}
+
+.newsletter-quiet h2 {
+  font-size: 32px;
+}
+
+.newsletter-quiet input {
+  border: 0;
+  background: transparent;
+}
+
+.newsletter-quiet button {
+  border: 0;
+  background: #fff;
 }
 
 
@@ -794,7 +809,8 @@ a {
   justify-content: center;
   gap: 10px;
 
-  margin: -18px auto 34px;
+  margin: 40px auto 0;
+  padding: 0 20px;
 }
 
 .share-btn {
@@ -825,6 +841,11 @@ a {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
+}
+
+.share-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 
@@ -3259,4 +3280,62 @@ button {
 .pj-correction-input {
   font-size: 15px;
   color: var(--muted);
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 28px 0 36px;
+  max-width: 36rem;
+}
+
+.contact-form label {
+  font: 400 14px/1.4 var(--body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.contact-form input,
+.contact-form textarea {
+  font: 400 16px/1.45 var(--body);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.contact-form textarea {
+  resize: vertical;
+}
+
+.contact-form button {
+  align-self: flex-start;
+  margin-top: 16px;
+  padding: 10px 22px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font: 500 12px/1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.contact-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contact-honeypot {
+  position: absolute;
+  left: -9999px;
+  height: 0;
+  overflow: hidden;
+}
+
+.contact-form-status {
+  margin: 8px 0 0;
+  font-size: 15px;
 }

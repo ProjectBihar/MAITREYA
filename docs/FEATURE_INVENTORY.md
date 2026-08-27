@@ -12,7 +12,7 @@ Status legend: **Complete** · **Partial** (works but flawed) · **Missing** (no
 | 5 | Cover image w/ caption + credit | Complete | Cover + inline images with alt/caption/credit metadata | `app/journal/[slug]/page.tsx` |
 | 6 | Inline article images | Complete | Renders with caption/credit; mediaId resolved at render time | `lib/render-content.tsx` |
 | 7 | Related stories ("More from…") | Complete | Same-category first, recency fills remainder | `app/journal/[slug]/page.tsx` |
-| 8 | "Most Read" section | Complete | View-count ordering when 0002 applied; recency fallback until then | `app/page.tsx` |
+| 8 | "Most Read" section | Complete | Unique-per-day view receipts (0009) + `view_count` rank; lead excluded; recency fallback | `app/page.tsx`, `lib/most-read.ts`, `app/api/views/route.ts` |
 | 9 | Header / publication masthead | Complete | PublicHeader with logo + Follow link + working hamburger menu | `app/components/PublicHeader.tsx` |
 | 10 | Menu drawer / sections nav | Complete | JS-free `<details>` dropdown with sections/archive/search | `app/components/PublicHeader.tsx` |
 | 11 | Social follow links | Complete | Hardcoded X/Twitter URL | `app/components/PublicHeader.tsx` |

@@ -300,7 +300,11 @@ a {
 
   gap: 70px 20px;
 
-  padding: 12px 0 125px;
+  padding: 12px 0 72px;
+}
+
+.story-grid--home {
+  padding-bottom: 48px;
 }
 
 .story-grid--issue {
@@ -317,6 +321,11 @@ a {
 
   background-position: center;
   background-size: cover;
+}
+
+/* No hollow image frame when a card has no cover art. */
+.story-art:not(:has(img)) {
+  display: none;
 }
 
 
@@ -422,9 +431,17 @@ a {
 .collection {
   background: var(--blue);
 
-  padding: 37px 0 8px;
+  padding: 32px 0 0;
 }
 
+.collection .story-grid.compact {
+  gap: 36px 20px;
+  padding: 4px 0 28px;
+}
+
+.compact {
+  padding-bottom: 28px;
+}
 
 .collection-label,
 .more-stories > p,
@@ -460,11 +477,6 @@ a {
 .home-archive-link:hover {
   background: var(--ink);
   color: var(--paper);
-}
-
-
-.compact {
-  padding-bottom: 55px;
 }
 
 
@@ -508,16 +520,27 @@ a {
   min-width: 0;
   flex: 1;
 
-  border: 0;
+  border: 1px solid #b5b5b5;
+  background: #fff;
+  color: var(--ink);
 
   padding: 15px;
 
   font: 16px/1.4 var(--body);
 }
 
+.newsletter input::placeholder {
+  color: var(--muted);
+}
+
+.newsletter input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
 
 .newsletter button {
-  border: 0;
+  border: 1px solid #b5b5b5;
   background: #fff;
   margin-left: 8px;
   padding: 0 18px;
@@ -525,23 +548,33 @@ a {
   text-transform: uppercase;
 }
 
+.newsletter button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
 .newsletter-quiet {
   background: #dedede;
   border-top: 0;
-  padding: 63px 20px;
+  padding: 40px 20px 44px;
 }
 
 .newsletter-quiet h2 {
-  font-size: 32px;
+  font-size: 28px;
+  margin-bottom: 18px;
 }
 
+.newsletter-quiet p {
+  margin-bottom: 12px;
+}
+
+/* Quiet band keeps the gray field; inputs read as white rectangles on it. */
 .newsletter-quiet input {
-  border: 0;
-  background: transparent;
+  border: 1px solid #b5b5b5;
+  background: #fff;
 }
 
 .newsletter-quiet button {
-  border: 0;
+  border: 1px solid #b5b5b5;
   background: #fff;
 }
 

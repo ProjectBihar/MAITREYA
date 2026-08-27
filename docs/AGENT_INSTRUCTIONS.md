@@ -8,13 +8,14 @@ Read this file first, every session.
 ## 1. Mandatory reading order
 
 1. `docs/CURRENT_STATE.md` — where the project actually is
-2. `docs/DECISIONS.md` — what is already decided and why
-3. `docs/ROADMAP.md` — what phase we are in and what comes next
-4. `docs/ARCHITECTURE.md` — how the system fits together
-5. `docs/TECH_DEBT.md` — known problems you must not worsen
-6. `docs/FEATURE_INVENTORY.md` — what exists; never rebuild it
-7. `docs/EDITORIAL_STRATEGY.md` — the editorial system the product serves
-8. `docs/PROJECT_VISION.md` — the bar everything must clear
+2. `docs/IMPLEMENTATION_PLAN.md` — phased plan (impact vs effort), resume point, session log
+3. `docs/DECISIONS.md` — what is already decided and why
+4. `docs/ROADMAP.md` — original build phases 0–7 (partially superseded by IMPLEMENTATION_PLAN)
+5. `docs/ARCHITECTURE.md` — how the system fits together
+6. `docs/TECH_DEBT.md` — known problems you must not worsen
+7. `docs/FEATURE_INVENTORY.md` — what exists; never rebuild it
+8. `docs/EDITORIAL_STRATEGY.md` — the editorial system the product serves
+9. `docs/PROJECT_VISION.md` — the bar everything must clear
 
 Do not propose work that contradicts these documents. If a document seems wrong,
 the correct move is to raise it and amend the doc with rationale — not to silently diverge.

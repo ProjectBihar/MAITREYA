@@ -21,7 +21,7 @@ export default async function Footer() {
       <div>
         <p>Ideas, evidence, and stories for Bihar’s next chapter.</p>
 
-        <small>© 2026 MAITREYA</small>
+        <small>© 2026 MAITREYA · <Link href="/privacy">Privacy</Link> · <Link href="/ethics">Ethics</Link></small>
       </div>
 
       <div>
@@ -30,6 +30,9 @@ export default async function Footer() {
         <Link href="/">Home</Link>
         <Link href="/journal">Archive</Link>
         <Link href="/search">Search</Link>
+        <Link href="/about">About</Link>
+        <Link href="/masthead">Masthead</Link>
+        <Link href="/contact">Contact</Link>
         <a href={`${BASE_URL}/rss.xml`}>RSS</a>
       </div>
 

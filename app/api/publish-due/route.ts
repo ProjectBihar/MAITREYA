@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createRequestSupabase, requireAdmin } from "../../../lib/admin-api";
+import { notifyArticlePublished } from "../../../lib/newsletter/notify-publish";
 
 /*
  * POST /api/publish-due
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
     });
 
     promotedSlugs.push(r.slug);
+    void notifyArticlePublished(r.id);
   }
 
   for (const p of ["/", "/journal"]) {

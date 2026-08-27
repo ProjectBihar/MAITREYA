@@ -12,6 +12,19 @@ import { toast } from "./Toasts";
  * Row-level editorial actions. Destructive steps use a two-click
  * inline confirm — no native dialogs.
  */
+async function triggerPublishNotify(articleId: string) {
+  try {
+    await fetch("/api/newsletter/notify-published", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ articleId }),
+      credentials: "include",
+    });
+  } catch {
+    // silent
+  }
+}
+
 export default function ArticleRowActions({ row }: { row: Article }) {
   const router = useRouter();
   const supabase = createClient() as SupabaseClient;
@@ -51,6 +64,11 @@ export default function ArticleRowActions({ row }: { row: Article }) {
 
     toast(publishing ? "Published." : "Unpublished — back to draft.", "success");
     revalidateArticle(row.slug);
+
+    if (publishing && !row.published_at) {
+      void triggerPublishNotify(row.id);
+    }
+
     router.refresh();
   }
 

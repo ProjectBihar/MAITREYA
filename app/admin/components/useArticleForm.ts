@@ -37,6 +37,9 @@ export type ExistingArticle = {
   published_at: string | null;
   publish_at?: string | null;
   content: ArticleContent;
+  meta_description?: string | null;
+  corrected_note?: string | null;
+  updated_at?: string | null;
 };
 
 function makeSlug(value: string): string {
@@ -46,6 +49,19 @@ function makeSlug(value: string): string {
     .replace(/[^\w\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
+}
+
+async function triggerPublishNotify(articleId: string) {
+  try {
+    await fetch("/api/newsletter/notify-published", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ articleId }),
+      credentials: "include",
+    });
+  } catch {
+    // Newsletter send must never block publishing.
+  }
 }
 
 export function useArticleForm(
@@ -59,6 +75,12 @@ export function useArticleForm(
 
   const [title, setTitle] = useState(article?.title ?? "");
   const [subtitle, setSubtitle] = useState(article?.subtitle ?? "");
+  const [metaDescription, setMetaDescription] = useState(
+    article?.meta_description ?? ""
+  );
+  const [correctedNote, setCorrectedNote] = useState(
+    article?.corrected_note ?? ""
+  );
   const [slug, setSlug] = useState(article?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(mode === "edit");
 
@@ -236,6 +258,7 @@ export function useArticleForm(
         const payload: Record<string, unknown> = {
           title: cleanTitle,
           subtitle: subtitle.trim() || null,
+          meta_description: metaDescription.trim() || null,
           slug: cleanSlug,
           author_id: authorId,
           category_id: categoryId,
@@ -243,6 +266,16 @@ export function useArticleForm(
           content: doc,
           status: effectiveStatus,
         };
+
+        const trimmedCorrection = correctedNote.trim();
+        if (trimmedCorrection) {
+          payload.corrected_note = trimmedCorrection;
+          if (effectiveStatus === "published" || wasPublished) {
+            payload.updated_at = new Date().toISOString();
+          }
+        } else {
+          payload.corrected_note = null;
+        }
 
         /* Only include publish_at when the migration has been applied
            AND the value is non-null — sending a column name that doesn't
@@ -380,6 +413,15 @@ export function useArticleForm(
 
         revalidateArticle(mode === "new" ? finalSlug : article?.slug);
 
+        if (
+          effectiveStatus === "published" &&
+          !wasPublished &&
+          !isScheduled &&
+          articleId
+        ) {
+          void triggerPublishNotify(articleId);
+        }
+
         /*
          * NOTE: deliberately NO router.refresh() here. It remounts the
          * server context and re-seeds client state from the fresh
@@ -407,6 +449,8 @@ export function useArticleForm(
       title,
       slug,
       subtitle,
+      metaDescription,
+      correctedNote,
       authorId,
       categoryId,
       doc,
@@ -484,6 +528,8 @@ export function useArticleForm(
   }, [
     title,
     subtitle,
+    metaDescription,
+    correctedNote,
     slug,
     authorId,
     categoryId,
@@ -562,6 +608,8 @@ export function useArticleForm(
   return {
     title,
     subtitle,
+    metaDescription,
+    correctedNote,
     slug,
     authorId,
     categoryId,
@@ -580,6 +628,14 @@ export function useArticleForm(
     },
     setSubtitle: (value: string) => {
       setSubtitle(value);
+      markDirty();
+    },
+    setMetaDescription: (value: string) => {
+      setMetaDescription(value);
+      markDirty();
+    },
+    setCorrectedNote: (value: string) => {
+      setCorrectedNote(value);
       markDirty();
     },
     setAuthorId: (id: string) => {

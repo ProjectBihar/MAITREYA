@@ -1,0 +1,72 @@
+import { getEmailProvider, newsletterFromAddress } from "./config";
+
+type SendEmailInput = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
+
+export async function sendEmail(input: SendEmailInput): Promise<boolean> {
+  const provider = getEmailProvider();
+  if (!provider) {
+    console.warn("Newsletter: no email provider configured — skipping send.");
+    return false;
+  }
+
+  const from = newsletterFromAddress();
+
+  if (provider === "resend") {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [input.to],
+        subject: input.subject,
+        html: input.html,
+        text: input.text,
+      }),
+    });
+
+    if (!res.ok) {
+      console.error("Resend error:", await res.text());
+      return false;
+    }
+
+    return true;
+  }
+
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY!,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: parseFromAddress(from),
+      to: [{ email: input.to }],
+      subject: input.subject,
+      htmlContent: input.html,
+      textContent: input.text,
+    }),
+  });
+
+  if (!res.ok) {
+    console.error("Brevo error:", await res.text());
+    return false;
+  }
+
+  return true;
+}
+
+function parseFromAddress(from: string): { email: string; name?: string } {
+  const match = from.match(/^(.+?)\s*<([^>]+)>$/);
+  if (match) {
+    return { name: match[1].trim(), email: match[2].trim() };
+  }
+  return { email: from };
+}

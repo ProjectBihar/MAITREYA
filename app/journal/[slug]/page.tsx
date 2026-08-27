@@ -466,99 +466,87 @@ export default async function Article({
       <PublicHeader backHref="/" />
 
       {/* =====================================================
-          ARTICLE INTRO
+          ARTICLE OPENER — title, dek, byline, art (C2)
           ===================================================== */}
 
-      <section className="article-intro publication-width">
-        <div>
-          <p className="kicker">
-            {formatArticleLabel(typedArticle.format).toUpperCase()} ·{" "}
-            {categoryName.toUpperCase()}
+      <header className="article-opener publication-width">
+        <p className="kicker">
+          {formatArticleLabel(typedArticle.format).toUpperCase()} ·{" "}
+          {categoryName.toUpperCase()}
+        </p>
+
+        <h1>{typedArticle.title}</h1>
+
+        {typedArticle.subtitle && (
+          <p className="article-dek">{typedArticle.subtitle}</p>
+        )}
+
+        <div className="article-byline">
+          <p>
+            BY{" "}
+            {author?.slug ? (
+              <Link href={`/authors/${author.slug}`}>
+                {authorName.toUpperCase()}
+              </Link>
+            ) : (
+              authorName.toUpperCase()
+            )}
           </p>
 
-          <h1>
-            {typedArticle.title}
-          </h1>
-
-          {typedArticle.subtitle && (
-            <p className="article-subtitle">
-              {typedArticle.subtitle}
+          {typedArticle.published_at && (
+            <p>
+              <time dateTime={typedArticle.published_at}>
+                {new Date(typedArticle.published_at).toLocaleDateString(
+                  "en-GB",
+                  {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }
+                )}
+              </time>
             </p>
           )}
 
-          {typedArticle.corrected_note && (
-            <p className="article-correction">
-              <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
-              {typedArticle.corrected_note}
-            </p>
-          )}
+          <p aria-label="Reading time">{readMinutes} min read</p>
         </div>
 
-        <div className="article-art">
-          {coverImageUrl ? (
+        {typedArticle.corrected_note && (
+          <p className="article-correction">
+            <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
+            {typedArticle.corrected_note}
+          </p>
+        )}
+
+        {coverImageUrl ? (
+          <figure className="article-opener-art">
             <Image
               src={coverImageUrl}
-              alt={
-                coverImage?.alt_text ??
-                typedArticle.title
-              }
-              fill
+              alt={coverImage?.alt_text ?? typedArticle.title}
+              width={1600}
+              height={1067}
               priority
-              sizes="(max-width: 900px) 100vw, 900px"
-              style={{ objectFit: "cover" }}
+              sizes="(max-width: 900px) 100vw, 720px"
+              className="article-opener-img"
             />
-          ) : (
+
+            {(coverImage?.caption || coverImage?.credit) && (
+              <figcaption className="article-image-meta">
+                <span className="article-image-caption">
+                  {coverImage.caption ?? ""}
+                </span>
+                <span className="article-image-credit">
+                  {coverImage.credit ?? ""}
+                </span>
+              </figcaption>
+            )}
+          </figure>
+        ) : (
+          <div className="article-opener-art article-opener-art--empty">
             <span>{"MAITREYA \u00b7 2026"}</span>
-          )}
-        </div>
-
-        {(coverImageUrl &&
-          (coverImage?.caption ||
-            coverImage?.credit)) && (
-          <div className="article-image-meta">
-            <span className="article-image-caption">
-              {coverImage.caption ?? ""}
-            </span>
-
-            <span className="article-image-credit">
-              {coverImage.credit ?? ""}
-            </span>
           </div>
         )}
-      </section>
-
-      {/* =====================================================
-          ARTICLE META
-          ===================================================== */}
-
-      <section className="article-meta">
-        <p>
-          BY {author?.slug ? (
-            <Link href={`/authors/${author.slug}`}>{authorName.toUpperCase()}</Link>
-          ) : (
-            authorName.toUpperCase()
-          )}
-        </p>
-
-        <p>
-          {typedArticle.published_at
-            ? new Date(
-                typedArticle.published_at
-              ).toLocaleDateString(
-                "en-GB",
-                {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                }
-              )
-            : ""}
-        </p>
-
-        <p aria-label="Reading time">
-          {readMinutes} min read
-        </p>
-      </section>
+      </header>
 
       <article className="article-body">
         {renderedContent ? (

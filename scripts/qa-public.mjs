@@ -78,7 +78,7 @@ check("card link is /journal/<slug>", !!cardHref && cardHref.startsWith("/journa
 await page.goto(`${BASE}${cardHref}`, { waitUntil: "networkidle" });
 check("article 200", true); // goto threw if not
 
-const artH1 = await page.locator(".article-intro h1").textContent().catch(() => null);
+const artH1 = await page.locator(".article-opener h1").textContent().catch(() => null);
 check("article H1 renders", !!artH1?.trim());
 
 const jsonLdRaw = await page.locator('script[type="application/ld+json"]').first().textContent().catch(() => null);

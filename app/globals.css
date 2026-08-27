@@ -664,30 +664,103 @@ a {
 
 
 /* =========================================================
-   13. ARTICLE INTRO
+   13. ARTICLE OPENER (C2)
    ========================================================= */
 
-.article-intro {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-
-  gap: 55px;
-
-  padding: 47px 0 40px;
-
-  align-items: center;
+.article-opener {
+  text-align: center;
+  padding: 47px 0 36px;
 }
 
+.article-opener .kicker {
+  margin: 0;
+}
 
-.article-intro > div:first-child {
+.article-opener h1 {
+  font: 500 clamp(38px, 5.2vw, 55px)/1.08 var(--serif);
+  letter-spacing: -2px;
+  margin: 22px 0 18px;
+  max-width: 900px;
+  margin-inline: auto;
+}
+
+.article-dek {
+  max-width: 520px;
+  margin: 0 auto 22px;
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.article-byline {
+  font: 17px/1.55 var(--body);
+  letter-spacing: 0.04em;
+  margin: 0 auto 28px;
+}
+
+.article-byline p {
+  margin: 6px 0;
+}
+
+.article-byline a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.14em;
+}
+
+.article-opener .article-correction {
+  max-width: 520px;
+  margin: 0 auto 24px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/*
+   Cover at human scale — width-led, height follows the file.
+   Capped so tall uploads do not dominate the opener.
+*/
+.article-opener-art {
+  width: min(720px, 100%);
+  margin: 8px auto 0;
+  background: #f2f1ee;
+}
+
+.article-opener-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 580px);
+  object-fit: cover;
+  object-position: center;
+}
+
+.article-opener-art--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  font: 500 15px/1.3 var(--body);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.article-opener-art .article-image-meta {
+  margin-top: 12px;
+  text-align: left;
+}
+
+/* Legacy aliases — archive pages or embeds may still reference these */
+.article-intro {
+  display: block;
+  padding: 47px 0 40px;
   text-align: center;
 }
-
 
 .article-intro h1 {
   font-size: 55px;
 }
-
 
 .article-subtitle {
   max-width: 400px;
@@ -696,14 +769,6 @@ a {
   line-height: 1.42;
 }
 
-
-/*
-   Universal cover stage — PORTRAIT edition.
-   Every upload, whatever its dimensions, is center-cropped into the
-   same 4:5 frame: narrower than the landing-page lead art yet tall
-   enough to feel editorially important. Layout never varies with the
-   uploaded image.
-*/
 .article-art {
   width: min(680px, 100%);
   aspect-ratio: 4 / 5;
@@ -1078,16 +1143,18 @@ a {
   }
 
   .lead-story,
-  .article-intro {
-    grid-template-columns: 1fr;
-    gap: 33px;
+  .article-opener {
     min-height: 0;
-    padding: 45px 0;
+    padding: 45px 0 32px;
   }
 
   .lead-copy h1,
-  .article-intro h1 {
+  .article-opener h1 {
     font-size: 43px;
+  }
+
+  .article-opener-img {
+    max-height: min(55vh, 420px);
   }
 
   .lead-art {
@@ -3455,6 +3522,12 @@ button {
 
 .pj-skeleton-story-title {
   margin: 0;
+}
+
+.pj-skeleton-opener-art {
+  width: min(720px, 100%);
+  height: min(52vw, 420px);
+  margin: 8px auto 0;
 }
 
 .pj-skeleton-article-art {

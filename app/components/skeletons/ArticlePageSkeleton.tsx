@@ -12,33 +12,26 @@ export function ArticlePageSkeleton() {
     >
       <PublicationHeaderSkeleton />
 
-      <section className="article-intro publication-width">
-        <div>
-          <SkLine width={160} height={11} style={{ margin: "0 auto" }} />
-          <h1>
-            <SkLine width="88%" height={48} style={{ margin: "20px auto 0" }} />
-            <SkLine width="72%" height={48} style={{ margin: "10px auto 0" }} />
-          </h1>
-          <SkLine
-            width="min(360px, 88%)"
-            height={18}
-            style={{ margin: "18px auto 0" }}
-          />
-          <SkLine
-            width="min(300px, 72%)"
-            height={18}
-            style={{ margin: "8px auto 0" }}
-          />
-        </div>
-
-        <SkBlock className="article-art pj-skeleton-article-art" />
-      </section>
-
-      <section className="article-meta">
-        <SkLine width={180} height={17} style={{ margin: "0 auto" }} />
+      <header className="article-opener publication-width">
+        <SkLine width={160} height={11} style={{ margin: "0 auto" }} />
+        <h1>
+          <SkLine width="88%" height={48} style={{ margin: "20px auto 0" }} />
+          <SkLine width="72%" height={48} style={{ margin: "10px auto 0" }} />
+        </h1>
+        <SkLine
+          width="min(360px, 88%)"
+          height={18}
+          style={{ margin: "18px auto 0" }}
+        />
+        <SkLine
+          width="min(300px, 72%)"
+          height={18}
+          style={{ margin: "8px auto 0" }}
+        />
+        <SkLine width={180} height={17} style={{ margin: "20px auto 0" }} />
         <SkLine width={140} height={17} style={{ margin: "8px auto 0" }} />
-        <SkLine width={96} height={17} style={{ margin: "8px auto 0" }} />
-      </section>
+        <SkBlock className="pj-skeleton-opener-art" />
+      </header>
 
       <article className="article-body pj-skeleton-article-body">
         <SkLine width="100%" height={21} />

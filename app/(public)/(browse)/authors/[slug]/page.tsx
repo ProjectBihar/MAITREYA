@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StoryGrid from "../../../../components/StoryGrid";
 import { createPublicClient } from "../../../../../lib/supabase/public";
+import { resolveAuthorByPublicSlug } from "../../../../../lib/authors";
 import { fetchStoryCards, pagerFor } from "../../../../../lib/stories";
 import { listingCanonical } from "../../../../../lib/seo";
 
@@ -23,11 +24,7 @@ export async function generateMetadata({
   const supabase = createPublicClient();
   const page = Math.max(1, Number(searchParams.page) || 1);
 
-  const { data: author } = await supabase
-    .from("authors")
-    .select("name, bio")
-    .eq("slug", params.slug)
-    .single();
+  const author = await resolveAuthorByPublicSlug(supabase, params.slug);
 
   if (!author) {
     return { title: "Author Not Found — MAITREYA" };

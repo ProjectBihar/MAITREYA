@@ -19,7 +19,7 @@
   --body: var(--font-calluna), Georgia, serif;
 
   /* Article typography */
-  --article-font-size: 21px;
+  --article-font-size: 22px;
   --article-line-height: 1.5;
   --article-width: 640px;
   --article-paragraph-space: 26px;
@@ -957,9 +957,44 @@ a {
   );
 
   margin: 0 auto 100px;
+  overflow: visible;
 
   font-size: var(--article-font-size);
   line-height: var(--article-line-height);
+}
+
+.article-opening-row {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.article-opening-text {
+  min-width: 0;
+}
+
+.article-author-bio {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 40px);
+  width: 240px;
+  font: 19px/1.55 var(--body);
+  color: var(--muted);
+}
+
+.article-author-bio-text {
+  margin: 0;
+}
+
+.article-author-bio-text a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.14em;
+}
+
+.article-author-bio-text a:hover {
+  text-decoration-thickness: 0.1em;
 }
 .article-body a {
   color: inherit;
@@ -989,7 +1024,7 @@ a {
 
 
 .article-body .intro-paragraph {
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.5;
 }
 
@@ -1168,6 +1203,12 @@ a {
 }
 
 
+@media (max-width: 1200px) {
+  .article-author-bio {
+    display: none;
+  }
+}
+
 /* =========================================================
    17. MOBILE
    ========================================================= */
@@ -1312,7 +1353,7 @@ a {
 
   .article-body {
     width: calc(100% - 32px);
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1.6;
   }
 
@@ -1406,8 +1447,11 @@ button {
 }
 
 /* Drop cap on the essay's opening paragraph (Aeon-style).
-   Skipped when the body opens with a figure instead of prose. */
-.article-body > p:first-of-type::first-letter {
+   Skipped when the body opens with a figure instead of prose.
+   When a bio sidebar wraps the opener, only .article-opening-text gets the cap —
+   not the first direct <p> in .article-body (paragraph two). */
+.article-opening-text > p:first-of-type::first-letter,
+.article-body:not(:has(.article-opening-row)) > p:first-of-type::first-letter {
   float: left;
 
   font-family: var(--serif);

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { slugify } from "./slug";
+import { resolveAuthorByPublicSlug } from "./authors";
 import { authorPublicSlug } from "./author-url";
 import { createPublicClient } from "./supabase/public";
 import type { Article, StoryCard } from "./types";
@@ -67,36 +67,18 @@ async function fetchStoryCardsUncached(
   }
 
   if (authorSlug) {
-    const { data: bySlug } = await supabase
-      .from("authors")
-      .select("id, name, bio, avatar_url, slug")
-      .eq("slug", authorSlug)
-      .maybeSingle();
-
-    let match = bySlug as Record<string, unknown> | null;
-
-    if (!match) {
-      const { data: authors } = await supabase
-        .from("authors")
-        .select("id, name, bio, avatar_url, slug")
-        .limit(200);
-
-      match =
-        ((authors ?? []) as Array<Record<string, unknown>>).find(
-          (author) => slugify(String(author.name)) === authorSlug
-        ) ?? null;
-    }
+    const match = await resolveAuthorByPublicSlug(supabase, authorSlug);
 
     if (!match) {
       return { stories: [], total: 0, author: null, category: null };
     }
 
-    authorId = match.id as string;
+    authorId = match.id;
     authorInfo = {
-      id: authorId,
-      name: String(match.name),
-      bio: (match.bio as string | null) ?? null,
-      avatar_url: (match.avatar_url as string | null) ?? null,
+      id: match.id,
+      name: match.name,
+      bio: match.bio,
+      avatar_url: match.avatar_url,
     };
   }
 

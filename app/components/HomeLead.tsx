@@ -1,10 +1,14 @@
 import Image from "next/image";
 import PrefetchOnHoverLink from "./PrefetchOnHoverLink";
+import { authorPublicPath } from "../../lib/author-url";
 import type { ArticleWithData } from "../../lib/types";
 
 export default function HomeLead({ article }: { article: ArticleWithData }) {
   const articleHref = `/journal/${article.slug}`;
-  const authorHref = `/authors/${article.authorSlug}`;
+  const authorHref = authorPublicPath({
+    slug: article.authorSlug,
+    name: article.authorName,
+  });
 
   return (
     <section className="lead-story publication-width">
@@ -21,9 +25,13 @@ export default function HomeLead({ article }: { article: ArticleWithData }) {
 
         <p className="lead-byline">
           BY{" "}
-          <PrefetchOnHoverLink href={authorHref} prefetch={false}>
-            {article.authorName.toUpperCase()}
-          </PrefetchOnHoverLink>
+          {article.authorSlug !== "maitreya" ? (
+            <PrefetchOnHoverLink href={authorHref} prefetch={false}>
+              {article.authorName.toUpperCase()}
+            </PrefetchOnHoverLink>
+          ) : (
+            article.authorName.toUpperCase()
+          )}
         </p>
 
         <p className="lead-summary">

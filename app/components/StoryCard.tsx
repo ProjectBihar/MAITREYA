@@ -1,6 +1,7 @@
 import Image from "next/image";
 import PrefetchOnHoverLink from "./PrefetchOnHoverLink";
 import { authorPublicPath } from "../../lib/author-url";
+import { slugify } from "../../lib/slug";
 import type { StoryCard as StoryCardData } from "../../lib/types";
 
 function formatDate(value: string | null): string {
@@ -29,7 +30,7 @@ export default function StoryCard({
   const isHome = variant === "home";
   const authorHref = story.authorName
     ? authorPublicPath({
-        slug: story.authorSlug,
+        slug: story.authorSlug ?? slugify(story.authorName),
         name: story.authorName,
       })
     : null;

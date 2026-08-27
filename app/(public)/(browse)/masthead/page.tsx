@@ -39,11 +39,7 @@ export default async function MastheadPage() {
           {rows.map((author) => (
             <li key={author.name}>
               <strong>
-                {author.slug ? (
-                  <Link href={authorPublicPath(author)}>{author.name}</Link>
-                ) : (
-                  author.name
-                )}
+                <Link href={authorPublicPath(author)}>{author.name}</Link>
               </strong>
               {author.bio && <p>{author.bio}</p>}
             </li>

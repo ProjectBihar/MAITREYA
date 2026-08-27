@@ -6,7 +6,7 @@ export function authorPublicSlug(author: {
   name: string;
 }): string {
   const stored = author.slug?.trim();
-  if (stored) return stored;
+  if (stored) return slugify(stored);
 
   return slugify(author.name);
 }

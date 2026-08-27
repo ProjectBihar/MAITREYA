@@ -111,8 +111,8 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
       <section className="article-meta">
         <p>
           BY{" "}
-          {author?.slug ? (
-            <Link href={`/authors/${author.slug}`}>
+          {author ? (
+            <Link href={authorPublicPath(author)}>
               {authorName.toUpperCase()}
             </Link>
           ) : (

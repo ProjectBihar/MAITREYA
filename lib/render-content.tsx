@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Image from "next/image";
 import {
   collectMediaIds,
+  ensureTiptapDoc,
   getSafeLinkUrl,
   isLegacyBlocks,
   parseInlineSegments,
@@ -399,7 +400,27 @@ export async function renderArticleContent(
   content: ArticleContent,
   supabase: AppSupabase
 ): Promise<ReactNode | null> {
-  if (!supabase) return null;
+  const nodes = await renderArticleNodes(content, supabase);
+
+  return nodes.length > 0 ? nodes : null;
+}
+
+function findOpeningParagraphIndex(content: ArticleContent): number {
+  if (isLegacyBlocks(content)) {
+    return content.findIndex((block) => block.type === "paragraph");
+  }
+
+  const doc = ensureTiptapDoc(content);
+  const top = doc.content ?? [];
+
+  return top.findIndex((node) => node.type === "paragraph");
+}
+
+async function renderArticleNodes(
+  content: ArticleContent,
+  supabase: AppSupabase
+): Promise<ReactNode[]> {
+  if (!supabase) return [];
 
   const mediaMap = await fetchMediaMap(supabase, content);
   const ctx: RenderContext = { supabase, mediaMap };
@@ -431,15 +452,49 @@ export async function renderArticleContent(
       if (rendered !== null) legacyNodes.push(rendered);
     });
 
-    return legacyNodes.length > 0 ? legacyNodes : null;
+    return legacyNodes;
   }
 
-  // Tiptap document (or empty/unrecognised â†’ converted doc)
-  const { ensureTiptapDoc } = await import("./content-model");
   const doc = ensureTiptapDoc(content);
-  const rendered = renderTiptapDoc(doc, ctx);
+  return renderTiptapDoc(doc, ctx);
+}
 
-  return rendered.length > 0 ? rendered : null;
+/**
+ * When the essay opens with a paragraph, split it from the remainder so the
+ * opening paragraph can sit beside the author bio without relocating the body.
+ */
+export async function renderArticleContentSplit(
+  content: ArticleContent,
+  supabase: AppSupabase
+): Promise<{ opening: ReactNode | null; rest: ReactNode | null }> {
+  const paraIndex = findOpeningParagraphIndex(content);
+
+  if (paraIndex < 0) {
+    const all = await renderArticleContent(content, supabase);
+    return { opening: null, rest: all };
+  }
+
+  const nodes = await renderArticleNodes(content, supabase);
+
+  if (nodes.length === 0) {
+    return { opening: null, rest: null };
+  }
+
+  if (paraIndex >= nodes.length) {
+    const all = await renderArticleContent(content, supabase);
+    return { opening: null, rest: all };
+  }
+
+  const opening = nodes[paraIndex];
+  const restNodes = [
+    ...nodes.slice(0, paraIndex),
+    ...nodes.slice(paraIndex + 1),
+  ];
+
+  return {
+    opening,
+    rest: restNodes.length > 0 ? restNodes : null,
+  };
 }
 
 /** Type re-export for pages that need the text-node shape. */

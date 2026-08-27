@@ -473,9 +473,15 @@ a {
   padding-top: 8px;
 }
 
-.home-archive-cta {
+.home-more-cta {
   text-align: center;
   padding: 0 0 48px;
+}
+
+.home-more-error {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .home-archive-link {
@@ -485,12 +491,33 @@ a {
   border: 1px solid var(--ink);
   border-radius: 99px;
   padding: 12px 28px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.home-archive-link:hover {
+.home-archive-link:hover:not(:disabled) {
   background: var(--ink);
   color: var(--paper);
+}
+
+.home-archive-link:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.home-story-grid {
+  padding-top: 32px;
+}
+
+.home-empty {
+  padding: 80px 0 48px;
+}
+
+.home-archive-cta {
+  text-align: center;
+  padding: 0 0 48px;
 }
 
 
@@ -678,102 +705,25 @@ a {
 
 
 /* =========================================================
-   13. ARTICLE OPENER (C2)
+   13. ARTICLE INTRO
    ========================================================= */
 
-.article-opener {
-  text-align: center;
-  padding: 47px 0 36px;
-}
-
-.article-opener .kicker {
-  margin: 0;
-}
-
-.article-opener h1 {
-  font: 500 clamp(38px, 5.2vw, 55px)/1.08 var(--serif);
-  letter-spacing: -2px;
-  margin: 22px 0 18px;
-  max-width: 900px;
-  margin-inline: auto;
-}
-
-.article-dek {
-  max-width: 520px;
-  margin: 0 auto 22px;
-  font-size: 20px;
-  line-height: 1.45;
-  color: var(--ink);
-}
-
-.article-byline {
-  font: 17px/1.55 var(--body);
-  letter-spacing: 0.04em;
-  margin: 0 auto 28px;
-}
-
-.article-byline p {
-  margin: 6px 0;
-}
-
-.article-byline a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 0.07em;
-  text-underline-offset: 0.14em;
-}
-
-.article-opener .article-correction {
-  max-width: 520px;
-  margin: 0 auto 24px;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-/*
-   Cover at human scale — width-led, height follows the file.
-   Capped so tall uploads do not dominate the opener.
-*/
-.article-opener-art {
-  width: min(720px, 100%);
-  margin: 8px auto 0;
-  background: #f2f1ee;
-}
-
-.article-opener-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: min(70vh, 580px);
-  object-fit: cover;
-  object-position: center;
-}
-
-.article-opener-art--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  font: 500 15px/1.3 var(--body);
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.article-opener-art .article-image-meta {
-  margin-top: 12px;
-  text-align: left;
-}
-
-/* Legacy aliases — archive pages or embeds may still reference these */
 .article-intro {
-  display: block;
-  padding: 47px 0 40px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 55px;
+  padding: 47px 0 24px;
+  align-items: center;
+}
+
+.article-intro-copy {
   text-align: center;
 }
 
 .article-intro h1 {
-  font-size: 55px;
+  font: 500 clamp(38px, 5.2vw, 55px)/1.08 var(--serif);
+  letter-spacing: -2px;
+  margin: 0 0 18px;
 }
 
 .article-subtitle {
@@ -781,6 +731,14 @@ a {
   margin: 0 auto;
   font-size: 20px;
   line-height: 1.42;
+}
+
+.article-intro .article-correction {
+  max-width: 400px;
+  margin: 16px auto 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 .article-art {
@@ -798,6 +756,27 @@ a {
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+
+.article-intro-meta {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+.article-stance {
+  text-align: center;
+  font: 500 11px/1.3 var(--body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 auto 28px;
+  max-width: var(--article-width);
+}
+
+/* Legacy vertical opener — unused on public articles; kept for admin preview */
+.article-opener {
+  text-align: center;
+  padding: 47px 0 36px;
 }
 
 .article-image-meta {
@@ -1256,14 +1235,21 @@ a {
   }
 
   .lead-story,
-  .article-opener {
+  .article-intro {
+    grid-template-columns: 1fr;
+    gap: 33px;
     min-height: 0;
-    padding: 45px 0 32px;
+    padding: 45px 0 24px;
   }
 
   .lead-copy h1,
-  .article-opener h1 {
+  .article-intro h1 {
     font-size: 43px;
+  }
+
+  .article-opener {
+    min-height: 0;
+    padding: 45px 0 32px;
   }
 
   .article-opener-img {

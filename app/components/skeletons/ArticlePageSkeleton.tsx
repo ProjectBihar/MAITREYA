@@ -12,28 +12,35 @@ export function ArticlePageSkeleton() {
     >
       <PublicationHeaderSkeleton />
 
-      <header className="article-opener publication-width">
-        <SkLine width={160} height={11} style={{ margin: "0 auto" }} />
-        <h1>
-          <SkLine width="88%" height={48} style={{ margin: "20px auto 0" }} />
-          <SkLine width="72%" height={48} style={{ margin: "10px auto 0" }} />
-        </h1>
-        <SkLine
-          width="min(360px, 88%)"
-          height={18}
-          style={{ margin: "18px auto 0" }}
-        />
-        <SkLine
-          width="min(300px, 72%)"
-          height={18}
-          style={{ margin: "8px auto 0" }}
-        />
-        <SkLine width={180} height={17} style={{ margin: "20px auto 0" }} />
-        <SkLine width={140} height={17} style={{ margin: "8px auto 0" }} />
-        <SkBlock className="pj-skeleton-opener-art" />
-      </header>
+      <section className="article-intro publication-width">
+        <div className="article-intro-copy">
+          <h1>
+            <SkLine width="88%" height={48} style={{ margin: "0 auto" }} />
+            <SkLine width="72%" height={48} style={{ margin: "10px auto 0" }} />
+          </h1>
+          <SkLine
+            width="min(360px, 88%)"
+            height={18}
+            style={{ margin: "18px auto 0" }}
+          />
+        </div>
 
-      <article className="article-body pj-skeleton-article-body" id="article-content" tabIndex={-1}>
+        <SkBlock className="article-art pj-skeleton-article-art" />
+      </section>
+
+      <section className="article-meta">
+        <SkLine width={180} height={17} style={{ margin: "0 auto" }} />
+        <SkLine width={140} height={17} style={{ margin: "8px auto 0" }} />
+        <SkLine width={96} height={17} style={{ margin: "8px auto 0" }} />
+      </section>
+
+      <SkLine width={160} height={11} style={{ margin: "0 auto 28px" }} />
+
+      <article
+        className="article-body pj-skeleton-article-body"
+        id="article-content"
+        tabIndex={-1}
+      >
         <SkLine width="100%" height={21} />
         <SkLine width="100%" height={21} style={{ marginTop: 26 }} />
         <SkLine width="96%" height={21} style={{ marginTop: 26 }} />
@@ -65,9 +72,9 @@ export function ArticlePageSkeleton() {
       </section>
 
       <section className="more-stories">
-        <p>
+        <h2 className="more-stories-label">
           <SkLine width={180} height={13} style={{ margin: "0 auto" }} />
-        </p>
+        </h2>
         <div className="publication-width">
           <StoryGridSkeleton count={3} />
         </div>

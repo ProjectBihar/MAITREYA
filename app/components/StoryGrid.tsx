@@ -9,10 +9,12 @@ export default function StoryGrid({
   stories,
   emptyMessage = "Nothing published here yet.",
   className = "",
+  variant = "default",
 }: {
   stories: StoryCard[];
   emptyMessage?: string;
   className?: string;
+  variant?: "default" | "home";
 }) {
   if (stories.length === 0) {
     return <p className="pj-empty">{emptyMessage}</p>;
@@ -21,7 +23,7 @@ export default function StoryGrid({
   return (
     <div className={`story-grid ${className}`.trim()}>
       {stories.map((story) => (
-        <StoryCardComponent key={story.id} story={story} />
+        <StoryCardComponent key={story.id} story={story} variant={variant} />
       ))}
     </div>
   );

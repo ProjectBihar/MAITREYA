@@ -35,15 +35,25 @@ check("lead story rendered", !!leadTitle?.trim(), `got "${leadTitle}"`);
 const kicker = await page.locator(".lead-copy .kicker").textContent().catch(() => "");
 check("lead kicker present", /FEATURE/i.test(kicker ?? ""));
 
-const gridCount = await page.locator(".story-grid--issue > article.story").count();
-check("issue set has supporting cards", gridCount > 0, `count=${gridCount}`);
-check("issue set capped at three", gridCount <= 3, `count=${gridCount}`);
+const gridCount = await page.locator(".home-story-grid > article.story").count();
+check("homepage story grid has cards", gridCount > 0, `count=${gridCount}`);
+check("homepage initial batch capped at 12", gridCount <= 12, `count=${gridCount}`);
 
-const issueLabel = await page.locator(".home-issue-label").textContent().catch(() => "");
-check("IN THIS ISSUE label present", /IN THIS ISSUE/i.test(issueLabel ?? ""));
+check("IN THIS ISSUE removed", await page.locator(".home-issue-label").count() === 0);
 
-const archiveLink = await page.locator(".home-archive-link").getAttribute("href").catch(() => null);
-check("archive CTA links to journal", archiveLink === "/journal");
+const archiveCta = await page.locator(".home-archive-cta").count();
+check("Browse the Archive removed", archiveCta === 0);
+
+const moreButton = page.locator(".home-more-cta .home-archive-link");
+if (await moreButton.count() > 0) {
+  check("MORE button present", true);
+  await moreButton.click();
+  await page.waitForTimeout(800);
+  const afterMore = await page.locator(".home-story-grid > article.story").count();
+  check("MORE loads additional stories", afterMore > gridCount, `before=${gridCount} after=${afterMore}`);
+} else {
+  check("MORE optional when catalog has 12 or fewer", gridCount > 0);
+}
 
 const newsletterInput = page.locator('.newsletter input[type="email"]');
 check("newsletter input present", await newsletterInput.count() > 0);
@@ -72,13 +82,16 @@ const archiveLink = page.locator('.pj-menu-panel a[href="/journal"]');
 check("menu lists Archive", await archiveLink.count() > 0);
 
 // ---------- 4. ARTICLE PAGE from a grid card ----------
-const cardHref = await page.locator(".story-grid--issue .story h2 a").first().getAttribute("href");
+const cardHref = await page
+  .locator(".home-story-grid .story-card-hit")
+  .first()
+  .getAttribute("href");
 check("card link is /journal/<slug>", !!cardHref && cardHref.startsWith("/journal/"));
 
 await page.goto(`${BASE}${cardHref}`, { waitUntil: "networkidle" });
 check("article 200", true); // goto threw if not
 
-const artH1 = await page.locator(".article-opener h1").textContent().catch(() => null);
+const artH1 = await page.locator(".article-intro h1").textContent().catch(() => null);
 check("article H1 renders", !!artH1?.trim());
 
 const jsonLdRaw = await page.locator('script[type="application/ld+json"]').first().textContent().catch(() => null);

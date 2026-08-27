@@ -15,8 +15,16 @@ function formatDate(value: string | null): string {
 
 /**
  * Single story card — one primary link per card (Phase D2).
+ * `variant="home"` trims subtitle and date on the homepage grid only.
  */
-export default function StoryCard({ story }: { story: StoryCardData }) {
+export default function StoryCard({
+  story,
+  variant = "default",
+}: {
+  story: StoryCardData;
+  variant?: "default" | "home";
+}) {
+  const isHome = variant === "home";
   const authorHref = story.authorName
     ? authorPublicPath({
         slug: story.authorSlug,
@@ -47,7 +55,7 @@ export default function StoryCard({ story }: { story: StoryCardData }) {
 
         <h2>{story.title}</h2>
 
-        {story.subtitle && (
+        {!isHome && story.subtitle && (
           <p className="story-standfirst">{story.subtitle}</p>
         )}
       </Link>
@@ -57,11 +65,14 @@ export default function StoryCard({ story }: { story: StoryCardData }) {
           <Link href={authorHref}>{story.authorName}</Link>
         ) : (
           (story.authorName ?? "")
-        )}{" "}
-        {formatDate(story.published_at) && (
-          <time dateTime={story.published_at ?? undefined}>
-            {formatDate(story.published_at)}
-          </time>
+        )}
+        {!isHome && formatDate(story.published_at) && (
+          <>
+            {" "}
+            <time dateTime={story.published_at ?? undefined}>
+              {formatDate(story.published_at)}
+            </time>
+          </>
         )}
       </p>
     </article>

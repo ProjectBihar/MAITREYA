@@ -5,12 +5,18 @@ import { notFound } from "next/navigation";
 import { createPublicClient } from "../../../lib/supabase/public";
 import { BASE_URL } from "../../../lib/site";
 import { serializeJsonLd } from "../../../lib/json-ld";
-import { authorPublicPath } from "../../../lib/author-url";
+import { authorPublicPath, authorPublicSlug } from "../../../lib/author-url";
 import { formatArticleLabel } from "../../../lib/article-format";
 import { renderArticleContent } from "../../../lib/render-content";
 import { readingTimeMinutes } from "../../../lib/content-model";
 import { slugify } from "../../../lib/slug";
-import type { Article, Author, Category, Media } from "../../../lib/types";
+import type {
+  Article,
+  Author,
+  Category,
+  Media,
+  StoryCard,
+} from "../../../lib/types";
 import Footer from "../../components/Footer";
 import PublicHeader from "../../components/PublicHeader";
 import ReadingProgress from "../../components/ReadingProgress";
@@ -25,13 +31,6 @@ import ShareButtons from "../../components/ShareButtons";
  * View counting moved to /api/views (client beacon) so caching is safe.
  */
 export const revalidate = 60;
-
-type RecommendedArticle = {
-  id: string;
-  title: string;
-  slug: string;
-  coverImageUrl: string | null;
-};
 
 export async function generateMetadata({
   params,
@@ -243,6 +242,8 @@ export default async function Article({
     slug: string;
     cover_image_id: string | null;
     published_at: string | null;
+    author_id: string | null;
+    category_id: string | null;
   };
 
   const recommendationFields = `
@@ -250,7 +251,9 @@ export default async function Article({
         title,
         slug,
         cover_image_id,
-        published_at
+        published_at,
+        author_id,
+        category_id
       `;
 
   const collected = new Map<string, RecommendationRow>();
@@ -347,24 +350,83 @@ export default async function Article({
       )
     );
 
-  const moreStories: RecommendedArticle[] =
-    recommendations.map((item) => {
-      const media = item.cover_image_id
-        ? recommendationMediaMap.get(
-            item.cover_image_id
-          )
-        : undefined;
+  const recommendationAuthorIds = Array.from(
+    new Set(
+      recommendations
+        .map((item) => item.author_id)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
 
-      return {
-        id: item.id,
-        title: item.title,
-        slug: item.slug,
-        coverImageUrl: makePublicUrl(
-          supabase,
-          media?.storage_path ?? null
-        ),
-      };
-    });
+  const recommendationCategoryIds = Array.from(
+    new Set(
+      recommendations
+        .map((item) => item.category_id)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  const [
+  { data: recommendationAuthors },
+  { data: recommendationCategories },
+  ] = await Promise.all([
+    recommendationAuthorIds.length > 0
+      ? supabase
+          .from("authors")
+          .select("id, name, slug")
+          .in("id", recommendationAuthorIds)
+      : Promise.resolve({ data: [] as Author[] }),
+    recommendationCategoryIds.length > 0
+      ? supabase
+          .from("categories")
+          .select("id, name")
+          .in("id", recommendationCategoryIds)
+      : Promise.resolve({ data: [] as Category[] }),
+  ]);
+
+  const recommendationAuthorMap = new Map(
+    ((recommendationAuthors ?? []) as Author[]).map((row) => [row.id, row])
+  );
+
+  const recommendationCategoryMap = new Map(
+    ((recommendationCategories ?? []) as Category[]).map((row) => [
+      row.id,
+      row.name,
+    ])
+  );
+
+  const moreStories: StoryCard[] = recommendations.map((item) => {
+    const media = item.cover_image_id
+      ? recommendationMediaMap.get(item.cover_image_id)
+      : undefined;
+    const author = item.author_id
+      ? recommendationAuthorMap.get(item.author_id)
+      : undefined;
+
+    return {
+      id: item.id,
+      title: item.title,
+      slug: item.slug,
+      subtitle: null,
+      published_at: null,
+      coverImageUrl: makePublicUrl(
+        supabase,
+        media?.storage_path ?? null
+      ),
+      authorName: item.author_id
+        ? (author?.name ?? "MAITREYA")
+        : "MAITREYA",
+      authorSlug: author
+        ? authorPublicSlug({
+            slug: author.slug,
+            name: author.name,
+          })
+        : undefined,
+      categoryName: item.category_id
+        ? (recommendationCategoryMap.get(item.category_id) ?? null)
+        : null,
+    };
+  });
 
   /*
    * =====================================================
@@ -466,87 +528,84 @@ export default async function Article({
       <PublicHeader backHref="/" />
 
       {/* =====================================================
-          ARTICLE OPENER — title, dek, byline, art (C2)
+          ARTICLE INTRO — headline, dek, cover (two-column)
           ===================================================== */}
 
-      <header className="article-opener publication-width">
-        <p className="kicker">
-          {formatArticleLabel(typedArticle.format).toUpperCase()} ·{" "}
-          {categoryName.toUpperCase()}
-        </p>
+      <section className="article-intro publication-width">
+        <div className="article-intro-copy">
+          <h1>{typedArticle.title}</h1>
 
-        <h1>{typedArticle.title}</h1>
-
-        {typedArticle.subtitle && (
-          <p className="article-dek">{typedArticle.subtitle}</p>
-        )}
-
-        <div className="article-byline">
-          <p>
-            BY{" "}
-            {author?.slug ? (
-              <Link href={`/authors/${author.slug}`}>
-                {authorName.toUpperCase()}
-              </Link>
-            ) : (
-              authorName.toUpperCase()
-            )}
-          </p>
-
-          {typedArticle.published_at && (
-            <p>
-              <time dateTime={typedArticle.published_at}>
-                {new Date(typedArticle.published_at).toLocaleDateString(
-                  "en-GB",
-                  {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }
-                )}
-              </time>
-            </p>
+          {typedArticle.subtitle && (
+            <p className="article-subtitle">{typedArticle.subtitle}</p>
           )}
 
-          <p aria-label="Reading time">{readMinutes} min read</p>
+          {typedArticle.corrected_note && (
+            <p className="article-correction">
+              <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
+              {typedArticle.corrected_note}
+            </p>
+          )}
         </div>
 
-        {typedArticle.corrected_note && (
-          <p className="article-correction">
-            <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
-            {typedArticle.corrected_note}
-          </p>
-        )}
-
-        {coverImageUrl ? (
-          <figure className="article-opener-art">
+        <div className="article-art">
+          {coverImageUrl ? (
             <Image
               src={coverImageUrl}
               alt={coverImage?.alt_text ?? typedArticle.title}
-              width={1600}
-              height={1067}
+              fill
               priority
-              sizes="(max-width: 900px) 100vw, 720px"
-              className="article-opener-img"
+              sizes="(max-width: 900px) 100vw, 900px"
+              style={{ objectFit: "cover" }}
             />
-
-            {(coverImage?.caption || coverImage?.credit) && (
-              <figcaption className="article-image-meta">
-                <span className="article-image-caption">
-                  {coverImage.caption ?? ""}
-                </span>
-                <span className="article-image-credit">
-                  {coverImage.credit ?? ""}
-                </span>
-              </figcaption>
-            )}
-          </figure>
-        ) : (
-          <div className="article-opener-art article-opener-art--empty">
+          ) : (
             <span>{"MAITREYA \u00b7 2026"}</span>
-          </div>
+          )}
+        </div>
+
+        {coverImageUrl &&
+          (coverImage?.caption || coverImage?.credit) && (
+            <div className="article-image-meta article-intro-meta">
+              <span className="article-image-caption">
+                {coverImage.caption ?? ""}
+              </span>
+              <span className="article-image-credit">
+                {coverImage.credit ?? ""}
+              </span>
+            </div>
+          )}
+      </section>
+
+      <section className="article-meta">
+        <p>
+          BY{" "}
+          {author?.slug ? (
+            <Link href={`/authors/${author.slug}`}>
+              {authorName.toUpperCase()}
+            </Link>
+          ) : (
+            authorName.toUpperCase()
+          )}
+        </p>
+
+        {typedArticle.published_at && (
+          <p>
+            <time dateTime={typedArticle.published_at}>
+              {new Date(typedArticle.published_at).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </time>
+          </p>
         )}
-      </header>
+
+        <p aria-label="Reading time">{readMinutes} min read</p>
+      </section>
+
+      <p className="article-stance publication-width">
+        {formatArticleLabel(typedArticle.format).toUpperCase()} ·{" "}
+        {categoryName.toUpperCase()}
+      </p>
 
       <article
         id="article-content"
@@ -586,17 +645,7 @@ export default async function Article({
           <h2 className="more-stories-label">MORE FROM MAITREYA</h2>
 
           <div className="publication-width">
-            <StoryGrid
-              stories={moreStories.map((s) => ({
-                id: s.id,
-                slug: s.slug,
-                title: s.title,
-                subtitle: null,
-                published_at: null,
-                coverImageUrl: s.coverImageUrl,
-              }))}
-              emptyMessage=""
-            />
+            <StoryGrid stories={moreStories} emptyMessage="" variant="home" />
           </div>
         </section>
       )}

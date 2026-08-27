@@ -1,18 +1,18 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { slugify } from "./slug";
 import { authorPublicSlug } from "./author-url";
 import type { Article, StoryCard } from "./types";
 
-type SupabaseServer = ReturnType<
-  (typeof import("./supabase/server"))["createClient"]
->;
+type AppSupabase = SupabaseClient;
 
 export type StoryQuery = {
-  supabase: SupabaseServer;
+  supabase: AppSupabase;
   page?: number;
   perPage?: number;
   categorySlug?: string;
   authorSlug?: string;
   search?: string;
+  excludeArticleId?: string;
 };
 
 export type StoryResult = {
@@ -37,6 +37,7 @@ export async function fetchStoryCards({
   categorySlug,
   authorSlug,
   search,
+  excludeArticleId,
 }: StoryQuery): Promise<StoryResult> {
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
@@ -107,6 +108,7 @@ export async function fetchStoryCards({
 
   if (categoryId) query = query.eq("category_id", categoryId);
   if (authorId) query = query.eq("author_id", authorId);
+  if (excludeArticleId) query = query.neq("id", excludeArticleId);
 
   const term = search?.trim();
 

@@ -1,5 +1,3 @@
-@import url("https://db.onlinewebfonts.com/c/9d4d074c9335825a23cce178ee03b498?family=P22+Mackinac+W01+Book");
-
 /* =========================================================
    1. DESIGN VARIABLES
    ========================================================= */
@@ -12,17 +10,13 @@
   --blue: #e6f3f8;
 
   /*
-   * Founder pairing (D-17):
-   *  - Headlines: P22 Mackinac (CDN Book weight, CSS requests 500)
-   *  - Body text: Calluna (next/font local, applied via className on <body>)
-   *
-   * NOTE: The CDN serves weight 400 (Book). All 19 heading rules below
-   * request font-weight: 500. To get true weight 500, self-host the
-   * Medium/Demi variant and replace the @import above with a local
-   * @font-face declaration. See fonts/ folder for reference.
+   * Founder pairing (D-17 / Phase A):
+   *  - Headlines: P22 Mackinac Book, mapped to 500 via next/font
+   *  - Body / public chrome: Calluna
+   *  - Admin UI keeps a system sans so the newsroom stays distinct
    */
-  --serif: "P22 Mackinac W01 Book", Georgia, serif;
-  --body: "Calluna", Georgia, serif;
+  --serif: var(--font-mackinac), Georgia, serif;
+  --body: var(--font-calluna), Georgia, serif;
 
   /* Article typography */
   --article-font-size: 21px;
@@ -61,7 +55,7 @@ a {
   padding: 10px 14px;
   background: var(--ink);
   color: var(--paper);
-  font: 14px/1.2 Arial, sans-serif;
+  font: 14px/1.2 var(--body);
   border-radius: 4px;
 }
 
@@ -158,7 +152,6 @@ a {
 
 .publication-logo {
   font: 500 34px/1 var(--serif);
-  font-weight: 600;
   letter-spacing: -1px;
 }
 
@@ -170,7 +163,8 @@ a {
   gap: 18px;
   align-items: center;
 
-  font: 13px Arial, sans-serif;
+  font: 500 13px/1.2 var(--body);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -206,8 +200,8 @@ a {
 
 .kicker,
 .story-meta {
-  font: 10px/1.2 Arial, sans-serif;
-  letter-spacing: 0.3px;
+  font: 500 11px/1.3 var(--body);
+  letter-spacing: 0.14em;
 }
 
 
@@ -234,7 +228,8 @@ a {
 
 .lead-byline,
 .story-author {
-  font: 14px/1.2 Arial, sans-serif;
+  font: 500 14px/1.3 var(--body);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -290,7 +285,8 @@ a {
   bottom: 11px;
   left: 12px;
   color: #fff;
-  font: 10px Arial, sans-serif;
+  font: 500 10px/1.3 var(--body);
+  letter-spacing: 0.08em;
 }
 
 
@@ -430,7 +426,9 @@ a {
 .more-stories > p {
   text-align: center;
 
-  font: 14px Arial, sans-serif;
+  font: 500 13px/1.3 var(--body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 
   margin: 0 0 33px;
 }
@@ -455,7 +453,7 @@ a {
 
 
 .newsletter p {
-  font: 14px Arial, sans-serif;
+  font: 16px/1.45 var(--body);
 
   margin: 0 0 18px;
 }
@@ -485,7 +483,7 @@ a {
 
   padding: 15px;
 
-  font: 14px Arial, sans-serif;
+  font: 16px/1.4 var(--body);
 }
 
 
@@ -498,7 +496,7 @@ a {
 
   padding: 0 18px;
 
-  font: 12px Arial, sans-serif;
+  font: 500 12px/1.2 var(--body);
 
   text-transform: uppercase;
 }
@@ -537,14 +535,14 @@ a {
 
 
 .publication-footer-brand small {
-  font: 10px Arial, sans-serif;
+  font: 12px/1.4 var(--body);
   color: var(--muted);
 }
 
 
 .publication-footer-label {
-  font: 600 10.5px/1 Arial, sans-serif;
-  letter-spacing: 0.18em;
+  font: 500 11px/1.2 var(--body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
   margin: 0 0 12px;
@@ -656,7 +654,7 @@ a {
   width: 100%;
   margin-top: 12px;
 
-  font: 11px/1.35 Arial, sans-serif;
+  font: 12px/1.45 var(--body);
   color: var(--muted);
 }
 
@@ -680,9 +678,9 @@ a {
 .article-meta {
   text-align: center;
 
-  font: 18px/1.55 Arial, sans-serif;
+  font: 17px/1.55 var(--body);
 
-  letter-spacing: 0.2px;
+  letter-spacing: 0.04em;
 
   margin: 0 auto 45px;
 }
@@ -730,8 +728,9 @@ a {
 }
 
 .article-subscribe-label {
-  font: 12px Arial, sans-serif;
-  letter-spacing: 0.1em;
+  font: 500 12px/1.3 var(--body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted);
   margin: 0 0 16px;
 }
@@ -754,7 +753,7 @@ a {
   border-right: 0;
   border-radius: 99px 0 0 99px;
   padding: 13px 18px;
-  font: 14px Arial, sans-serif;
+  font: 16px/1.4 var(--body);
   background: #fff;
 }
 
@@ -769,7 +768,9 @@ a {
   background: var(--ink);
   color: #fff;
   padding: 13px 28px;
-  font: 600 13px/1 Arial, sans-serif;
+  font: 500 13px/1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s ease;
@@ -882,7 +883,7 @@ a {
 
 
 .article-body h2 {
-  font: 600 27px/1.1 var(--serif);
+  font: 500 27px/1.1 var(--serif);
 
   margin: 44px 0 17px;
 }
@@ -891,7 +892,7 @@ a {
 .article-body blockquote {
   text-align: center;
 
-  font: 600 25px/1.15 var(--serif);
+  font: 500 25px/1.15 var(--serif);
 
   max-width: 420px;
   margin: 56px auto;
@@ -923,7 +924,7 @@ a {
 
 .article-body figure figcaption {
   margin-top: 10px;
-  font: 11px/1.4 Arial, sans-serif;
+  font: 13px/1.45 var(--body);
   color: var(--muted);
   text-align: left;
 }
@@ -931,7 +932,7 @@ a {
 .article-body figure .inline-image-credit {
   display: block;
   margin-top: 4px;
-  font: 10px/1.35 Arial, sans-serif;
+  font: 12px/1.4 var(--body);
   color: var(--muted);
   text-align: right;
 }
@@ -949,7 +950,9 @@ a {
 
 .more-stories > p {
   text-align: center;
-  font: 14px Arial, sans-serif;
+  font: 500 13px/1.3 var(--body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   margin: 0 0 33px;
 }
 
@@ -1071,7 +1074,7 @@ a {
     width: 100%;
     margin-top: 8px;
 
-    font: 10px/1.35 Arial, sans-serif;
+    font: 11px/1.4 var(--body);
     color: var(--muted);
   }
 
@@ -2377,7 +2380,7 @@ button {
   max-width: 700px;
   margin: 0 auto;
 
-  font: 400 18.5px/1.75 Georgia, "Times New Roman", serif;
+  font: 400 21px/1.5 var(--body);
   color: var(--ink);
 }
 
@@ -2395,7 +2398,7 @@ button {
 
 .pj-editor-surface .pj-prose h1,
 .pj-editor-surface .pj-prose h2 {
-  font: 600 26px/1.3 var(--serif);
+  font: 500 27px/1.15 var(--serif);
   letter-spacing: -0.3px;
   margin: 1.6em 0 0.5em;
 }
@@ -2429,7 +2432,7 @@ button {
   float: left;
 
   font-family: var(--serif);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 3.4em;
   line-height: 0.82;
 
@@ -2490,8 +2493,8 @@ button {
 }
 
 .pj-menu-label {
-  font: 600 10.5px/1 Arial, sans-serif;
-  letter-spacing: 0.18em;
+  font: 500 11px/1.2 var(--body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #a3a199;
   padding: 0 0 10px;
@@ -2513,7 +2516,7 @@ button {
 
 .pj-archive-head h1,
 .pj-author-head h1 {
-  font: 600 clamp(30px, 4vw, 42px)/1.15 var(--serif);
+  font: 500 clamp(30px, 4vw, 42px)/1.15 var(--serif);
   letter-spacing: -0.6px;
   margin: 10px 0 8px;
 }
@@ -2591,7 +2594,7 @@ button {
 
 .pj-search-form input[type="search"] {
   flex: 1;
-  font: 17px/1 Georgia, serif;
+  font: 18px/1.4 var(--body);
   padding: 12px 14px;
   border: 1px solid #c9c9c4;
   border-radius: 8px;
@@ -2903,16 +2906,19 @@ button {
 }
 
 .pj-editor-surface .pj-prose h3 {
-  font: 600 21px/1.35 var(--serif);
+  font: 500 21px/1.35 var(--serif);
   margin: 1.4em 0 0.45em;
 }
 
 .pj-editor-surface .pj-prose blockquote {
-  border-left: 2.5px solid var(--ink);
-  margin: 1.4em 0;
-  padding: 0.2em 0 0.2em 1.2em;
-  font-style: italic;
-  color: #333;
+  border: 0;
+  text-align: center;
+  margin: 1.6em auto;
+  padding: 0;
+  max-width: 420px;
+  font: 500 25px/1.15 var(--serif);
+  font-style: normal;
+  color: var(--ink);
 }
 
 .pj-editor-surface .pj-prose ul,
@@ -3190,9 +3196,8 @@ button {
 }
 
 .pj-static-page h1 {
-  font-size: clamp(36px, 5vw, 52px);
+  font: 500 clamp(36px, 5vw, 52px)/1.08 var(--serif);
   margin: 12px 0 28px;
-  line-height: 1.08;
 }
 
 .pj-static-body {
@@ -3201,7 +3206,7 @@ button {
 }
 
 .pj-static-body h2 {
-  font-size: 20px;
+  font: 500 22px/1.2 var(--serif);
   margin: 32px 0 12px;
 }
 

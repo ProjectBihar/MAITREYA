@@ -30,7 +30,10 @@ export default async function EditArticlePage({
             category_id,
             cover_image_id,
             published_at,
-            content
+            content,
+            meta_description,
+            corrected_note,
+            updated_at
           `
         )
         .eq("slug", params.slug)

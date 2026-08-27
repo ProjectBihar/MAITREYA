@@ -95,6 +95,30 @@ export default function ArticleForm({
         aria-label="Standfirst"
       />
 
+      <textarea
+        className="pj-input pj-meta-desc-input"
+        value={form.metaDescription}
+        rows={2}
+        onChange={(event) => {
+          form.setMetaDescription(event.target.value);
+        }}
+        placeholder="SEO description — for search results only (optional)."
+        aria-label="SEO description"
+      />
+
+      {mode === "edit" && article?.status === "published" && (
+        <textarea
+          className="pj-input pj-correction-input"
+          value={form.correctedNote}
+          rows={2}
+          onChange={(event) => {
+            form.setCorrectedNote(event.target.value);
+          }}
+          placeholder="Correction note — shown on the live article when saved."
+          aria-label="Correction note"
+        />
+      )}
+
       <div className="pj-meta-grid">
         <div className="pj-field">
           <span className="pj-field-name">Author</span>

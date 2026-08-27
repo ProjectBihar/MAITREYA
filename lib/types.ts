@@ -32,6 +32,12 @@ export type Article = {
   view_count?: number | null;
   /** Migration 0005 — scheduled publication time (draft until due). */
   publish_at?: string | null;
+  /** Migration 0007 — SERP description (not shown on article). */
+  meta_description?: string | null;
+  /** Migration 0007 — public correction note. */
+  corrected_note?: string | null;
+  /** Migration 0007 — last material update. */
+  updated_at?: string | null;
 };
 
 /** Author record. */

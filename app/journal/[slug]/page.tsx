@@ -41,7 +41,7 @@ export async function generateMetadata({
 
   const { data: article } = await supabase
     .from("articles")
-    .select("title, subtitle, slug, cover_image_id, status")
+    .select("title, subtitle, slug, cover_image_id, status, meta_description")
     .eq("slug", params.slug)
     .eq("status", "published")
     .single();
@@ -66,7 +66,7 @@ export async function generateMetadata({
   }
 
   const description =
-    article.subtitle ??
+    (article.meta_description?.trim() || article.subtitle) ??
     "Ideas, evidence, and stories for Bihar's next chapter.";
 
   const url = `${BASE_URL}/journal/${article.slug}`;
@@ -136,6 +136,9 @@ export default async function Article({
         content,
         status,
         published_at,
+        meta_description,
+        corrected_note,
+        updated_at,
         author_id,
         category_id,
         cover_image_id
@@ -404,6 +407,19 @@ export default async function Article({
     category?.name ??
     "Bihar’s Future";
 
+  const seoDescription =
+    (typedArticle.meta_description?.trim() || typedArticle.subtitle) ??
+    undefined;
+
+  const correctionDate =
+    typedArticle.updated_at
+      ? new Date(typedArticle.updated_at).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
+      : null;
+
   /*
    * =====================================================
    * PAGE
@@ -419,7 +435,7 @@ export default async function Article({
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: typedArticle.title,
-            description: typedArticle.subtitle ?? undefined,
+            description: seoDescription,
             author: author
               ? [
                   {
@@ -442,6 +458,9 @@ export default async function Article({
               },
             },
             datePublished: typedArticle.published_at ?? undefined,
+            ...(typedArticle.updated_at
+              ? { dateModified: typedArticle.updated_at }
+              : {}),
             url: `${BASE_URL}/journal/${typedArticle.slug}`,
             ...(coverImageUrl ? { image: coverImageUrl } : {}),
           }),
@@ -476,6 +495,13 @@ export default async function Article({
           {typedArticle.subtitle && (
             <p className="article-subtitle">
               {typedArticle.subtitle}
+            </p>
+          )}
+
+          {typedArticle.corrected_note && (
+            <p className="article-correction">
+              <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
+              {typedArticle.corrected_note}
             </p>
           )}
         </div>

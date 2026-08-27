@@ -3,9 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 /*
- * Newsletter signup form.
- * Posts to /api/newsletter — stores to DB, returns feedback.
- * No email provider is active yet (dormant mode).
+ * Newsletter signup — double opt-in when provider is configured.
  */
 
 export default function NewsletterForm() {

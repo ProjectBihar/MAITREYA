@@ -1,20 +1,28 @@
 import { NextResponse } from "next/server";
-import { createClient } from "../../../lib/supabase/server";
+import { createServiceClient } from "../../../lib/supabase/service";
+import { isNewsletterSendingEnabled } from "../../../lib/newsletter/config";
+import { newSubscriberToken } from "../../../lib/newsletter/tokens";
+import { sendConfirmEmail } from "../../../lib/newsletter/templates";
+import {
+  clientIpFromRequest,
+  isSubscribeRateLimited,
+} from "../../../lib/newsletter/rate-limit";
+
+const GENERIC_OK =
+  "Thanks. If this address is not already confirmed, you will receive a short note shortly.";
 
 /*
- * Newsletter subscription API route.
- *
- * Architecture: stores signups in newsletter_subscribers table.
- * Dormant mode: no email provider is wired. When you activate a
- * provider (Brevo, Resend, Postmark), add the sending logic here
- * and flip NEWSLETTER_ACTIVE=true in .env.local.
- *
- * RLS: the anon key can INSERT (per migration 0004 policy).
- * No SELECT for anon — subscriber lists are admin-only.
+ * Newsletter subscription — double opt-in when email provider is configured.
+ * Always returns the same success message (no email oracle).
  */
 
 export async function POST(request: Request) {
   try {
+    const ip = clientIpFromRequest(request);
+    if (isSubscribeRateLimited(ip)) {
+      return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
+    }
+
     const { email } = await request.json();
 
     if (
@@ -30,45 +38,88 @@ export async function POST(request: Request) {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const supabase = createClient();
+    const supabase = createServiceClient();
+    if (!supabase) {
+      return NextResponse.json(
+        { error: "Newsletter is not configured yet." },
+        { status: 503 }
+      );
+    }
 
-    const { error } = await supabase
+    const { data: existing } = await supabase
       .from("newsletter_subscribers")
-      .insert({ email: normalizedEmail });
+      .select("id, status, confirm_token, unsubscribe_token")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
 
-    if (error) {
-      // Unique constraint violation = already subscribed
-      if (error.code === "23505") {
-        return NextResponse.json(
-          {
-            message:
-              "You're already on the list. Welcome back.",
-          },
-          { status: 200 }
-        );
+    const confirmToken = newSubscriberToken();
+    const unsubscribeToken = newSubscriberToken();
+    const sendingEnabled = isNewsletterSendingEnabled();
+
+    if (existing) {
+      if (existing.status === "confirmed") {
+        return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
       }
 
-      console.error("Newsletter signup error:", error);
+      if (existing.status === "pending") {
+        if (sendingEnabled && existing.confirm_token) {
+          void sendConfirmEmail(normalizedEmail, existing.confirm_token);
+        }
+        return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
+      }
+
+      if (existing.status === "unsubscribed") {
+        const { error: rejoinError } = await supabase
+          .from("newsletter_subscribers")
+          .update({
+            status: "pending",
+            confirm_token: confirmToken,
+            unsubscribe_token: unsubscribeToken,
+            subscribed_at: new Date().toISOString(),
+            confirmed_at: null,
+            unsubscribed_at: null,
+          })
+          .eq("id", existing.id);
+
+        if (rejoinError) {
+          console.error("Newsletter rejoin error:", rejoinError);
+          return NextResponse.json(
+            { error: "Something went wrong. Please try again shortly." },
+            { status: 500 }
+          );
+        }
+
+        if (sendingEnabled) {
+          void sendConfirmEmail(normalizedEmail, confirmToken);
+        }
+
+        return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
+      }
+    }
+
+    const { error: insertError } = await supabase
+      .from("newsletter_subscribers")
+      .insert({
+        email: normalizedEmail,
+        status: "pending",
+        confirm_token: confirmToken,
+        unsubscribe_token: unsubscribeToken,
+      });
+
+    if (insertError) {
+      console.error("Newsletter signup error:", insertError);
       return NextResponse.json(
-        {
-          error:
-            "Something went wrong. Please try again shortly.",
-        },
+        { error: "Something went wrong. Please try again shortly." },
         { status: 500 }
       );
     }
 
-    return NextResponse.json(
-      {
-        message:
-          "You're on the list. Watch your inbox for your first dispatch.",
-      },
-      { status: 200 }
-    );
+    if (sendingEnabled) {
+      void sendConfirmEmail(normalizedEmail, confirmToken);
+    }
+
+    return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
   } catch {
-    return NextResponse.json(
-      { error: "Invalid request." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 }

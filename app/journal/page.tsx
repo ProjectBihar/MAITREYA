@@ -60,7 +60,7 @@ export default async function JournalArchive({
   const last = Math.min(total, page * PER_PAGE);
 
   return (
-    <main>
+    <main id="main-content">
       <PublicHeader />
 
       <section className="publication-width pj-archive-head">

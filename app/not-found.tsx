@@ -4,7 +4,7 @@ import Footer from "./components/Footer";
 
 export default function NotFound() {
   return (
-    <main>
+    <main id="main-content">
       <PublicHeader />
 
       <section

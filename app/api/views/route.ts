@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createPublicClient } from "../../../lib/supabase/public";
+import { isLikelyBotUserAgent } from "../../../lib/bot-user-agent";
 
 /*
  * POST /api/views { slug }
@@ -11,6 +12,11 @@ import { createPublicClient } from "../../../lib/supabase/public";
 
 export async function POST(request: Request) {
   try {
+    const userAgent = request.headers.get("user-agent");
+    if (isLikelyBotUserAgent(userAgent)) {
+      return NextResponse.json({ ok: false, skipped: "bot" }, { status: 200 });
+    }
+
     const { slug } = await request.json();
 
     if (!slug || typeof slug !== "string") {

@@ -38,6 +38,8 @@ export type Article = {
   corrected_note?: string | null;
   /** Migration 0007 — last material update. */
   updated_at?: string | null;
+  /** Migration 0008 — essay, reportage, interview, etc. */
+  format?: string | null;
 };
 
 /** Author record. */

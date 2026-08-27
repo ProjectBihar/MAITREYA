@@ -83,7 +83,7 @@ export default async function AuthorPage({
   }
 
   return (
-    <main>
+    <main id="main-content">
       <PublicHeader />
 
       <section className="publication-width pj-archive-head">

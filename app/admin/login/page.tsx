@@ -2,7 +2,7 @@ import LoginForm from "./LoginForm";
 import { isAdminEmailConfigured } from "../../../lib/admin-auth";
 
 type LoginPageProps = {
-  searchParams: { denied?: string };
+  searchParams: { denied?: string; next?: string };
 };
 
 export default function LoginPage({
@@ -56,7 +56,7 @@ export default function LoginPage({
           </p>
         )}
 
-        <LoginForm />
+        <LoginForm nextPath={searchParams.next} />
       </div>
     </main>
   );

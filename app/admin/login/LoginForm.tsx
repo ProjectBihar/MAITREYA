@@ -3,9 +3,11 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
+import { safeAdminNext } from "../../../lib/safe-admin-path";
 
-export default function LoginForm() {
+export default function LoginForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
+  const redirectTo = safeAdminNext(nextPath);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,7 +32,7 @@ export default function LoginForm() {
       return;
     }
 
-    router.push("/admin");
+    router.push(redirectTo);
     router.refresh();
   }
 

@@ -33,7 +33,8 @@ export async function sendEmail(input: SendEmailInput): Promise<boolean> {
     });
 
     if (!res.ok) {
-      console.error("Resend error:", await res.text());
+      const body = await res.text();
+      console.error("Resend error:", res.status, body);
       return false;
     }
 

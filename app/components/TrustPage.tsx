@@ -12,7 +12,7 @@ export default function TrustPage({
   children: ReactNode;
 }) {
   return (
-    <main>
+    <main id="main-content">
       <PublicHeader backHref="/" />
 
       <article className="publication-width pj-static-page">

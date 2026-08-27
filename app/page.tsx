@@ -125,7 +125,7 @@ export default async function Home() {
     );
 
     return (
-      <main>
+      <main id="main-content">
         <PublicHeader />
 
         <section className="publication-width">
@@ -335,7 +335,7 @@ export default async function Home() {
    */
 
   return (
-    <main>
+    <main id="main-content">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

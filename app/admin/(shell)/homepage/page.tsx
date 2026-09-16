@@ -11,30 +11,29 @@ export default async function HomepageCurationPage() {
     await Promise.all([
       supabase
         .from("articles")
-        .select("id, title, slug, published_at, featured, editorial_order")
+        .select("id, title, slug, published_at")
         .eq("status", "published")
-        .order("published_at", { ascending: false }),
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false }),
       supabase
         .from("home_editor_picks")
         .select("position, article_id")
         .order("position", { ascending: true }),
     ]);
 
+  const leadArticle = articles?.[0] ?? null;
   const pickableArticles: HomepagePickArticle[] = (articles ?? [])
-    .filter(
-      (article) =>
-        !(
-          Boolean(article.featured) &&
-          Number(article.editorial_order) === 1
-        )
-    )
+    .filter((article) => article.id !== leadArticle?.id)
     .map((article) => ({
       id: article.id as string,
       title: article.title as string,
       slug: article.slug as string,
       publishedAt: (article.published_at as string | null) ?? null,
     }));
-  const initialPickIds = (picks ?? []).map((pick) => pick.article_id as string);
+  const initialPickIds = (picks ?? [])
+    .map((pick) => pick.article_id as string)
+    .filter((id) => id !== leadArticle?.id);
 
   return (
     <div className="pj-page">
@@ -42,8 +41,9 @@ export default async function HomepageCurationPage() {
         <p className="admin-eyebrow">HOMEPAGE</p>
         <h1>Editor’s Picks</h1>
         <p className="pj-page-sub">
-          Choose three to eight published articles. They appear after the first six
-          homepage stories in the order set here.
+          The newest published article leads automatically, and the story grid runs
+          newest-first. Choose three to eight other published articles for Editor’s
+          Picks, which appears after the first six story cards.
         </p>
       </header>
 

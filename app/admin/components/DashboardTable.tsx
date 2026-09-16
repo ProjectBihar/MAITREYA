@@ -130,12 +130,6 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                   {articleState(row).label}
                 </span>
 
-                {row.featured && (
-                  <span className="pj-chip featured">
-                    Featured{row.editorial_order ? ` · ${row.editorial_order}` : ""}
-                  </span>
-                )}
-
               </div>
 
               <p className="pj-row-meta">

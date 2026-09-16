@@ -42,9 +42,9 @@ opacity, CDN availability, render-blocking import) are known and accepted.
 Revisit only if founder reconsiders.
 
 ### TD-07 · Unbounded homepage query — **RESOLVED 2026-08-23 (Phase 5)**
-Homepage ordering moved into PostgREST (`featured DESC → editorial_order ASC
-→ published_at DESC`) with `.limit(50)`; the client-side sort was deleted.
-Index 0 of the result is the editorial lead by construction.
+Homepage lead and bounded story pages now sort by `published_at DESC`
+(with creation/id tie-breakers); legacy featured positions are ignored by the
+public homepage. The client-side sort remains deleted.
 
 ### TD-09 · DB schema exists only in cloud; no base migration versioned
 `supabase/migrations/` has 0002–0004 but no `0001_initial.sql`. Cloud-only schema

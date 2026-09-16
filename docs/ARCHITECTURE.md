@@ -9,10 +9,10 @@
 - Browser CMS writes remain RLS-based, but migration 0010 requires the one
   founder JWT to carry `app_metadata.maitreya_admin=true`; the same claim
   protects editorial RPC and Storage mutations.
-- Homepage order is explicit: position 1 is the unique lead. Positions 2–4
-  are manually ordered first in one continuous three-column grid, followed
-  by recent stories with the same card treatment. A unique partial index
-  prevents duplicate curated positions.
+- The newest published article is the homepage lead. The next twelve story
+  cards run newest-first, with Editor’s Picks curated separately between
+  cards six and seven. Legacy featured-position fields remain in the schema
+  but no longer determine public homepage order.
 - Send-on-publish runs only on first publication. Article-level and
   per-subscriber delivery rows make provider failures retryable.
 - Tiptap JSON now includes optional `footnoteReference` and
@@ -51,9 +51,8 @@
 │                     Supabase (external BaaS)                  │
 │   Auth (email+password) · Postgres · Storage                 │
 │   Bucket: article-images (public URLs)                       │
-│   RPCs: set_article_editorial_order, increment_article_views │
-│   Migrations in repo: 0002, 0003, 0004                       │
-│   ⚠ Base schema (0001) lives only in cloud                   │
+│   RPCs: set_home_editor_picks, increment_article_views    │
+│   Versioned schema and integrity migrations in repo          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -77,12 +76,13 @@ Content-model types (`TiptapDoc`, `LegacyBlock`, etc.) stay in `lib/content-mode
 ## 3. Data flow — publish path
 
 ```
-Admin form (client) ──▶ Supabase insert (status=published/draft,
-                        publishable key + RLS) ──▶ [optional] RPC editorial order
-                        ──▶ rollback cleanup of uploaded files on any failure
-                        ──▶ router.push(/admin/edit/[slug])
+Admin form (client) ──▶ checked Supabase article write (RLS)
+                    ──▶ revision snapshot + first-publication letter
+                    ──▶ public cache invalidation
+                    ──▶ router.push(/admin/edit/[slug])
 ```
-Homepage/Article pages read via server client on every request (no caching yet).
+Homepage and article pages use the cookie-free public client with 60-second ISR;
+publication invalidates the homepage immediately.
 
 ## 4. Data flow — image upload path
 

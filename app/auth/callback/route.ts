@@ -2,14 +2,18 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { safeAdminNext } from "../../../lib/safe-admin-path";
+import type { EmailOtpType } from "@supabase/supabase-js";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = safeAdminNext(searchParams.get("next"));
+  const tokenHash = searchParams.get("token_hash");
+  const next = searchParams.get("type") === "recovery"
+    ? "/admin/reset-password"
+    : safeAdminNext(searchParams.get("next"));
   const type = searchParams.get("type");
 
-  if (code) {
+  if (code || (tokenHash && type === "recovery")) {
     let response = NextResponse.redirect(`${origin}${next}`);
 
     const supabase = createServerClient(
@@ -33,16 +37,25 @@ export async function GET(request: NextRequest) {
       }
     );
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { error } = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.verifyOtp({
+          token_hash: tokenHash!,
+          type: type as EmailOtpType,
+        });
 
     if (!error) {
+      if (next === "/admin/reset-password") {
+        response.cookies.set("maitreya-recovery", "1", {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: request.nextUrl.protocol === "https:",
+          path: "/admin/reset-password",
+          maxAge: 15 * 60,
+        });
+      }
       return response;
     }
-  }
-
-  /* Recovery link (password reset) — redirect to the reset page. */
-  if (type === "recovery") {
-    return NextResponse.redirect(`${origin}/admin/reset-password`);
   }
 
   /* Fallback: return the user to login with an error. */

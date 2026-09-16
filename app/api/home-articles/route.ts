@@ -6,15 +6,18 @@ const PER_PAGE = 12;
 
 export async function GET(request: NextRequest) {
   const page = Math.max(1, Number(request.nextUrl.searchParams.get("page")) || 1);
-  const excludeArticleId =
-    request.nextUrl.searchParams.get("exclude")?.trim() || undefined;
+  const excludeArticleIds = (request.nextUrl.searchParams.get("exclude") ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
 
   const supabase = createPublicClient();
   const { stories, total } = await fetchStoryCards({
     supabase,
     page,
     perPage: PER_PAGE,
-    excludeArticleId,
+    excludeArticleIds,
+    editorialOrder: true,
   });
 
   return NextResponse.json(

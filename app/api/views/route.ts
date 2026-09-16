@@ -12,7 +12,7 @@ import {
  * POST /api/views { slug }
  *
  * Records at most one view per hashed reader per UTC day (migration 0009).
- * Falls back to increment_article_views when 0009 is not applied yet.
+ * Counting is disabled safely when the privacy secret/migration is absent.
  */
 
 export async function POST(request: Request) {
@@ -34,7 +34,19 @@ export async function POST(request: Request) {
     }
 
     const normalizedSlug = slug.trim();
-    const viewerKey = hashViewerKey(ip, userAgent ?? "unknown");
+    const day = new Date().toISOString().slice(0, 10);
+    const viewerKey = hashViewerKey(
+      ip,
+      userAgent ?? "unknown",
+      normalizedSlug,
+      day
+    );
+    if (!viewerKey) {
+      return NextResponse.json(
+        { ok: true, skipped: "view-secret-not-configured" },
+        { status: 200 }
+      );
+    }
     const supabase = createPublicClient();
 
     const recorded = await supabase.rpc("record_article_view", {
@@ -49,15 +61,8 @@ export async function POST(request: Request) {
       });
     }
 
-    const fallback = await supabase.rpc("increment_article_views", {
-      p_slug: normalizedSlug,
-    });
-
-    if (fallback.error) {
-      return NextResponse.json({ ok: false }, { status: 200 });
-    }
-
-    return NextResponse.json({ ok: true, counted: true, fallback: true });
+    console.error("record_article_view failed", recorded.error);
+    return NextResponse.json({ ok: false, counted: false }, { status: 200 });
   } catch {
     return NextResponse.json({ error: "invalid request" }, { status: 400 });
   }

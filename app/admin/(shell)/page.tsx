@@ -3,11 +3,20 @@ import { createClient } from "../../../lib/supabase/server";
 import type { DashboardRow } from "../../../lib/types";
 import DashboardTable from "../components/DashboardTable";
 import PublishDueOnLoad from "../components/PublishDueOnLoad";
+import { createServiceClient } from "../../../lib/supabase/service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
   const supabase = createClient();
+  const service = createServiceClient();
+  const [confirmedReaders, pendingReaders, failedLetters] = service
+    ? await Promise.all([
+        service.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "confirmed"),
+        service.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        service.from("newsletter_article_sends").select("article_id", { count: "exact", head: true }).eq("status", "failed"),
+      ])
+    : [null, null, null];
 
   /*
    * Full select includes Phase 7 fields. If migration 0005 hasn't been
@@ -152,6 +161,16 @@ export default async function AdminDashboard() {
 
         </div>
       </header>
+
+      {confirmedReaders && pendingReaders && failedLetters &&
+        !confirmedReaders.error && !pendingReaders.error && !failedLetters.error && (
+        <p className="pj-delivery-line" role="status">
+          <span>The letter</span>
+          {confirmedReaders.count ?? 0} confirmed reader{confirmedReaders.count === 1 ? "" : "s"}
+          {Boolean(pendingReaders.count) && ` · ${pendingReaders.count} awaiting confirmation`}
+          {Boolean(failedLetters.count) && ` · ${failedLetters.count} delivery issue${failedLetters.count === 1 ? "" : "s"} — use “Check / retry letter” on the article`}
+        </p>
+      )}
 
       {error && !rawArticles ? (
         <div className="admin-message">

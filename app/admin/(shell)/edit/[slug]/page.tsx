@@ -30,6 +30,7 @@ export default async function EditArticlePage({
             category_id,
             cover_image_id,
             published_at,
+            publish_at,
             content,
             meta_description,
             corrected_note,
@@ -52,11 +53,12 @@ export default async function EditArticlePage({
   let coverUrl: string | null = null;
   let coverAlt: string | null = null;
   let coverCredit: string | null = null;
+  let coverCaption: string | null = null;
 
   if (article.cover_image_id) {
     const { data: media } = await supabase
       .from("media")
-      .select("storage_path, alt_text, credit")
+      .select("storage_path, alt_text, caption, credit")
       .eq("id", article.cover_image_id)
       .single();
 
@@ -66,6 +68,7 @@ export default async function EditArticlePage({
         .getPublicUrl(media.storage_path).data.publicUrl;
       coverAlt = media.alt_text ?? null;
       coverCredit = media.credit ?? null;
+      coverCaption = media.caption ?? null;
     }
   }
 
@@ -74,6 +77,7 @@ export default async function EditArticlePage({
     cover_url: coverUrl,
     cover_alt: coverAlt,
     cover_credit: coverCredit,
+    cover_caption: coverCaption,
   };
 
   return (

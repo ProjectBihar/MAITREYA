@@ -29,7 +29,7 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 ### Phase 2 — Reader experience ✅ CORE COMPLETE (2026-08-23)
 - ~~Self-hosted Calluna~~ (next/font) + ~~P22 Mackinac~~ (CDN) — founder pairing (D-17)
 - ~~Drop caps~~ · ~~Reading progress~~ · ~~Read time~~ · ~~Related-by-section~~ · ~~Most Read (no lead duplication)~~
-- Footnotes: deferred (TD-19)
+- ~~Optional linked footnotes/endnotes~~ — custom Tiptap nodes shipped 2026-09-16
 - **Verified:** tsc 0 · lint clean · build green
 
 ## Stage 2 — Professional Publication (Phases 3, 6)
@@ -39,9 +39,9 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 - ~~Media library~~ · ~~Authors & sections management~~ · ~~Paginated archive~~ · ~~Section pages~~ · ~~Author pages~~ · ~~Search~~ · ~~Working menu~~
 - **Verified:** tsc 0 · lint clean · build green
 
-### Phase 6 — Newsletter (architecture ready: D-06/D-07/D-18)
+### Phase 6 — Newsletter ✅ COMPLETE
 - ~~`newsletter_subscribers` table + RLS~~ (migration 0004) · ~~Subscribe API route~~ · ~~Client form~~
-- **Remaining:** email provider integration (Brevo/Resend), send-on-publish trigger, unsubscribe flow, email template
+- ~~Email provider integration~~ · ~~confirm/unsubscribe~~ · ~~first-publication send~~ · ~~retryable per-recipient delivery state~~
 - **Done when:** publishing emails every active subscriber once, exactly once
 
 ## Stage 3 — World-Class Publication (Phases 4, 5, 7 + trust layer)

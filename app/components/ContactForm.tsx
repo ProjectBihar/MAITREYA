@@ -11,6 +11,7 @@ export default function ContactForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
+    setMessage("Sending…");
 
     const form = e.currentTarget;
     const name = (form.elements.namedItem("name") as HTMLInputElement).value.trim();
@@ -90,9 +91,8 @@ export default function ContactForm() {
 
       {status !== "idle" && (
         <p
-          className="contact-form-status"
+          className={`contact-form-status form-status form-status--${status === "success" ? "success" : status === "error" ? "error" : "pending"}`}
           role="status"
-          style={{ color: status === "success" ? "#2d6a4f" : "#c1121f" }}
         >
           {message}
         </p>

@@ -42,7 +42,7 @@ export default async function HomepageCurationPage() {
         <p className="admin-eyebrow">HOMEPAGE</p>
         <h1>Editor’s Picks</h1>
         <p className="pj-page-sub">
-          Choose three to eight published articles. They appear after the first eight
+          Choose three to eight published articles. They appear after the first six
           homepage stories in the order set here.
         </p>
       </header>

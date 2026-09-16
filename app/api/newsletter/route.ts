@@ -9,7 +9,7 @@ import {
 } from "../../../lib/newsletter/rate-limit";
 
 const GENERIC_OK =
-  "Thanks. If this address is not already confirmed, you will receive a short note shortly.";
+  "If this address is eligible, a confirmation email is on its way. Please check your inbox and spam folder; you can submit again later if it does not arrive.";
 
 /*
  * Newsletter subscription — double opt-in when email provider is configured.
@@ -45,6 +45,12 @@ export async function POST(request: Request) {
         { status: 503 }
       );
     }
+    if (!isNewsletterSendingEnabled()) {
+      return NextResponse.json(
+        { error: "The letter is temporarily unavailable. Please try again later." },
+        { status: 503 }
+      );
+    }
 
     const { data: existing } = await supabase
       .from("newsletter_subscribers")
@@ -66,22 +72,26 @@ export async function POST(request: Request) {
 
         if (!token) {
           token = confirmToken;
-          await supabase
+          const { data: refreshed, error: refreshError } = await supabase
             .from("newsletter_subscribers")
             .update({
               confirm_token: token,
               unsubscribe_token: unsubscribeToken,
             })
-            .eq("id", existing.id);
+            .eq("id", existing.id)
+            .eq("status", "pending")
+            .select("id")
+            .maybeSingle();
+          if (refreshError || !refreshed) {
+            console.error("Newsletter: could not renew a confirmation token.");
+            return NextResponse.json({ message: GENERIC_OK }, { status: 200 });
+          }
         }
 
         if (sendingEnabled && token) {
           const sent = await sendConfirmEmail(normalizedEmail, token);
           if (!sent) {
-            console.error(
-              "Newsletter: confirmation email failed for",
-              normalizedEmail
-            );
+            console.error("Newsletter: confirmation email failed for a pending subscriber.");
           }
         } else if (!sendingEnabled) {
           console.warn(
@@ -93,7 +103,7 @@ export async function POST(request: Request) {
       }
 
       if (existing.status === "unsubscribed") {
-        const { error: rejoinError } = await supabase
+        const { data: rejoined, error: rejoinError } = await supabase
           .from("newsletter_subscribers")
           .update({
             status: "pending",
@@ -103,23 +113,23 @@ export async function POST(request: Request) {
             confirmed_at: null,
             unsubscribed_at: null,
           })
-          .eq("id", existing.id);
+          .eq("id", existing.id)
+          .eq("status", "unsubscribed")
+          .select("id")
+          .maybeSingle();
 
-        if (rejoinError) {
+        if (rejoinError || !rejoined) {
           console.error("Newsletter rejoin error:", rejoinError);
           return NextResponse.json(
-            { error: "Something went wrong. Please try again shortly." },
-            { status: 500 }
+            { message: GENERIC_OK },
+            { status: 200 }
           );
         }
 
         if (sendingEnabled) {
           const sent = await sendConfirmEmail(normalizedEmail, confirmToken);
           if (!sent) {
-            console.error(
-              "Newsletter: confirmation email failed for",
-              normalizedEmail
-            );
+            console.error("Newsletter: confirmation email failed for a returning subscriber.");
           }
         }
 
@@ -147,10 +157,7 @@ export async function POST(request: Request) {
     if (sendingEnabled) {
       const sent = await sendConfirmEmail(normalizedEmail, confirmToken);
       if (!sent) {
-        console.error(
-          "Newsletter: confirmation email failed for",
-          normalizedEmail
-        );
+        console.error("Newsletter: confirmation email failed for a new subscriber.");
       }
     } else {
       console.warn(

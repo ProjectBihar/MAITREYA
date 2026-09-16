@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,6 +8,7 @@ import { createClient } from "../../../lib/supabase/client";
 import type { Article } from "../../../lib/types";
 import { revalidateArticle } from "../../../lib/revalidate-client";
 import { toast } from "./Toasts";
+import { publicationProblem } from "../../../lib/publication-validation";
 
 /**
  * Row-level editorial actions. Destructive steps use a two-click
@@ -38,12 +40,50 @@ export default function ArticleRowActions({ row }: { row: Article }) {
 
     setBusy(true);
 
+    const { data: source, error: sourceError } = await supabase
+      .from("articles")
+      .select("id, title, subtitle, slug, content, status, published_at, updated_at, author_id, category_id, cover_image_id")
+      .eq("id", row.id)
+      .single();
+
+    if (sourceError || !source) {
+      setBusy(false);
+      toast(sourceError?.message ?? "Article no longer exists. Refresh the list.", "error");
+      return;
+    }
+    if (source.status !== row.status) {
+      setBusy(false);
+      toast("This article changed in another tab. Refresh before changing its state.", "error");
+      router.refresh();
+      return;
+    }
+
+    if (publishing) {
+      const { data: cover, error: coverError } = source.cover_image_id
+        ? await supabase.from("media").select("alt_text").eq("id", source.cover_image_id).single()
+        : { data: null, error: null };
+      if (coverError) {
+        setBusy(false);
+        toast("Could not verify the cover image. Publication was cancelled.", "error");
+        return;
+      }
+      const problem = publicationProblem({
+        ...source,
+        cover_alt: cover?.alt_text ?? null,
+      });
+      if (problem) {
+        setBusy(false);
+        toast(problem, "error");
+        return;
+      }
+    }
+
     const payload: Record<string, unknown> = {
       status: publishing ? "published" : "draft",
       publish_at: null,
     };
 
-    if (publishing && !row.published_at) {
+    if (publishing && !source.published_at) {
       payload.published_at = new Date().toISOString();
     }
 
@@ -52,39 +92,29 @@ export default function ArticleRowActions({ row }: { row: Article }) {
       payload.editorial_order = 0;
     }
 
-    const { data: snapshotSource, error: sourceError } = publishing
-      ? await supabase
-          .from("articles")
-          .select("title, subtitle, content")
-          .eq("id", row.id)
-          .single()
-      : { data: null, error: null };
-
-    if (sourceError) {
-      setBusy(false);
-      toast(sourceError.message, "error");
-      return;
-    }
-
-    const { error } = await supabase
+    const { data: changed, error } = await supabase
       .from("articles")
       .update(payload)
-      .eq("id", row.id);
+      .eq("id", row.id)
+      .eq("status", source.status)
+      .eq("updated_at", source.updated_at)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
+    if (error || !changed) {
       setBusy(false);
-      toast(error.message, "error");
+      toast(error?.message ?? "No article was changed. Refresh and try again.", "error");
       return;
     }
 
-    if (publishing && snapshotSource) {
+    if (publishing) {
       const { error: revisionError } = await supabase
         .from("article_revisions")
         .insert({
           article_id: row.id,
-          title: snapshotSource.title,
-          subtitle: snapshotSource.subtitle,
-          content: snapshotSource.content,
+          title: source.title,
+          subtitle: source.subtitle,
+          content: source.content,
           origin: "publish",
         });
 
@@ -97,10 +127,10 @@ export default function ArticleRowActions({ row }: { row: Article }) {
     setConfirming(null);
     revalidateArticle(row.slug);
 
-    if (publishing && !row.published_at) {
+    if (publishing && !source.published_at) {
       const notified = await triggerPublishNotify(row.id);
       if (!notified) {
-        toast("Published. Newsletter delivery is queued for retry.", "info");
+        toast("Published, but the publication email needs attention. Check delivery configuration and retry from the Articles desk.", "error");
       }
     }
 
@@ -171,19 +201,49 @@ export default function ArticleRowActions({ row }: { row: Article }) {
     router.push(`/admin/edit/${created.slug}`);
   }
 
+  async function retryNewsletter() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/newsletter/notify-published", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ articleId: row.id }),
+        credentials: "include",
+      });
+      const result = (await response.json()) as {
+        sent?: number;
+        failed?: number;
+        skipped?: boolean;
+      };
+      if (!response.ok) {
+        toast("Publication email is still failing. Check the sending provider and retry later.", "error");
+      } else if (result.skipped) {
+        toast("This publication email is already complete or being processed.", "info");
+      } else {
+        toast(`Publication email delivered to ${result.sent ?? 0} subscriber${result.sent === 1 ? "" : "s"}.`, "success");
+      }
+    } catch {
+      toast("Could not reach the newsletter service. Retry when connected.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     setBusy(true);
 
-    const { error } = await supabase
+    const { data: deleted, error } = await supabase
       .from("articles")
       .delete()
-      .eq("id", row.id);
+      .eq("id", row.id)
+      .select("id")
+      .maybeSingle();
 
     setBusy(false);
     setConfirming(null);
 
-    if (error) {
-      toast(error.message, "error");
+    if (error || !deleted) {
+      toast(error?.message ?? "No article was deleted. Refresh and try again.", "error");
       return;
     }
 
@@ -194,6 +254,9 @@ export default function ArticleRowActions({ row }: { row: Article }) {
 
   return (
     <div className="pj-row-actions">
+      <Link className="pj-chip-btn pj-row-preview" href={`/admin/preview/${row.id}`}>
+        Preview
+      </Link>
       {confirming === "publish" || confirming === "unpublish" ? (
         <>
           <button type="button" className="pj-chip-btn" onClick={() => void togglePublish()} disabled={busy}>
@@ -217,17 +280,25 @@ export default function ArticleRowActions({ row }: { row: Article }) {
         </button>
       )}
 
-      <button
-        type="button"
-        className="pj-chip-btn"
-        onClick={() => void duplicate()}
-        disabled={busy}
-      >
-        Duplicate
-      </button>
+      <details className="pj-row-more">
+        <summary className="pj-chip-btn">More <span aria-hidden="true">⌄</span></summary>
+        <div className="pj-row-more-panel">
+          <button
+            type="button"
+            className="pj-chip-btn"
+            onClick={() => void duplicate()}
+            disabled={busy}
+          >
+            Duplicate as draft
+          </button>
+          {row.status === "published" && (
+            <button type="button" className="pj-chip-btn" onClick={() => void retryNewsletter()} disabled={busy}>
+              Check / retry letter
+            </button>
+          )}
 
-      {confirming === "delete" ? (
-        <>
+          {confirming === "delete" ? (
+            <>
           <button
             type="button"
             className="pj-chip-btn danger"
@@ -244,17 +315,19 @@ export default function ArticleRowActions({ row }: { row: Article }) {
           >
             Keep
           </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          className="pj-chip-btn danger-ghost"
-          onClick={() => setConfirming("delete")}
-          disabled={busy}
-        >
-          Delete
-        </button>
-      )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className="pj-chip-btn danger-ghost"
+              onClick={() => setConfirming("delete")}
+              disabled={busy}
+            >
+              Delete article…
+            </button>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

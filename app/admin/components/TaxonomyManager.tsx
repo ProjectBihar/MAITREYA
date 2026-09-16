@@ -51,12 +51,12 @@ export default function TaxonomyManager({
       ? { name: clean, bio: bio.trim() || null, slug: slugify(clean) }
       : { name: clean, slug: slugify(clean) };
 
-    const { error } = await supabase.from(kind).insert(payload);
+    const { data: created, error } = await supabase.from(kind).insert(payload).select("id").maybeSingle();
 
     setBusy(false);
 
-    if (error) {
-      toast(error.message, "error");
+    if (error || !created) {
+      toast(error?.message ?? `${label} was not created.`, "error");
       return;
     }
 
@@ -66,21 +66,24 @@ export default function TaxonomyManager({
     router.refresh();
   }
 
-  async function updateField(
-    id: string,
-    field: "name" | "bio",
-    value: string
-  ) {
+  async function updateItem(id: string, nextName: string, nextBio: string) {
+    if (!nextName.trim()) {
+      toast(`${label} name cannot be empty.`, "error");
+      return;
+    }
     setBusy(true);
 
-    const payload: Record<string, unknown> = { [field]: value.trim() || null };
+    const payload: Record<string, unknown> = isAuthors
+      ? { name: nextName.trim(), bio: nextBio.trim() || null }
+      : { name: nextName.trim() };
 
-    const { error } = await supabase.from(kind).update(payload).eq("id", id);
+    const { data: saved, error } = await supabase
+      .from(kind).update(payload).eq("id", id).select("id").maybeSingle();
 
     setBusy(false);
 
-    if (error) {
-      toast(error.message, "error");
+    if (error || !saved) {
+      toast(error?.message ?? "No record was changed. Refresh and try again.", "error");
       return;
     }
 
@@ -100,13 +103,14 @@ export default function TaxonomyManager({
 
     setBusy(true);
 
-    const { error } = await supabase.from(kind).delete().eq("id", item.id);
+    const { data: deleted, error } = await supabase
+      .from(kind).delete().eq("id", item.id).select("id").maybeSingle();
 
     setBusy(false);
     setConfirming(null);
 
-    if (error) {
-      toast(error.message, "error");
+    if (error || !deleted) {
+      toast(error?.message ?? "Nothing was removed. Refresh and try again.", "error");
       return;
     }
 
@@ -155,12 +159,7 @@ export default function TaxonomyManager({
                 onAskDelete={() => setConfirming(item.id)}
                 onCancelDelete={() => setConfirming(null)}
                 onDelete={() => void remove(item)}
-                onSaveName={(value) => void updateField(item.id, "name", value)}
-                onSaveBio={
-                  isAuthors
-                    ? (value) => void updateField(item.id, "bio", value)
-                    : undefined
-                }
+                onSave={(nextName, nextBio) => void updateItem(item.id, nextName, nextBio)}
               />
             </li>
           ))}
@@ -178,8 +177,7 @@ function EditableRow({
   onAskDelete,
   onCancelDelete,
   onDelete,
-  onSaveName,
-  onSaveBio,
+  onSave,
 }: {
   item: TaxonomyItem;
   isAuthors: boolean;
@@ -188,8 +186,7 @@ function EditableRow({
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onDelete: () => void;
-  onSaveName: (value: string) => void;
-  onSaveBio: ((value: string) => void) | undefined;
+  onSave: (name: string, bio: string) => void;
 }) {
   const [nameDraft, setNameDraft] = useState(item.name);
   const [bioDraft, setBioDraft] = useState(item.bio ?? "");
@@ -229,8 +226,7 @@ function EditableRow({
               className="btn-primary"
               disabled={busy}
               onClick={() => {
-                onSaveName(nameDraft);
-                if (bioDirty && onSaveBio) onSaveBio(bioDraft);
+                onSave(nameDraft, bioDraft);
               }}
             >
               Save

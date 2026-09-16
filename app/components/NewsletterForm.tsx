@@ -15,6 +15,7 @@ export default function NewsletterForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
+    setMessage("Subscribing…");
 
     const form = e.currentTarget;
     const email =
@@ -42,7 +43,6 @@ export default function NewsletterForm() {
         setMessage(
           data.message ?? "You're on the list."
         );
-        form.reset();
       } else {
         setStatus("error");
         setMessage(
@@ -87,16 +87,8 @@ export default function NewsletterForm() {
       {status !== "idle" && (
         <p
           id="newsletter-message"
-          className="newsletter-status"
+          className={`newsletter-status form-status form-status--${status === "success" ? "success" : status === "error" ? "error" : "pending"}`}
           role="status"
-          style={{
-            marginTop: "12px",
-            fontSize: "14px",
-            color:
-              status === "success"
-                ? "#2d6a4f"
-                : "#c1121f",
-          }}
         >
           {message}
         </p>

@@ -20,6 +20,7 @@ export default function PublishDueOnLoad() {
         return (await response.json()) as {
           promoted?: number;
           retried?: number;
+          reconciled?: number;
           newsletter?: { failed?: number };
         };
       })
@@ -32,7 +33,7 @@ export default function PublishDueOnLoad() {
             result.newsletter?.failed ? "error" : "success"
           );
           router.refresh();
-        } else if (result.retried && result.newsletter?.failed) {
+        } else if ((result.retried || result.reconciled) && result.newsletter?.failed) {
           toast("A publication email retry still needs attention.", "error");
         }
       })

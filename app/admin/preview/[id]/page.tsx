@@ -178,7 +178,7 @@ export default async function ArticlePreviewPage({
               <p className="kicker">
                 {category?.name
                   ? category.name.toUpperCase()
-                  : "PROJECT BIHAR JOURNAL"}
+                  : "MAITREYA"}
               </p>
 
               <h1>{typedArticle.title}</h1>

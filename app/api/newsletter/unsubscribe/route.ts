@@ -24,13 +24,19 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${BASE_URL}/newsletter/unsubscribed?error=1`);
   }
 
-  await supabase
+  const { data: unsubscribed, error: updateError } = await supabase
     .from("newsletter_subscribers")
     .update({
       status: "unsubscribed",
       unsubscribed_at: new Date().toISOString(),
     })
-    .eq("id", row.id);
+    .eq("id", row.id)
+    .select("id")
+    .maybeSingle();
+
+  if (updateError || !unsubscribed) {
+    return NextResponse.redirect(`${BASE_URL}/newsletter/unsubscribed?error=1`);
+  }
 
   return NextResponse.redirect(`${BASE_URL}/newsletter/unsubscribed`);
 }

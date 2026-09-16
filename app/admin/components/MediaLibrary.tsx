@@ -29,7 +29,7 @@ type Draft = {
  * Media library: multi-upload, inline metadata editing, and
  * delete guarded by a usage scan across articles.
  */
-export default function MediaLibrary({ items }: { items: MediaItem[] }) {
+export default function MediaLibrary({ items, total }: { items: MediaItem[]; total: number }) {
   const router = useRouter();
   const supabase = createClient() as SupabaseClient;
 
@@ -65,7 +65,7 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
       }
 
       if (!isAllowedImageUpload(file)) {
-        toast(`Skipped ${file.name} — SVG not allowed.`, "error");
+        toast(`Skipped ${file.name} — use JPG, PNG, WebP or GIF.`, "error");
         continue;
       }
 
@@ -92,6 +92,7 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
 
     if (ok > 0) {
       toast(`${ok} image${ok === 1 ? "" : "s"} added to the library.`, "success");
+      router.push("/admin/media");
       router.refresh();
     }
   }
@@ -99,17 +100,19 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
   async function saveMeta(item: MediaItem) {
     const draft = draftFor(item);
 
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from("media")
       .update({
         alt_text: draft.alt.trim() || null,
         caption: draft.caption.trim() || null,
         credit: draft.credit.trim() || null,
       })
-      .eq("id", item.id);
+      .eq("id", item.id)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
-      toast(error.message, "error");
+    if (error || !saved) {
+      toast(error?.message ?? "No image metadata was changed. Refresh and retry.", "error");
       return;
     }
 
@@ -167,24 +170,43 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
       return;
     }
 
+    // Delete the database reference first. The database trigger rechecks
+    // cover/inline use at mutation time; a storage failure then leaves an
+    // orphan file, not a broken article or library record.
+    const { data: deleted, error: rowError } = await supabase
+      .from("media")
+      .delete()
+      .eq("id", item.id)
+      .select("id")
+      .maybeSingle();
+
+    setConfirming(null);
+
+    if (rowError || !deleted) {
+      toast(rowError?.message ?? "Image was not deleted. Refresh and try again.", "error");
+      return;
+    }
+
     const { error: storageError } = await supabase.storage
       .from("article-images")
       .remove([item.storage_path]);
     if (storageError) {
-      setConfirming(null);
-      toast(storageError.message, "error");
-      return;
-    }
-
-    const { error: rowError } = await supabase
-      .from("media")
-      .delete()
-      .eq("id", item.id);
-
-    setConfirming(null);
-
-    if (rowError) {
-      toast(`File removed, but the library record remains: ${rowError.message}. Refresh and retry.`, "error");
+      const { error: restoreError } = await supabase.from("media").insert({
+        id: item.id,
+        filename: item.filename,
+        storage_path: item.storage_path,
+        alt_text: item.alt_text,
+        caption: item.caption,
+        credit: item.credit,
+        ...(item.createdAt ? { created_at: item.createdAt } : {}),
+      });
+      toast(
+        restoreError
+          ? "Storage cleanup failed and the library record could not be restored. The file may remain in Storage; inspect it before reuse."
+          : "Storage cleanup failed. The image remains in the library; retry deletion later.",
+        "error"
+      );
+      router.refresh();
       return;
     }
 
@@ -198,7 +220,7 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           multiple
           hidden
           onChange={(event) => void handleFiles(event)}
@@ -213,7 +235,7 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
           {uploading ? "Uploading…" : "+ Upload images"}
         </button>
 
-        <span className="pj-stats">{items.length} in library</span>
+        <span className="pj-stats">{total} in library</span>
       </div>
 
       {items.length === 0 ? (

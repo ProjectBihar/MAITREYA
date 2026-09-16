@@ -24,15 +24,25 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${BASE_URL}/newsletter/confirmed?error=1`);
   }
 
+  if (row.status === "unsubscribed") {
+    return NextResponse.redirect(`${BASE_URL}/newsletter/confirmed?error=1`);
+  }
+
   if (row.status !== "confirmed") {
-    await supabase
+    const { data: confirmed, error: updateError } = await supabase
       .from("newsletter_subscribers")
       .update({
         status: "confirmed",
         confirmed_at: new Date().toISOString(),
         confirm_token: null,
       })
-      .eq("id", row.id);
+      .eq("id", row.id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (updateError || !confirmed) {
+      return NextResponse.redirect(`${BASE_URL}/newsletter/confirmed?error=1`);
+    }
   }
 
   return NextResponse.redirect(`${BASE_URL}/newsletter/confirmed`);

@@ -56,8 +56,8 @@ Agents must consult this log BEFORE changing architecture.
 - **Status:** Adopted.
 
 ## D-12 · 2026-08-23 — Admin authorization: env allowlist
-- **Decision:** `/admin/*` requires session email in `ADMIN_EMAILS`. Graceful degrade when unset.
-- **Status:** Implemented. Configured: abhishekiitd267@gmail.com, activenewly@gmail.com.
+- **Decision:** Superseded by D-27: the founder's `app_metadata.maitreya_admin=true` claim is the single admin authority across the app and database. `ADMIN_EMAILS` remains only for contact messages.
+- **Status:** Updated; founder must keep exactly one claimed account.
 
 ## D-13 · 2026-08-23 — Content-format transition: dual-format read, self-healing writes
 - **Decision:** renderer supports both legacy block arrays AND Tiptap JSON indefinitely.
@@ -96,7 +96,7 @@ Agents must consult this log BEFORE changing architecture.
 - **Status:** Adopted. Phase 4 complete.
 
 ## D-21 · 2026-08-23 — Performance architecture: public client + ISR + beacon views
-- **Decision:** (1) New cookie-free `lib/supabase/public.ts` client for all public read paths — the SSR cookie client's `cookies()` call was silently forcing dynamic rendering everywhere. (2) Homepage + article pages run ISR at `revalidate = 60`. (3) Instant invalidation via `/api/revalidate` POST (auth mirrors middleware ADMIN_EMAILS contract), fired from admin writes. (4) View counting moved from server render to `<ViewCounter />` client beacon → `/api/views` so cached pages don't freeze counters. (5) Homepage editorial ordering computed in SQL, bounded `.limit(50)`.
+- **Decision:** (1) New cookie-free `lib/supabase/public.ts` client for all public read paths — the SSR cookie client's `cookies()` call was silently forcing dynamic rendering everywhere. (2) Homepage + article pages run ISR at `revalidate = 60`. (3) Instant invalidation via `/api/revalidate` POST (auth now mirrors the shared admin claim), fired from admin writes. (4) View counting moved from server render to `<ViewCounter />` client beacon → `/api/views` so cached pages don't freeze counters. (5) Homepage editorial ordering computed in SQL, bounded `.limit(50)`.
 - **Rationale:** biggest CWV levers first; publish→live latency drops from "next request after rebuild" to instant; bounded query removes the table-scan time bomb.
 - **Tradeoffs:** listing pages (archive/sections/authors/search) remain dynamic because pagination is searchParams-driven — revisit if they need caching; a saved draft can take up to 60s to appear publicly if the revalidate call fails (fire-and-forget by design).
 - **Status:** Adopted. Phase 5 complete.
@@ -117,12 +117,41 @@ Agents must consult this log BEFORE changing architecture.
 - **Rationale:** 120 automated checks were insufficient — the authenticated lifecycle (the core editorial workflow) had zero automated coverage. The slash-menu bug caused silent failures inside list items. All fixes maintain backward compatibility with missing migrations (graceful fallbacks).
 - **Status:** Adopted. Migrations 0003+0005 pending founder apply.
 
-## D-25 � 2026-08-23 � Cover-pipeline integrity rules
-- **Decision:** (1) A freshly-uploaded cover is rolled back ONLY when the article write itself fails; featured-RPC or revision-snapshot failures must never destroy a live media link. (2) QA must verify server truth, not UI echoes � qa-auth now asserts articles.cover_image_id in the DB, media.alt_text/credit equal the typed values, and storage serves the publicUrl with HTTP 200, plus a no-duplicate-upload regression on resave. (3) Client state is treated as volatile: beforeunload guard when dirty; success toasts name cover upload explicitly.
+## D-25 · 2026-08-23 — Cover-pipeline integrity rules
+- **Decision:** (1) A freshly-uploaded cover is rolled back ONLY when the article write itself fails; featured-RPC or revision-snapshot failures must never destroy a live media link. (2) QA must verify server truth, not UI echoes — qa-auth now asserts articles.cover_image_id in the DB, media.alt_text/credit equal the typed values, and storage serves the publicUrl with HTTP 200, plus a no-duplicate-upload regression on resave. (3) Client state is treated as volatile: beforeunload guard when dirty; success toasts name cover upload explicitly.
 - **Rationale:** a founder cover upload was silently lost (save ran without the attached file after hot-reload state loss) and every prior suite stayed green because the cover check asserted literal true. Silent data loss is the worst editorial failure mode.
-- **Status:** Adopted. qa-auth 90/90 � qa-public 43/43 � build green.
+- **Status:** Adopted. qa-auth 90/90 · qa-public 43/43 · build green.
 
-## D-26 � 2026-08-27 ? Most Read ranks unique human views, not raw hits
+## D-26 · 2026-08-27 — Most Read ranks unique human views, not raw hits
 - **Decision:** Keep `articles.view_count` as the ranking column. Record views through `/api/views` only when the reader is visible, not a bot, and not rate-limited. Persist a hashed `(article, viewer, UTC day)` receipt in `article_view_receipts` (migration 0009) so refresh/spam cannot inflate the rail. Homepage Most Read is a dedicated query excluding the lead, with recency fallback if `view_count` is missing or all zeros.
 - **Rationale:** A Most Read rail that repeats the lead or counts crawlers is fake social proof. Unique-per-day is honest at this scale without storing IPs.
 - **Status:** Adopted. Founder must apply `0009_most_read_pipeline.sql` in Supabase (0002 still required).
+
+## D-27 · 2026-09-16 — Database-enforced single administrator
+- **Decision:** editorial table policies, revision policies, Storage writes, editorial-order RPCs, Next.js pages, and admin APIs all require the Supabase JWT app-metadata claim `maitreya_admin=true`.
+- **Rationale:** application middleware cannot protect direct Supabase calls. One founder is the only intended writer.
+- **Status:** Implemented in migrations 0010/0012; claim must be assigned before access.
+
+## D-28 · 2026-09-16 — First-publication newsletter with durable delivery state
+- **Decision:** publishing immediately sends once per article. Completion is recorded only after every confirmed recipient succeeds; per-recipient successes survive retries.
+- **Rationale:** Substack-like immediacy without a pre-send lock that can permanently suppress failed or partial delivery.
+- **Status:** Implemented in migration 0010 and `lib/newsletter/notify-publish.ts`.
+
+## D-29 · 2026-09-16 — Homepage curation contract
+- **Decision:** curated position 1 is the unique lead; positions 2–4 are manually selected supporting stories; a smaller latest tier follows.
+- **Rationale:** the front page must communicate judgement rather than expose an equal-weight database feed.
+- **Status:** Implemented.
+
+## D-30 · 2026-09-16 — Optional formal endnotes in native Tiptap JSON
+- **Decision:** editors may insert linked inline footnote markers and a numbered endnotes block. Articles that do not need notes remain unchanged.
+- **Rationale:** serious essays need durable citations, but notes remain an editorial choice.
+- **Status:** Implemented with MIT-core custom Tiptap nodes.
+
+## D-31 · 2026-09-16 — Restore the continuous homepage grid
+- **Decision:** retain the unique lead and manual ordering for positions 2–4,
+  but show every non-lead story in one uninterrupted, equal-treatment grid.
+  Remove the separate “In This Issue” and “Latest” tiers and the desktop
+  section rail, following the founder's reference screenshot.
+- **Rationale:** the original quieter grid better matches MAITREYA's editorial
+  identity; explicit tier labels and mismatched card sizes felt over-designed.
+- **Status:** Implemented, superseding the tier presentation in D-29.

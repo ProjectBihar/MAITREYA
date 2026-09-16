@@ -42,20 +42,34 @@ export async function POST(request: Request) {
   }
 
   // 2. Snapshot current live state (pre-restore) — restore is undoable.
-  const { data: current } = await supabase
+  const { data: current, error: currentError } = await supabase
     .from("articles")
-    .select("title, subtitle, content")
+    .select("title, subtitle, content, updated_at")
     .eq("id", revision.article_id)
     .single();
 
-  if (current) {
-    await supabase.from("article_revisions").insert({
+  if (currentError || !current) {
+    return NextResponse.json(
+      { error: currentError?.message ?? "current article not found" },
+      { status: 500 }
+    );
+  }
+
+  const { error: snapshotError } = await supabase
+    .from("article_revisions")
+    .insert({
       article_id: revision.article_id,
       title: current.title,
       subtitle: current.subtitle,
       content: current.content,
       origin: "pre-restore",
     });
+
+  if (snapshotError) {
+    return NextResponse.json(
+      { error: "Could not create the safety snapshot; restore was cancelled." },
+      { status: 500 }
+    );
   }
 
   // 3. Apply the revision.
@@ -67,13 +81,14 @@ export async function POST(request: Request) {
       content: revision.content,
     })
     .eq("id", revision.article_id)
+    .eq("updated_at", current.updated_at)
     .select("slug")
-    .single();
+    .maybeSingle();
 
   if (applyError || !updated) {
     return NextResponse.json(
-      { error: applyError?.message ?? "restore failed" },
-      { status: 500 }
+      { error: applyError?.message ?? "The article changed while restoring. Reload and review the newer version before retrying." },
+      { status: applyError ? 500 : 409 }
     );
   }
 

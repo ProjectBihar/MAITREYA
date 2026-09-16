@@ -7,41 +7,18 @@ export default function NotFound() {
     <main id="main-content">
       <PublicHeader />
 
-      <section
-        className="publication-width"
-        style={{
-          padding: "120px 0",
-          textAlign: "center",
-        }}
-      >
+      <section className="publication-width publication-state-page">
         <p className="kicker">MAITREYA</p>
 
-        <h1 style={{ fontSize: "48px", margin: "16px 0" }}>
+        <h1>
           404
         </h1>
 
-        <p
-          style={{
-            fontSize: "18px",
-            color: "var(--muted)",
-            marginBottom: "32px",
-          }}
-        >
+        <p className="publication-state-copy">
           The page you&apos;re looking for doesn&apos;t exist.
         </p>
 
-        <Link
-          href="/"
-          style={{
-            display: "inline-block",
-            padding: "12px 24px",
-            border: "1px solid var(--ink)",
-            borderRadius: "2px",
-            fontSize: "14px",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-          }}
-        >
+        <Link href="/" className="publication-state-action">
           Return to the Journal
         </Link>
       </section>

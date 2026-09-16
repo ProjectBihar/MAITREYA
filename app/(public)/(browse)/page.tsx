@@ -41,13 +41,10 @@ export default async function Home() {
   const leadPromise = leadRowPromise.then((row) =>
     row ? hydrateLeadArticle(row) : null
   );
-  const gridPromise = Promise.all([leadRowPromise, editorPicksPromise]).then(
-    ([row, editorPicks]) =>
-      fetchHomeStoryGrid(
-        [row?.id, ...editorPicks.map((story) => story.id)].filter(
-          (id): id is string => Boolean(id)
-        )
-      )
+  const gridPromise = leadRowPromise.then((row) =>
+    fetchHomeStoryGrid(
+      [row?.id].filter((id): id is string => Boolean(id))
+    )
   );
 
   return (

@@ -33,6 +33,7 @@ export default function CommandPalette() {
   const [hits, setHits] = useState<ArticleHit[]>([]);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -51,12 +52,37 @@ export default function CommandPalette() {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setActive(0);
-      setHits([]);
-      requestAnimationFrame(() => inputRef.current?.focus());
+    if (!open) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    setQuery("");
+    setActive(0);
+    setHits([]);
+    requestAnimationFrame(() => inputRef.current?.focus());
+
+    function containFocus(event: KeyboardEvent) {
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>("input, button, a[href]") ?? []
+      ).filter((element) => !element.hasAttribute("disabled"));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialogRef.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
+    document.addEventListener("keydown", containFocus);
+    return () => {
+      document.removeEventListener("keydown", containFocus);
+      previousFocus?.focus();
+    };
   }, [open]);
 
   /* Debounced article search */
@@ -146,7 +172,7 @@ export default function CommandPalette() {
         aria-hidden="true"
       />
 
-      <div className="pj-palette" role="dialog" aria-label="Command palette">
+      <div ref={dialogRef} className="pj-palette" role="dialog" aria-modal="true" aria-label="Command palette">
         <input
           ref={inputRef}
           className="pj-palette-input"

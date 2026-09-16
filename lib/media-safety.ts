@@ -2,28 +2,19 @@
  * Phase 0 — block SVG uploads and unsafe image URLs in public HTML.
  */
 
-const BLOCKED_UPLOAD_TYPES = new Set([
-  "image/svg+xml",
-  "image/svg",
-]);
+const ALLOWED_UPLOAD_TYPES: Record<string, string[]> = {
+  "image/jpeg": ["jpg", "jpeg"],
+  "image/png": ["png"],
+  "image/webp": ["webp"],
+  "image/gif": ["gif"],
+};
 
 /** Rejects SVG and non-image uploads before Storage write. */
 export function isAllowedImageUpload(file: File): boolean {
-  if (!file.type.startsWith("image/")) {
-    return false;
-  }
-
-  if (BLOCKED_UPLOAD_TYPES.has(file.type.toLowerCase())) {
-    return false;
-  }
-
+  const extensions = ALLOWED_UPLOAD_TYPES[file.type.toLowerCase()];
+  if (!extensions) return false;
   const ext = file.name.split(".").pop()?.toLowerCase();
-
-  if (ext === "svg") {
-    return false;
-  }
-
-  return true;
+  return Boolean(ext && extensions.includes(ext));
 }
 
 /** Only https image URLs; blocks data:, javascript:, and .svg assets. */

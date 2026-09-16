@@ -1,6 +1,6 @@
 # Editorial Strategy
 
-**Last updated:** 2026-08-23
+**Last updated:** 2026-09-16
 Design target: a solo-founder newsroom that can scale to a small team without
 rearchitecting. Benchmark: Aeon's calm essayism + Economist's evidentiary discipline.
 
@@ -52,11 +52,11 @@ Editorial rule: one primary category per piece (drives section placement); tags 
 
 ## 5. Search & discovery loops
 
-1. **Homepage curation:** featured flag + editorial order = the front page is an editorial act, not an algorithm feed.
+1. **Homepage curation:** position 1 is the unique lead; positions 2–4 are manually ordered first in the continuous story grid, followed by recent stories. Do not split that grid into labeled “In This Issue” and “Latest” tiers.
 2. **Section ecosystems:** category pages + related-by-category keep readers in-topic.
 3. **Most Read:** real view counter feeds social-proof placement.
 4. **Search:** client-side over small index first (Phase 3).
-5. **Newsletter:** weekly digest of new pieces — the retention engine.
+5. **Newsletter:** immediate email on first publication only — the retention engine.
 6. **Off-site:** OG images + RSS make every piece travel well.
 
 ## 6. Reader engagement ladder

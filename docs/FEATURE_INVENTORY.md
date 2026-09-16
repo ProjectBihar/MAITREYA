@@ -1,6 +1,6 @@
 # Feature Inventory
 
-**Last updated:** 2026-08-23 (post Phase 3 + shared types + newsletter infrastructure)
+**Last updated:** 2026-09-16 (post-audit integrity + editorial refinement)
 Status legend: **Complete** · **Partial** (works but flawed) · **Missing** (not built) · **Designed** (spec locked, not yet coded)
 
 | # | Feature | Status | Description | Location |
@@ -18,12 +18,12 @@ Status legend: **Complete** · **Partial** (works but flawed) · **Missing** (no
 | 11 | Social follow links | Complete | Hardcoded X/Twitter URL | `app/components/PublicHeader.tsx` |
 | 12 | Share buttons | Missing | Three literal ◯ characters | `app/journal/[slug]/page.tsx` |
 | 13 | Newsletter capture form | Complete | Client form → API route → DB insert; dormant (no provider yet) | `app/components/NewsletterForm.tsx`, `app/api/newsletter/route.ts` |
-| 14 | Newsletter send-on-publish | Designed | Route Handler trigger + idempotency flag + provider abstraction | Phase 6 (D-06/D-07) |
+| 14 | Newsletter send-on-publish | Complete | Immediate first-publication send with per-recipient retry state | `lib/newsletter/notify-publish.ts`, migration 0010 |
 | 15 | Footer | Complete | Logo, tagline, explore/follow links | `app/components/Footer.tsx` |
 | 16 | Reading time estimate | Complete | Computed from word count at render time | `lib/content-model.ts` |
 | 17 | Reading progress bar | Complete | rAF-throttled scroll tracker | `app/components/ReadingProgress.tsx` |
 | 18 | Drop caps / pull-quote typography | Complete | CSS drop-cap on opening paragraph; blockquote styling | `app/globals.css` |
-| 19 | Footnotes | Missing | Not in content schema; deferred (TD-19) | — |
+| 19 | Footnotes | Complete | Optional linked inline markers + numbered endnotes/backlinks | `FootnoteReference.ts`, `FootnotesBlock.ts`, `lib/render-content.tsx` |
 | 20 | Search | Complete | Server-side `ilike` over titles + standfirsts | `app/search/page.tsx` |
 | 21 | Category archive pages | Complete | `/journal/category/[slug]` with pagination | `app/journal/category/[slug]/page.tsx` |
 | 22 | Author profile pages | Complete | `/authors/[slug]` with bio, avatar, articles | `app/authors/[slug]/page.tsx` |
@@ -35,7 +35,7 @@ Status legend: **Complete** · **Partial** (works but flawed) · **Missing** (no
 | 28 | JSON-LD NewsArticle schema | Missing | — | Phase 4 |
 | 29 | Custom 404 / error / loading boundaries | Missing | Default Next pages in use | Phase 4 |
 | 30 | Admin login (email/password) | Complete | LoginForm with `?next=` + `?denied=1` support | `app/admin/login/LoginForm.tsx` |
-| 31 | Admin session gate middleware | Complete | `ADMIN_EMAILS` allowlist with graceful degrade (D-12) | `middleware.ts` |
+| 31 | Admin session gate middleware | Complete | JWT admin claim, matched by API and RLS (D-27) | `middleware.ts` |
 | 32 | Sign out | Complete | `SignOutButton.tsx` | `app/admin/SignOutButton.tsx` |
 | 33 | Admin dashboard listing | Complete | Cover thumbnails, status chips, filter tabs, search-as-filter | `app/admin/(shell)/page.tsx` |
 | 34 | Create article (Tiptap) | Complete | Bubble/slash menus, inline images, autosave, ⌘S/⌘↵ | `app/admin/components/ArticleForm.tsx` |

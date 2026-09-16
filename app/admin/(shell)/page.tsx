@@ -1,66 +1,13 @@
 import Link from "next/link";
-import { revalidatePath } from "next/cache";
 import { createClient } from "../../../lib/supabase/server";
 import type { DashboardRow } from "../../../lib/types";
 import DashboardTable from "../components/DashboardTable";
-import SignOutButton from "../SignOutButton";
+import PublishDueOnLoad from "../components/PublishDueOnLoad";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
   const supabase = createClient();
-
-  /*
-   * Lazy-eval scheduler (Phase 7): every dashboard visit promotes any
-   * drafts whose publish_at has passed. ₹0 cron-free — the founder's
-   * own routine is the clock.
-   */
-  let promotedCount = 0;
-
-  try {
-    const { data: due } = await supabase
-      .from("articles")
-      .select("id, slug, title, subtitle, content")
-      .eq("status", "draft")
-      .not("publish_at", "is", null)
-      .lte("publish_at", new Date().toISOString())
-      .limit(20);
-
-    for (const row of due ?? []) {
-      const r = row as {
-        id: string;
-        slug: string;
-        title: string;
-        subtitle: string | null;
-        content: unknown;
-      };
-
-      const { error: upErr } = await supabase
-        .from("articles")
-        .update({ status: "published", published_at: new Date().toISOString() })
-        .eq("id", r.id);
-
-      if (upErr) continue;
-
-      await supabase.from("article_revisions").insert({
-        article_id: r.id,
-        title: r.title,
-        subtitle: r.subtitle,
-        content: r.content,
-        origin: "publish",
-      });
-
-      promotedCount++;
-      revalidatePath(`/journal/${r.slug}`);
-    }
-
-    if (promotedCount > 0) {
-      revalidatePath("/");
-      revalidatePath("/journal");
-    }
-  } catch {
-    /* promotion is best-effort; dashboard must always render */
-  }
 
   /*
    * Full select includes Phase 7 fields. If migration 0005 hasn't been
@@ -186,16 +133,15 @@ export default async function AdminDashboard() {
 
   return (
     <div className="pj-page pj-page-wide">
+      <PublishDueOnLoad />
       <header className="pj-page-head pj-dash-head">
         <div>
-          <p className="admin-eyebrow">PROJECT BIHAR JOURNAL</p>
+          <p className="admin-eyebrow">MAITREYA EDITORIAL</p>
 
-          <h1>Editorial dashboard</h1>
+          <h1>Articles</h1>
 
           <p className="pj-page-sub">
             Write, organise and publish the journal.
-            {promotedCount > 0 &&
-              ` ${promotedCount} scheduled article${promotedCount > 1 ? "s" : ""} just went live.`}
           </p>
         </div>
 
@@ -204,7 +150,6 @@ export default async function AdminDashboard() {
             + New article
           </Link>
 
-          <SignOutButton />
         </div>
       </header>
 

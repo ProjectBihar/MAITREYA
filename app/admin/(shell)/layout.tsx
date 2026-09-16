@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import SignOutButton from "../SignOutButton";
 import ToastHost from "../components/Toasts";
 import CommandPalette from "../components/CommandPalette";
+import AdminNavigation from "../components/AdminNavigation";
 
 export default function AdminShellLayout({
   children,
@@ -17,30 +18,10 @@ export default function AdminShellLayout({
       <aside className="pj-sidebar">
         <Link href="/admin" className="pj-sidebar-brand">
           MAITREYA
-          <small>H-panel</small>
+          <small>Editorial</small>
         </Link>
 
-        <nav className="pj-sidebar-nav" aria-label="Admin">
-          <Link href="/admin">
-            <span aria-hidden="true">▤</span> Dashboard
-          </Link>
-
-          <Link href="/admin/new">
-            <span aria-hidden="true">✎</span> New article
-          </Link>
-
-          <Link href="/admin/media">
-            <span aria-hidden="true">▦</span> Media
-          </Link>
-
-          <Link href="/admin/authors">
-            <span aria-hidden="true">✒</span> Authors
-          </Link>
-
-          <Link href="/admin/sections">
-            <span aria-hidden="true">§</span> Sections
-          </Link>
-        </nav>
+        <AdminNavigation />
 
         <div className="pj-sidebar-foot">
           <SignOutButton />

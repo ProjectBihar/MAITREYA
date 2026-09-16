@@ -75,10 +75,6 @@ export default function TaxonomyManager({
 
     const payload: Record<string, unknown> = { [field]: value.trim() || null };
 
-    if (field === "name" && !isAuthors) {
-      payload.slug = slugify(value);
-    }
-
     const { error } = await supabase.from(kind).update(payload).eq("id", id);
 
     setBusy(false);

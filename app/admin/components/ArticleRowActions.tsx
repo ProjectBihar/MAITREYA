@@ -14,14 +14,15 @@ import { toast } from "./Toasts";
  */
 async function triggerPublishNotify(articleId: string) {
   try {
-    await fetch("/api/newsletter/notify-published", {
+    const response = await fetch("/api/newsletter/notify-published", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ articleId }),
       credentials: "include",
     });
+    return response.ok;
   } catch {
-    // silent
+    return false;
   }
 }
 
@@ -29,7 +30,7 @@ export default function ArticleRowActions({ row }: { row: Article }) {
   const router = useRouter();
   const supabase = createClient() as SupabaseClient;
 
-  const [confirming, setConfirming] = useState<"delete" | null>(null);
+  const [confirming, setConfirming] = useState<"delete" | "publish" | "unpublish" | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function togglePublish() {
@@ -39,6 +40,7 @@ export default function ArticleRowActions({ row }: { row: Article }) {
 
     const payload: Record<string, unknown> = {
       status: publishing ? "published" : "draft",
+      publish_at: null,
     };
 
     if (publishing && !row.published_at) {
@@ -50,25 +52,59 @@ export default function ArticleRowActions({ row }: { row: Article }) {
       payload.editorial_order = 0;
     }
 
+    const { data: snapshotSource, error: sourceError } = publishing
+      ? await supabase
+          .from("articles")
+          .select("title, subtitle, content")
+          .eq("id", row.id)
+          .single()
+      : { data: null, error: null };
+
+    if (sourceError) {
+      setBusy(false);
+      toast(sourceError.message, "error");
+      return;
+    }
+
     const { error } = await supabase
       .from("articles")
       .update(payload)
       .eq("id", row.id);
 
-    setBusy(false);
-
     if (error) {
+      setBusy(false);
       toast(error.message, "error");
       return;
     }
 
+    if (publishing && snapshotSource) {
+      const { error: revisionError } = await supabase
+        .from("article_revisions")
+        .insert({
+          article_id: row.id,
+          title: snapshotSource.title,
+          subtitle: snapshotSource.subtitle,
+          content: snapshotSource.content,
+          origin: "publish",
+        });
+
+      if (revisionError) {
+        toast("Published, but the safety snapshot failed.", "error");
+      }
+    }
+
     toast(publishing ? "Published." : "Unpublished — back to draft.", "success");
+    setConfirming(null);
     revalidateArticle(row.slug);
 
     if (publishing && !row.published_at) {
-      void triggerPublishNotify(row.id);
+      const notified = await triggerPublishNotify(row.id);
+      if (!notified) {
+        toast("Published. Newsletter delivery is queued for retry.", "info");
+      }
     }
 
+    setBusy(false);
     router.refresh();
   }
 
@@ -158,14 +194,28 @@ export default function ArticleRowActions({ row }: { row: Article }) {
 
   return (
     <div className="pj-row-actions">
-      <button
-        type="button"
-        className="pj-chip-btn"
-        onClick={() => void togglePublish()}
-        disabled={busy}
-      >
-        {row.status === "published" ? "Unpublish" : "Publish"}
-      </button>
+      {confirming === "publish" || confirming === "unpublish" ? (
+        <>
+          <button type="button" className="pj-chip-btn" onClick={() => void togglePublish()} disabled={busy}>
+            Confirm {confirming}
+          </button>
+          <button type="button" className="pj-chip-btn" onClick={() => setConfirming(null)} disabled={busy}>
+            Keep current state
+          </button>
+          {confirming === "publish" && !row.published_at && (
+            <span className="pj-row-action-note">First publication sends the letter.</span>
+          )}
+        </>
+      ) : (
+        <button
+          type="button"
+          className="pj-chip-btn"
+          onClick={() => setConfirming(row.status === "published" ? "unpublish" : "publish")}
+          disabled={busy}
+        >
+          {row.status === "published" ? "Unpublish" : "Publish"}
+        </button>
+      )}
 
       <button
         type="button"

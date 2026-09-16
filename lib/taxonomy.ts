@@ -10,10 +10,12 @@ export type PublicSection = {
 async function loadSections(): Promise<PublicSection[]> {
   const supabase = createPublicClient();
 
-  const { data: categories } = await supabase
+  const { data: categories, error } = await supabase
     .from("categories")
     .select("id, name, slug")
     .order("name");
+
+  if (error) throw error;
 
   return ((categories ?? []) as PublicSection[]).filter((section) => section.slug);
 }

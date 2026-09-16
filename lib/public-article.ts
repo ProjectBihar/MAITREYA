@@ -27,11 +27,10 @@ export const getPublishedArticle = cache(async (slug: string) => {
     .select(ARTICLE_SELECT)
     .eq("slug", slug)
     .eq("status", "published")
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    return null;
-  }
+  if (error) throw error;
+  if (!data) return null;
 
   return data as Article;
 });
@@ -39,12 +38,14 @@ export const getPublishedArticle = cache(async (slug: string) => {
 export async function getPublishedArticleSlugs(limit = 500): Promise<string[]> {
   const supabase = createPublicClient();
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("articles")
     .select("slug")
     .eq("status", "published")
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(limit);
+
+  if (error) throw error;
 
   return ((data ?? []) as Array<{ slug: string }>)
     .map((row) => row.slug)

@@ -46,32 +46,38 @@ export async function resolveAuthorByPublicSlug(
   const decoded = decodeURIComponent(publicSlug).trim();
   const normalized = slugify(decoded);
 
-  const { data: bySlug } = await supabase
+  const { data: bySlug, error: bySlugError } = await supabase
     .from("authors")
     .select("id, name, bio, avatar_url, slug")
     .eq("slug", decoded)
     .maybeSingle();
+
+  if (bySlugError) throw bySlugError;
 
   if (bySlug) {
     return rowToAuthor(bySlug as Record<string, unknown>);
   }
 
   if (normalized !== decoded) {
-    const { data: byNormalized } = await supabase
+    const { data: byNormalized, error: normalizedError } = await supabase
       .from("authors")
       .select("id, name, bio, avatar_url, slug")
       .eq("slug", normalized)
       .maybeSingle();
+
+    if (normalizedError) throw normalizedError;
 
     if (byNormalized) {
       return rowToAuthor(byNormalized as Record<string, unknown>);
     }
   }
 
-  const { data: authors } = await supabase
+  const { data: authors, error: fallbackError } = await supabase
     .from("authors")
     .select("id, name, bio, avatar_url, slug")
     .limit(200);
+
+  if (fallbackError) throw fallbackError;
 
   const match = ((authors ?? []) as Array<Record<string, unknown>>).find(
     (author) => matchesPublicSlug(author, decoded)
@@ -84,11 +90,13 @@ export async function getAuthorById(
   supabase: AppSupabase,
   authorId: string
 ): Promise<PublicAuthor | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("authors")
     .select("id, name, bio, avatar_url, slug")
     .eq("id", authorId)
     .maybeSingle();
+
+  if (error) throw error;
 
   if (!data) {
     return null;

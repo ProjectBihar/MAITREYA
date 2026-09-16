@@ -34,6 +34,7 @@ export type ExistingArticle = {
   cover_image_id: string | null;
   cover_url: string | null;
   cover_alt: string | null;
+  cover_caption: string | null;
   cover_credit: string | null;
   published_at: string | null;
   publish_at?: string | null;
@@ -55,14 +56,15 @@ function makeSlug(value: string): string {
 
 async function triggerPublishNotify(articleId: string) {
   try {
-    await fetch("/api/newsletter/notify-published", {
+    const response = await fetch("/api/newsletter/notify-published", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ articleId }),
       credentials: "include",
     });
+    return response.ok;
   } catch {
-    // Newsletter send must never block publishing.
+    return false;
   }
 }
 
@@ -114,6 +116,7 @@ export function useArticleForm(
   );
   const [coverRemoved, setCoverRemoved] = useState(false);
   const [coverAlt, setCoverAlt] = useState(article?.cover_alt ?? "");
+  const [coverCaption, setCoverCaption] = useState(article?.cover_caption ?? "");
   const [coverCredit, setCoverCredit] = useState(article?.cover_credit ?? "");
 
   const [busy, setBusy] = useState<"saving" | "publishing" | null>(null);
@@ -122,6 +125,8 @@ export function useArticleForm(
   >(mode === "edit" ? "idle" : "dirty");
 
   const dirtyRef = useRef(false);
+  const saveInFlightRef = useRef(false);
+  const editVersionRef = useRef(0);
   const slugEditedRef = useRef(slugEdited);
   slugEditedRef.current = slugEdited;
 
@@ -134,9 +139,14 @@ export function useArticleForm(
   const currentCoverIdRef = useRef<string | null>(
     article?.cover_image_id ?? null
   );
+  const currentStatusRef = useRef<"draft" | "published">(
+    article?.status === "published" ? "published" : "draft"
+  );
+  const savedSlugRef = useRef(article?.slug ?? "");
 
   const markDirty = useCallback(() => {
     dirtyRef.current = true;
+    editVersionRef.current += 1;
     setSaveState("dirty");
   }, []);
 
@@ -197,6 +207,10 @@ export function useArticleForm(
       requestedStatus: "draft" | "published",
       options: { silent?: boolean } = {}
     ): Promise<boolean> => {
+      if (saveInFlightRef.current) {
+        if (!options.silent) toast("A save is already in progress. Try again when it finishes.", "info");
+        return false;
+      }
       const cleanTitle = title.trim();
       const cleanSlug = slug.trim();
 
@@ -215,7 +229,19 @@ export function useArticleForm(
         return false;
       }
 
-      setBusy(requestedStatus === "published" ? "publishing" : "saving");
+      if (!authorId || !categoryId) {
+        toast("Choose both an author and a section before saving.", "error");
+        return false;
+      }
+
+      if ((coverFile || currentCoverIdRef.current) && !coverAlt.trim()) {
+        toast("Add meaningful alt text for the cover image.", "error");
+        return false;
+      }
+
+      saveInFlightRef.current = true;
+      const savingVersion = editVersionRef.current;
+      setBusy(requestedStatus === "published" && currentStatusRef.current !== "published" ? "publishing" : "saving");
       if (!options.silent) setSaveState("saving");
 
       let uploadedCover: {
@@ -231,7 +257,8 @@ export function useArticleForm(
             coverFile,
             "covers",
             {
-              alt: coverAlt.trim() || cleanTitle,
+              alt: coverAlt.trim(),
+              caption: coverCaption.trim() || null,
               credit: coverCredit.trim() || null,
             }
           );
@@ -243,7 +270,7 @@ export function useArticleForm(
             ? null
             : currentCoverIdRef.current;
 
-        const wasPublished = article?.status === "published";
+        const wasPublished = currentStatusRef.current === "published";
 
         /*
          * Scheduled publishing (Phase 7): a future publish_at turns
@@ -252,7 +279,7 @@ export function useArticleForm(
          */
         const scheduledFor = publishAt ? new Date(publishAt) : null;
         const isScheduled =
-          requestedStatus === "published" &&
+          (requestedStatus === "published" || Boolean(article?.publish_at)) &&
           !wasPublished &&
           scheduledFor !== null &&
           !Number.isNaN(scheduledFor.getTime()) &&
@@ -285,15 +312,23 @@ export function useArticleForm(
           payload.corrected_note = null;
         }
 
-        /* Only include publish_at when the migration has been applied
-           AND the value is non-null — sending a column name that doesn't
-           exist in the schema causes PostgREST to reject the entire row. */
-        if (isScheduled) {
-          payload.publish_at = scheduledFor!.toISOString();
-        }
+        payload.publish_at = isScheduled ? scheduledFor!.toISOString() : null;
 
         let articleId = article?.id;
         let finalSlug = cleanSlug;
+
+        if (coverId && !uploadedCover) {
+          const { error: mediaError } = await supabase
+            .from("media")
+            .update({
+              alt_text: coverAlt.trim(),
+              caption: coverCaption.trim() || null,
+              credit: coverCredit.trim() || null,
+            })
+            .eq("id", coverId);
+
+          if (mediaError) throw mediaError;
+        }
 
         /*
          * Cover-integrity rule: a freshly-uploaded cover is rolled back
@@ -331,15 +366,15 @@ export function useArticleForm(
 
             /*
              * Featured positions are owned by the database ordering
-             * function, so they are written through RPC below rather
-             * than trusted to this direct update.
+             * function. For live articles, omit both fields from this
+             * direct write so replacing an occupied slot cannot violate
+             * the unique index before the atomic RPC gets a chance to
+             * move the previous occupant.
              */
-            payload.featured =
-              effectiveStatus === "published" ? featured : false;
-            payload.editorial_order =
-              effectiveStatus === "published" && featured
-                ? Math.max(1, editorialOrder)
-                : 0;
+            if (effectiveStatus !== "published") {
+              payload.featured = false;
+              payload.editorial_order = 0;
+            }
 
             const { error: updateError } = await supabase
               .from("articles")
@@ -357,32 +392,41 @@ export function useArticleForm(
           throw writeError;
         }
 
-        if (effectiveStatus === "published" && featured && articleId) {
+        if (effectiveStatus === "published" && articleId) {
           const { error: rpcError } = await supabase.rpc(
             "set_article_editorial_order",
             {
               p_article_id: articleId,
-              p_featured: true,
-              p_editorial_order: Math.max(1, editorialOrder),
+              p_featured: featured,
+              p_editorial_order: featured
+                ? Math.min(4, Math.max(1, editorialOrder))
+                : 0,
             }
           );
 
-          if (rpcError) throw rpcError;
+          if (rpcError) {
+            toast(
+              "Article saved, but its homepage position could not be updated.",
+              "error"
+            );
+          }
         }
 
-        dirtyRef.current = false;
-        setSaveState("saved");
-        setCoverFile(null);
+        const editsArrivedDuringSave = editVersionRef.current !== savingVersion;
+        dirtyRef.current = editsArrivedDuringSave;
+        setSaveState(editsArrivedDuringSave ? "dirty" : "saved");
+        if (!editsArrivedDuringSave) setCoverFile(null);
+        currentStatusRef.current = effectiveStatus;
 
         /* Track persisted truth for every future save in this session. */
         if (uploadedCover) {
           currentCoverIdRef.current = uploadedCover.id;
-          if (uploadedCover.publicUrl) {
+          if (uploadedCover.publicUrl && !editsArrivedDuringSave) {
             setCoverPreview(uploadedCover.publicUrl);
           }
         } else if (coverRemoved) {
           currentCoverIdRef.current = null;
-          setCoverPreview(null);
+          if (!editsArrivedDuringSave) setCoverPreview(null);
         }
 
         /*
@@ -390,36 +434,33 @@ export function useArticleForm(
          * live so any publish is restorable. Silent — never blocks the
          * editorial loop.
          */
-        if (effectiveStatus === "published" && articleId) {
-          void supabase
+        if (effectiveStatus === "published" && articleId && (!wasPublished || !options.silent)) {
+          const { error: revisionError } = await supabase
             .from("article_revisions")
             .insert({
               article_id: articleId,
               title: cleanTitle,
               subtitle: subtitle.trim() || null,
               content: doc,
-              origin: "publish",
-            })
-            .then(undefined, () => undefined);
+              origin: wasPublished ? "manual" : "publish",
+            });
+
+          if (revisionError) {
+            toast(
+              "Published, but the safety snapshot failed. Create a manual snapshot now.",
+              "error"
+            );
+          }
         }
 
         if (!options.silent) {
           const coverNote = uploadedCover ? " · cover uploaded" : "";
-          toast(
-            isScheduled
-              ? `Scheduled for ${scheduledFor!.toLocaleString("en-GB")}.`
-              : effectiveStatus === "published"
-                ? `Article published.${coverNote}`
-                : `Draft saved.${coverNote}`,
-            "success"
-          );
+          toast(isScheduled
+            ? `Scheduled for ${scheduledFor!.toLocaleString("en-GB")}.`
+            : effectiveStatus === "published"
+              ? `${wasPublished ? "Live article updated" : "Article published"}.${coverNote}`
+              : `Draft saved.${coverNote}`, "success");
         }
-
-        if (mode === "new") {
-          router.push(`/admin/edit/${finalSlug}`);
-        }
-
-        revalidateArticle(mode === "new" ? finalSlug : article?.slug);
 
         if (
           effectiveStatus === "published" &&
@@ -427,8 +468,25 @@ export function useArticleForm(
           !isScheduled &&
           articleId
         ) {
-          void triggerPublishNotify(articleId);
+          const notified = await triggerPublishNotify(articleId);
+          if (!notified) {
+            toast(
+              "Published. Newsletter delivery remains retryable from the server.",
+              "info"
+            );
+          }
         }
+
+        const previousSlug = savedSlugRef.current;
+        savedSlugRef.current = finalSlug;
+        if (mode === "new") {
+          router.push(`/admin/edit/${finalSlug}`);
+        } else if (previousSlug !== finalSlug) {
+          router.replace(`/admin/edit/${finalSlug}`);
+        }
+
+        revalidateArticle(previousSlug);
+        if (previousSlug !== finalSlug) revalidateArticle(finalSlug);
 
         /*
          * NOTE: deliberately NO router.refresh() here. It remounts the
@@ -439,7 +497,7 @@ export function useArticleForm(
 
         return true;
       } catch (error) {
-        if (!options.silent) setSaveState("idle");
+        setSaveState("dirty");
 
         toast(
           error instanceof Error
@@ -450,6 +508,7 @@ export function useArticleForm(
 
         return false;
       } finally {
+        saveInFlightRef.current = false;
         setBusy(null);
       }
     },
@@ -466,6 +525,7 @@ export function useArticleForm(
       coverFile,
       coverRemoved,
       coverAlt,
+      coverCaption,
       coverCredit,
       featured,
       editorialOrder,
@@ -514,11 +574,8 @@ export function useArticleForm(
    */
   const persistPreservingStatus = useCallback(
     (options: { silent?: boolean } = {}) =>
-      persistRef.current(
-        article?.status === "published" ? "published" : "draft",
-        options
-      ),
-    [article?.status]
+      persistRef.current(currentStatusRef.current, options),
+    []
   );
 
   /* Autosave — edit mode only; debounced; never changes status. */
@@ -548,6 +605,7 @@ export function useArticleForm(
     editorialOrder,
     coverFile,
     coverRemoved,
+    publishAt,
     mode,
     busy,
     persistPreservingStatus,
@@ -629,9 +687,12 @@ export function useArticleForm(
     doc,
     coverPreview,
     coverAlt,
+    coverCaption,
     coverCredit,
     busy,
     statusLabel,
+    isDirty: saveState === "dirty" || saveState === "saving",
+    isPublished: currentStatusRef.current === "published",
     stats,
     setDoc: (json: unknown) => {
       setDoc(json);
@@ -676,6 +737,10 @@ export function useArticleForm(
     removeCover,
     setCoverAlt: (value: string) => {
       setCoverAlt(value);
+      markDirty();
+    },
+    setCoverCaption: (value: string) => {
+      setCoverCaption(value);
       markDirty();
     },
     setCoverCredit: (value: string) => {

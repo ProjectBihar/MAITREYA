@@ -57,26 +57,36 @@ export default function NewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <input
-        type="email"
-        name="email"
-        aria-label="Email address"
-        placeholder="Email address"
-        required
-        disabled={status === "loading"}
-      />
+      <label className="newsletter-label" htmlFor="newsletter-email">
+        Email address
+      </label>
 
-      <button
-        type="submit"
-        disabled={status === "loading"}
-      >
-        {status === "loading"
-          ? "Subscribing..."
-          : "Subscribe"}
-      </button>
+      <div className="newsletter-fields">
+        <input
+          id="newsletter-email"
+          type="email"
+          name="email"
+          placeholder="Email address"
+          required
+          aria-describedby={
+            status === "idle" ? undefined : "newsletter-message"
+          }
+          disabled={status === "loading"}
+        />
+
+        <button
+          type="submit"
+          disabled={status === "loading"}
+        >
+          {status === "loading"
+            ? "Subscribing..."
+            : "Subscribe"}
+        </button>
+      </div>
 
       {status !== "idle" && (
         <p
+          id="newsletter-message"
           className="newsletter-status"
           role="status"
           style={{

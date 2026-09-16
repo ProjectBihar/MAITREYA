@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 import { safeAdminNext } from "../../../lib/safe-admin-path";
+import { isMaitreyaAdmin } from "../../../lib/admin-auth";
 
 export default function LoginForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
@@ -20,20 +21,33 @@ export default function LoginForm({ nextPath }: { nextPath?: string }) {
     setError("");
     setLoading(true);
 
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const supabase = createClient();
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (signInError) {
-      setError(signInError.message);
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+
+      if (!isMaitreyaAdmin(data.user)) {
+        await supabase.auth.signOut();
+        setError(
+          "This account has no MAITREYA admin claim. Ask the owner to grant it in Supabase, then sign in again."
+        );
+        return;
+      }
+
+      router.replace(redirectTo);
+      router.refresh();
+    } catch {
+      setError("Could not sign in. Check your connection and try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push(redirectTo);
-    router.refresh();
   }
 
   async function handleResetPassword() {
@@ -45,32 +59,36 @@ export default function LoginForm({ nextPath }: { nextPath?: string }) {
     setError("");
     setResetting(true);
 
-    const supabase = createClient();
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      email.trim(),
-      {
-        redirectTo: `${window.location.origin}/auth/callback?next=/admin/reset-password`,
+    try {
+      const supabase = createClient();
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        {
+          redirectTo: `${window.location.origin}/auth/callback?next=/admin/reset-password`,
+        }
+      );
+
+      if (resetError) {
+        setError(resetError.message);
+        return;
       }
-    );
 
-    setResetting(false);
-
-    if (resetError) {
-      setError(resetError.message);
-      return;
+      setResetSent(true);
+    } catch {
+      setError("Could not request a reset link. Check your connection and try again.");
+    } finally {
+      setResetting(false);
     }
-
-    setResetSent(true);
   }
 
   if (resetSent) {
     return (
       <div className="admin-login-reset-sent">
         <p>
-          Check <strong>{email}</strong> for a password-reset link.
+          If this account exists, a password-reset link was sent to <strong>{email}</strong>.
         </p>
         <p className="admin-login-hint">
-          The link expires in 1 hour. Check spam if you don&apos;t see it.
+          Check spam if you don&apos;t see it. The link opens this site to finish the reset.
         </p>
         <button type="button" onClick={() => setResetSent(false)}>
           Back to sign in
@@ -111,7 +129,7 @@ export default function LoginForm({ nextPath }: { nextPath?: string }) {
         </p>
       )}
 
-      <button type="submit" disabled={loading}>
+      <button type="submit" className="admin-login-submit" disabled={loading}>
         {loading ? "Signing in…" : "Sign in"}
       </button>
 

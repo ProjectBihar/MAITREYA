@@ -19,7 +19,9 @@ export async function POST(request: Request) {
 
     const result = await notifyArticlePublished(articleId);
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      status: result.failed > 0 ? 503 : 200,
+    });
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }

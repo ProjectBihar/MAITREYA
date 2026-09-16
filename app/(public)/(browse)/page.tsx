@@ -5,6 +5,7 @@ import {
   hydrateLeadArticle,
 } from "../../../lib/home-lead";
 import { fetchHomeStoryGrid } from "../../../lib/home-grid";
+import { fetchEditorPicks } from "../../../lib/editor-picks";
 import { BASE_URL, SITE_NAME } from "../../../lib/site";
 import { serializeJsonLd } from "../../../lib/json-ld";
 import NewsletterForm from "../../components/NewsletterForm";
@@ -36,11 +37,17 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const leadRowPromise = fetchLeadArticleRow();
+  const editorPicksPromise = fetchEditorPicks();
   const leadPromise = leadRowPromise.then((row) =>
     row ? hydrateLeadArticle(row) : null
   );
-  const gridPromise = leadRowPromise.then((row) =>
-    fetchHomeStoryGrid(row?.id)
+  const gridPromise = Promise.all([leadRowPromise, editorPicksPromise]).then(
+    ([row, editorPicks]) =>
+      fetchHomeStoryGrid(
+        [row?.id, ...editorPicks.map((story) => story.id)].filter(
+          (id): id is string => Boolean(id)
+        )
+      )
   );
 
   return (
@@ -67,13 +74,14 @@ export default async function Home() {
         <HomeStorySection
           gridPromise={gridPromise}
           leadRowPromise={leadRowPromise}
+          editorPicksPromise={editorPicksPromise}
         />
       </Suspense>
 
       <section className="newsletter newsletter-quiet" id="letter">
-        <p>THE LETTER</p>
+        <p>STAY WITH MAITREYA</p>
 
-        <h2>A thoughtful dispatch from Bihar.</h2>
+        <h2>A thoughtful dispatch from MAITREYA.</h2>
 
         <NewsletterForm />
       </section>

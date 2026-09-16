@@ -123,28 +123,40 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
    * for the media id — crude but exact at this scale, and cheap.
    */
   async function usageCount(item: MediaItem): Promise<number> {
-    const { data: covers } = await supabase
+    const { count: coverCount, error: coverError } = await supabase
       .from("articles")
-      .select("id")
+      .select("id", { count: "exact", head: true })
       .eq("cover_image_id", item.id);
+    if (coverError) throw coverError;
 
-    let uses = covers?.length ?? 0;
+    let uses = coverCount ?? 0;
 
-    const { data: contents } = await supabase
-      .from("articles")
-      .select("content");
-
-    for (const row of (contents ?? []) as Array<{ content: unknown }>) {
-      if (JSON.stringify(row.content).includes(item.id)) {
-        uses++;
+    // Paginate: PostgREST caps a single response, and a partial scan must
+    // never make an in-use image appear safe to delete.
+    for (let offset = 0; ; offset += 500) {
+      const { data: contents, error } = await supabase
+        .from("articles")
+        .select("content")
+        .range(offset, offset + 499);
+      if (error) throw error;
+      for (const row of (contents ?? []) as Array<{ content: unknown }>) {
+        if (JSON.stringify(row.content).includes(item.id)) uses++;
       }
+      if (!contents || contents.length < 500) break;
     }
 
     return uses;
   }
 
   async function remove(item: MediaItem) {
-    const uses = await usageCount(item);
+    let uses: number;
+    try {
+      uses = await usageCount(item);
+    } catch {
+      toast("Could not verify whether this image is in use. Nothing was deleted.", "error");
+      setConfirming(null);
+      return;
+    }
 
     if (uses > 0) {
       setConfirming(null);
@@ -158,6 +170,11 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
     const { error: storageError } = await supabase.storage
       .from("article-images")
       .remove([item.storage_path]);
+    if (storageError) {
+      setConfirming(null);
+      toast(storageError.message, "error");
+      return;
+    }
 
     const { error: rowError } = await supabase
       .from("media")
@@ -166,8 +183,8 @@ export default function MediaLibrary({ items }: { items: MediaItem[] }) {
 
     setConfirming(null);
 
-    if (storageError || rowError) {
-      toast(storageError?.message ?? rowError?.message ?? "Delete failed.", "error");
+    if (rowError) {
+      toast(`File removed, but the library record remains: ${rowError.message}. Refresh and retry.`, "error");
       return;
     }
 

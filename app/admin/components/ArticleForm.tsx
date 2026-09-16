@@ -243,14 +243,20 @@ export default function ArticleForm({
             onChange={(event) => form.updateSlug(event.target.value)}
             placeholder="article-slug"
           />
+          {mode === "edit" && article?.status === "published" && form.slug !== article.slug && (
+            <small className="pj-field-hint" role="status">
+              Changing a live URL can break existing links. The new address takes effect on save.
+            </small>
+          )}
         </label>
 
         <label>
-          <span>Editorial order (1 = lead)</span>
+          <span>Homepage position (1 = lead, 2–4 = supporting)</span>
 
           <input
             type="number"
-            min={0}
+            min={1}
+            max={4}
             step={1}
             value={form.editorialOrder}
             disabled={!form.featured}
@@ -258,7 +264,9 @@ export default function ArticleForm({
               const value = Number(event.target.value);
 
               form.setEditorialOrder(
-                Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
+                Number.isFinite(value)
+                  ? Math.min(4, Math.max(1, Math.floor(value)))
+                  : 1
               );
             }}
           />
@@ -289,8 +297,8 @@ export default function ArticleForm({
         />
 
         <span>
-          Feature this article on the homepage when published.
-          {form.featured && " Position follows the editorial order."}
+          Curate this article for the homepage.
+          {form.featured && " Use position 1 once; positions 2–4 form the supporting set."}
         </span>
       </label>
 
@@ -312,6 +320,16 @@ export default function ArticleForm({
                   value={form.coverAlt}
                   onChange={(e) => form.setCoverAlt(e.target.value)}
                   placeholder="Describe the image for accessibility"
+                />
+              </label>
+
+              <label className="pj-cover-field">
+                <span>Caption</span>
+                <input
+                  type="text"
+                  value={form.coverCaption}
+                  onChange={(e) => form.setCoverCaption(e.target.value)}
+                  placeholder="Optional context shown beneath the image"
                 />
               </label>
 
@@ -396,7 +414,9 @@ export default function ArticleForm({
         >
           {form.busy === "publishing"
             ? "Publishing…"
-            : scheduleLabel === "Schedule"
+            : form.isPublished
+              ? "Update live article"
+              : scheduleLabel === "Schedule"
               ? "Schedule"
               : "Publish"}
         </button>
@@ -419,8 +439,13 @@ export default function ArticleForm({
               href={`/admin/preview/${article.id}`}
               target="_blank"
               className="btn-ghost"
+              onClick={(event) => {
+                if (form.isDirty && !window.confirm("Preview shows the last saved version. Open it anyway?")) {
+                  event.preventDefault();
+                }
+              }}
             >
-              Preview ↗
+              Preview saved ↗
             </Link>
 
             {article.status === "published" && (
@@ -444,7 +469,7 @@ export default function ArticleForm({
       </div>
 
       {mode === "edit" && article && (
-        <RevisionsPanel articleId={article.id} />
+        <RevisionsPanel articleId={article.id} hasUnsavedEdits={form.isDirty} />
       )}
     </form>
   );

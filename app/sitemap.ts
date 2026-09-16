@@ -56,8 +56,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const articlePages: MetadataRoute.Sitemap = articles.map((article) => ({
     url: `${BASE_URL}/journal/${article.slug}`,
-    lastModified: article.published_at
-      ? new Date(article.published_at)
+    lastModified: article.updated_at || article.published_at
+      ? new Date(article.updated_at ?? article.published_at!)
       : undefined,
     changeFrequency: "weekly",
     priority: 0.8,

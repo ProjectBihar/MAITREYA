@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isAllowlistedAdmin } from "./admin-auth";
+import { isMaitreyaAdmin } from "./admin-auth";
 
 /*
  * Shared plumbing for admin-only API routes.
- * Auth contract mirrors middleware.ts (fail-closed allowlist).
+ * Auth contract mirrors middleware.ts and the Supabase RLS admin claim.
  */
 
 function parseCookieHeader(header: string | null) {
@@ -36,7 +36,7 @@ export function createRequestSupabase(request: Request) {
 }
 
 /**
- * Returns a 401 NextResponse when the caller is not an allowlisted
+ * Returns a 401 NextResponse when the caller does not have the admin claim;
  * admin; otherwise returns null (and the user, when found).
  */
 export async function requireAdmin(
@@ -48,7 +48,7 @@ export async function requireAdmin(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!isAllowlistedAdmin(user)) {
+  if (!isMaitreyaAdmin(user)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

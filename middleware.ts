@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { isAllowlistedAdmin } from "./lib/admin-auth";
+import { isMaitreyaAdmin } from "./lib/admin-auth";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -43,11 +43,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  /*
-   * Authorization: session + email on ADMIN_EMAILS allowlist.
-   * Fail-closed when ADMIN_EMAILS is unset (see lib/admin-auth.ts).
-   */
-  const isAuthorizedAdmin = isAllowlistedAdmin(user);
+  /* Match the claim enforced by Supabase RLS; never trust an email alone. */
+  const isAuthorizedAdmin = isMaitreyaAdmin(user);
 
   const pathname = request.nextUrl.pathname;
 

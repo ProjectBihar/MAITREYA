@@ -1,8 +1,7 @@
 import LoginForm from "./LoginForm";
-import { isAdminEmailConfigured } from "../../../lib/admin-auth";
 
 type LoginPageProps = {
-  searchParams: { denied?: string; next?: string };
+  searchParams: { denied?: string; next?: string; error?: string };
 };
 
 export default function LoginPage({
@@ -21,38 +20,17 @@ export default function LoginPage({
           Sign in to manage the journal.
         </p>
 
-        {!isAdminEmailConfigured() && (
-          <p
-            role="alert"
-            style={{
-              padding: "10px 12px",
-              border: "1px solid #d33",
-              background: "#fff5f5",
-              color: "#a00",
-              fontSize: "14px",
-              lineHeight: 1.5,
-            }}
-          >
-            Admin is locked: set <code>ADMIN_EMAILS</code> in your environment
-            (comma-separated editor addresses), redeploy, then sign in. Also disable
-            public sign-up in Supabase → Authentication.
+        {searchParams.denied === "1" && (
+          <p role="alert" className="admin-login-error">
+            This account is signed in but does not have MAITREYA admin access.
+            The account needs the <code>maitreya_admin</code> claim in Supabase.
           </p>
         )}
 
-        {searchParams.denied === "1" && isAdminEmailConfigured() && (
-          <p
-            role="alert"
-            style={{
-              padding: "10px 12px",
-              border: "1px solid #d33",
-              background: "#fff5f5",
-              color: "#a00",
-              fontSize: "14px",
-              lineHeight: 1.5,
-            }}
-          >
-            This account does not have admin access. Ask the editor to add your
-            email to <code>ADMIN_EMAILS</code>.
+        {searchParams.error === "auth_callback_failed" && (
+          <p role="alert" className="admin-login-error">
+            The sign-in or recovery link could not be completed. It may have
+            expired. Request a new link and try again.
           </p>
         )}
 

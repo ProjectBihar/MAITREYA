@@ -33,6 +33,18 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: SITE_NAME,
   description: "Ideas, evidence, and stories for Bihar's next chapter.",
+  openGraph: {
+    title: SITE_NAME,
+    description: "Ideas, evidence, and stories for Bihar's next chapter.",
+    type: "website",
+    siteName: SITE_NAME,
+    url: BASE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: "Ideas, evidence, and stories for Bihar's next chapter.",
+  },
 };
 
 export default function RootLayout({

@@ -9,11 +9,11 @@ const HOME_PREFETCH_COUNT = 3;
 export default function HomeMoreIsland({
   initialCount,
   total,
-  excludeArticleId,
+  excludeArticleIds,
 }: {
   initialCount: number;
   total: number;
-  excludeArticleId?: string;
+  excludeArticleIds: string[];
 }) {
   const [stories, setStories] = useState<StoryCard[]>([]);
   const [page, setPage] = useState(1);
@@ -31,8 +31,8 @@ export default function HomeMoreIsland({
 
     try {
       const nextPage = page + 1;
-      const excludeQuery = excludeArticleId
-        ? `&exclude=${encodeURIComponent(excludeArticleId)}`
+      const excludeQuery = excludeArticleIds.length
+        ? `&exclude=${encodeURIComponent(excludeArticleIds.join(","))}`
         : "";
       const response = await fetch(
         `/api/home-articles?page=${nextPage}${excludeQuery}`

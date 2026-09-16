@@ -99,6 +99,8 @@ export type StoryCard = {
   authorName?: string | null;
   authorSlug?: string | null;
   categoryName?: string | null;
+  featured?: boolean;
+  editorialOrder?: number;
 };
 
 /** Dropdown option (authors, categories). */

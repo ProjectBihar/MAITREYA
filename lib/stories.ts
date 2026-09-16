@@ -15,6 +15,8 @@ export type StoryQuery = {
   authorSlug?: string;
   search?: string;
   excludeArticleId?: string;
+  excludeArticleIds?: string[];
+  editorialOrder?: boolean;
 };
 
 export type StoryResult = {
@@ -40,6 +42,8 @@ async function fetchStoryCardsUncached(
     authorSlug,
     search,
     excludeArticleId,
+    excludeArticleIds = [],
+    editorialOrder = false,
   } = params;
 
   const from = (page - 1) * perPage;
@@ -93,25 +97,64 @@ async function fetchStoryCardsUncached(
         published_at,
         author_id,
         category_id,
-        cover_image_id
+        cover_image_id,
+        featured,
+        editorial_order
       `,
       { count: "exact" }
     )
-    .eq("status", "published")
-    .order("published_at", { ascending: false, nullsFirst: false })
-    .range(from, to);
+    .eq("status", "published");
+
+  if (editorialOrder) {
+    query = query
+      .order("featured", { ascending: false })
+      .order("editorial_order", { ascending: true })
+      .order("published_at", { ascending: false, nullsFirst: false });
+  } else {
+    query = query.order("published_at", {
+      ascending: false,
+      nullsFirst: false,
+    });
+  }
+
+  query = query.range(from, to);
 
   if (categoryId) query = query.eq("category_id", categoryId);
   if (authorId) query = query.eq("author_id", authorId);
-  if (excludeArticleId) query = query.neq("id", excludeArticleId);
+  const excludedIds = Array.from(
+    new Set(
+      [excludeArticleId, ...excludeArticleIds].filter(
+        (id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
+      )
+    )
+  );
+
+  const firstExcludedId = excludedIds[0];
+  if (excludedIds.length === 1 && firstExcludedId) {
+    query = query.neq("id", firstExcludedId);
+  } else if (excludedIds.length > 1) {
+    query = query.not("id", "in", `(${excludedIds.join(",")})`);
+  }
 
   const term = search?.trim();
 
   if (term) {
-    query = query.or(`title.ilike.%${term}%,subtitle.ilike.%${term}%`);
+    const safeTerm = term
+      .replace(/[,%().]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+
+    if (safeTerm) {
+      query = query.or(
+        `title.ilike.%${safeTerm}%,subtitle.ilike.%${safeTerm}%`
+      );
+    }
   }
 
-  const { data, count } = await query;
+  const { data, count, error } = await query;
+
+  if (error) throw error;
 
   const rows = (data ?? []) as unknown as Article[];
 
@@ -180,6 +223,8 @@ async function fetchStoryCardsUncached(
       categoryName: row.category_id
         ? (categoryNames.get(row.category_id) ?? null)
         : null,
+      featured: row.featured,
+      editorialOrder: row.editorial_order,
     };
   });
 
@@ -199,6 +244,8 @@ function storyCardsCacheKey(params: StoryQueryParams): string {
     authorSlug: params.authorSlug ?? null,
     search: params.search ?? null,
     excludeArticleId: params.excludeArticleId ?? null,
+    excludeArticleIds: [...(params.excludeArticleIds ?? [])].sort(),
+    editorialOrder: params.editorialOrder ?? false,
   });
 }
 

@@ -124,6 +124,21 @@ function renderTiptapInline(
       return <br key={`b${index}`} />;
     }
 
+    if (node.type === "footnoteReference") {
+      const number = Math.max(1, Number(node.attrs?.number) || 1);
+      return (
+        <sup
+          key={`fnref${index}`}
+          id={`fnref-${number}`}
+          className="article-footnote-reference"
+        >
+          <a href={`#fn-${number}`} aria-label={`Footnote ${number}`}>
+            {number}
+          </a>
+        </sup>
+      );
+    }
+
     return null;
   });
 }
@@ -312,6 +327,35 @@ function renderTiptapNode(
           <div className="article-sources-body">
             {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
           </div>
+        </section>
+      );
+
+    case "footnotesBlock":
+      return (
+        <section key={key} className="article-footnotes" aria-label="Footnotes">
+          <h3 className="article-footnotes-label">Notes</h3>
+          <ol className="article-footnotes-list">
+            {(node.content ?? []).map((note, noteIndex) => {
+              const number = noteIndex + 1;
+              return (
+                <li key={`footnote-${number}`} id={`fn-${number}`}>
+                  <span>
+                    {renderTiptapInline(
+                      "content" in note ? note.content ?? [] : [],
+                      ctx
+                    )}
+                  </span>{" "}
+                  <a
+                    className="article-footnote-backlink"
+                    href={`#fnref-${number}`}
+                    aria-label={`Back to footnote reference ${number}`}
+                  >
+                    ↩
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
         </section>
       );
 

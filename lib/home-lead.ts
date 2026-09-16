@@ -26,15 +26,13 @@ export async function fetchLeadArticleRow(): Promise<LeadRow | null> {
     .from("articles")
     .select(LEAD_SELECT)
     .eq("status", "published")
-    .order("featured", { ascending: false })
-    .order("editorial_order", { ascending: true })
-    .order("published_at", { ascending: false, nullsFirst: false })
+    .eq("featured", true)
+    .eq("editorial_order", 1)
     .limit(1)
     .maybeSingle();
 
   if (error) {
-    console.error("Failed to load lead article:", error);
-    return null;
+    throw error;
   }
 
   return (leadRow as LeadRow | null) ?? null;

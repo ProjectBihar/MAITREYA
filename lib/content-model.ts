@@ -41,13 +41,15 @@ export type TiptapNode =
         | "tableHeader"
         | "tableCell"
         | "editorialNote"
-        | "sourcesBlock";
+        | "sourcesBlock"
+        | "footnotesBlock";
       content?: TiptapNode[];
     }
   | { type: "heading"; attrs: { level: number }; content?: TiptapNode[] }
   | { type: "image" | "articleImage"; attrs: TiptapImageAttrs }
   | { type: "horizontalRule" }
   | { type: "hardBreak" }
+  | { type: "footnoteReference"; attrs: { number: number } }
   | TiptapTextNode;
 
 export type TiptapDoc = {

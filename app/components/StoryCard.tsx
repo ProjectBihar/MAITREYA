@@ -16,7 +16,7 @@ function formatDate(value: string | null): string {
 
 /**
  * Single story card — one primary link per card (Phase D2).
- * `variant="home"` trims subtitle and date on the homepage grid only.
+ * Homepage cards share one compact treatment beneath the lead.
  */
 export default function StoryCard({
   story,

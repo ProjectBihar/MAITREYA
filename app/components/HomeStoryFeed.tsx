@@ -1,6 +1,7 @@
 import type { StoryCard } from "../../lib/types";
 import HomeMoreIsland from "./HomeMoreIsland";
 import StoryCardComponent from "./StoryCard";
+import EditorPicks from "./EditorPicks";
 
 const HOME_PREFETCH_COUNT = 3;
 
@@ -8,10 +9,12 @@ export default function HomeStoryFeed({
   initialStories,
   total,
   excludeArticleId,
+  editorPicks,
 }: {
   initialStories: StoryCard[];
   total: number;
   excludeArticleId?: string;
+  editorPicks: StoryCard[];
 }) {
   if (initialStories.length === 0) {
     return (
@@ -23,23 +26,68 @@ export default function HomeStoryFeed({
 
   const hasMore = initialStories.length < total;
 
+  const gridExclusions = [
+    excludeArticleId,
+    ...editorPicks.map((story) => story.id),
+  ].filter((id): id is string => Boolean(id));
+  const showEditorPicks = editorPicks.length >= 3;
+  const openingStories = showEditorPicks ? initialStories.slice(0, 8) : initialStories;
+  const remainingStories = showEditorPicks ? initialStories.slice(8) : [];
+
+  if (!showEditorPicks) {
+    return (
+      <div className="story-grid publication-width home-story-grid">
+        {initialStories.map((story, index) => (
+          <StoryCardComponent
+            key={story.id}
+            story={story}
+            variant="home"
+            prefetch={index < HOME_PREFETCH_COUNT}
+          />
+        ))}
+        {hasMore && (
+          <HomeMoreIsland
+            initialCount={initialStories.length}
+            total={total}
+            excludeArticleIds={gridExclusions}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="story-grid publication-width home-story-grid">
-      {initialStories.map((story, index) => (
-        <StoryCardComponent
-          key={story.id}
-          story={story}
-          variant="home"
-          prefetch={index < HOME_PREFETCH_COUNT}
-        />
-      ))}
-      {hasMore && (
-        <HomeMoreIsland
-          initialCount={initialStories.length}
-          total={total}
-          excludeArticleId={excludeArticleId}
-        />
-      )}
-    </div>
+    <>
+      <div className="story-grid publication-width home-story-grid">
+        {openingStories.map((story, index) => (
+          <StoryCardComponent
+            key={story.id}
+            story={story}
+            variant="home"
+            prefetch={index < HOME_PREFETCH_COUNT}
+          />
+        ))}
+      </div>
+
+      {showEditorPicks && <EditorPicks stories={editorPicks} />}
+
+      <div className="story-grid publication-width home-story-grid home-story-grid--after-picks">
+        {remainingStories.map((story, index) => (
+          <StoryCardComponent
+            key={story.id}
+            story={story}
+            variant="home"
+            prefetch={openingStories.length + index < HOME_PREFETCH_COUNT}
+          />
+        ))}
+        {hasMore && (
+          <HomeMoreIsland
+            initialCount={initialStories.length}
+            total={total}
+            excludeArticleIds={gridExclusions}
+          />
+        )}
+      </div>
+    </>
   );
 }

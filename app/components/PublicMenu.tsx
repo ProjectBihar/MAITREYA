@@ -7,7 +7,7 @@ type Section = { id: string; name: string; slug: string };
 
 type MenuPhase = "closed" | "entering" | "open" | "leaving";
 
-const MOTION_MS = 500;
+const MOTION_MS = 420;
 const AUX_LINKS = [
   { href: "/journal", label: "Archive" },
   { href: "/search", label: "Search" },
@@ -20,6 +20,7 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const hasOpenedRef = useRef(false);
 
   const isMounted = phase !== "closed";
   const isVisible = phase === "open";
@@ -33,6 +34,7 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
 
   const openMenu = useCallback(() => {
     if (phase === "closed") {
+      hasOpenedRef.current = true;
       setPhase("entering");
     }
   }, [phase]);
@@ -47,6 +49,10 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
 
   useEffect(() => {
     if (phase !== "entering") return;
+
+    // A fixed navigation should always begin at its editorial opening, even
+    // when it is opened from deep within a long article or archive page.
+    if (panelRef.current) panelRef.current.scrollTop = 0;
 
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
@@ -72,12 +78,35 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         closeMenu();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const focusable = Array.from(
+          panelRef.current?.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          ) ?? []
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, closeMenu]);
@@ -92,11 +121,13 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
   useEffect(() => {
     if (phase !== "closed") return;
 
-    buttonRef.current?.focus({ preventScroll: true });
+    if (hasOpenedRef.current) {
+      buttonRef.current?.focus({ preventScroll: true });
+    }
   }, [phase]);
 
   return (
-    <div className="pj-menu" ref={rootRef}>
+    <div className={`pj-menu${isOpen ? " is-open" : ""}`} ref={rootRef}>
       <button
         ref={buttonRef}
         type="button"
@@ -107,30 +138,24 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
         aria-haspopup="dialog"
         onClick={toggleMenu}
       >
-        <i />
-        <i />
-        <i />
+        <i aria-hidden="true" />
+        <i aria-hidden="true" />
+        <i aria-hidden="true" />
       </button>
 
       {isMounted && (
-        <>
-          <div
-            className={`pj-menu-backdrop${isVisible ? " is-visible" : ""}`}
-            aria-hidden="true"
-            onClick={closeMenu}
-          />
-
-          <nav
-            ref={panelRef}
-            id="site-menu-panel"
-            className={`pj-menu-panel${isVisible ? " is-visible" : ""}`}
-            aria-label="Site"
-            aria-modal="true"
-            role="dialog"
-          >
+        <nav
+          ref={panelRef}
+          id="site-menu-panel"
+          className={`pj-menu-panel${isVisible ? " is-visible" : ""}`}
+          aria-label="Site"
+          aria-modal="true"
+          role="dialog"
+        >
+          <div className="pj-menu-inner">
             <div className="pj-menu-columns">
-              <div className="pj-menu-column">
-                <p className="pj-menu-label">Sections</p>
+              <section className="pj-menu-column" aria-labelledby="menu-sections-label">
+                <p className="pj-menu-label" id="menu-sections-label">Sections</p>
 
                 {sections.map((section, index) => (
                   <Link
@@ -145,10 +170,10 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
                     {section.name}
                   </Link>
                 ))}
-              </div>
+              </section>
 
-              <div className="pj-menu-column">
-                <p className="pj-menu-label">Site</p>
+              <section className="pj-menu-column" aria-labelledby="menu-site-label">
+                <p className="pj-menu-label" id="menu-site-label">The Journal</p>
 
                 {AUX_LINKS.map((link, index) => (
                   <Link
@@ -163,10 +188,11 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
                     {link.label}
                   </Link>
                 ))}
-              </div>
+              </section>
             </div>
-          </nav>
-        </>
+
+          </div>
+        </nav>
       )}
     </div>
   );

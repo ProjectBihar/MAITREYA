@@ -56,7 +56,7 @@ gates on the Definition of Done in `AGENT_INSTRUCTIONS.md`.
 - **Done when:** every article ships full metadata; share-cards render beautifully — **MET**
 
 ### Phase 5 — Performance ✅ COMPLETE (2026-08-23)
-- ~~Bounded queries~~ — homepage ordered in SQL (featured → editorial_order → date) with `.limit(50)`; client-side sort deleted (TD-07)
+- ~~Bounded queries~~ — homepage lead and paged cards ordered by publication date in SQL, newest-first; Editor’s Picks remain separately curated
 - ~~ISR~~ — cookie-free public Supabase client (`lib/supabase/public.ts`); home + article pages cached at `revalidate = 60` (`s-maxage=60, stale-while-revalidate` verified live)
 - ~~Instant invalidation~~ — `/api/revalidate` (admin-only, mirrors middleware auth) fired from save/publish-toggle/delete; archive/section/author/search remain dynamic (searchParams-driven)
 - ~~`next/image`~~ — homepage lead art, story cards (incl. StoryGrid), article covers; inline body images lazy-loaded (`loading="lazy"`); `remotePatterns` configured in `next.config.mjs`

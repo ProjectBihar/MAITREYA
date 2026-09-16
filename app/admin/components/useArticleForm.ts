@@ -100,11 +100,6 @@ export function useArticleForm(
     article?.category_id ?? categories[0]?.id ?? ""
   );
 
-  const [featured, setFeatured] = useState(article?.featured ?? false);
-  const [editorialOrder, setEditorialOrder] = useState(
-    article?.editorial_order ?? 0
-  );
-
   const [publishAt, setPublishAt] = useState(
     article?.publish_at ? article.publish_at.slice(0, 16) : ""
   );
@@ -335,8 +330,8 @@ export function useArticleForm(
 
         /*
          * Cover-integrity rule: a freshly-uploaded cover is rolled back
-         * ONLY when the article write itself fails. Later steps (featured
-         * RPC, revision snapshot) must never destroy a live cover link.
+         * ONLY when the article write itself fails. Later steps (such as
+         * revision snapshots) must never destroy a live cover link.
          */
         try {
           if (mode === "new") {
@@ -367,13 +362,7 @@ export function useArticleForm(
               payload.published_at = new Date().toISOString();
             }
 
-            /*
-             * Featured positions are owned by the database ordering
-             * function. For live articles, omit both fields from this
-             * direct write so replacing an occupied slot cannot violate
-             * the unique index before the atomic RPC gets a chance to
-             * move the previous occupant.
-             */
+            /* Retire legacy featured flags when an article becomes a draft. */
             if (effectiveStatus !== "published") {
               payload.featured = false;
               payload.editorial_order = 0;
@@ -406,46 +395,10 @@ export function useArticleForm(
           throw writeError;
         }
 
-        let placementFailed = false;
-        if (effectiveStatus === "published" && articleId) {
-          const { error: rpcError } = await supabase.rpc(
-            "set_article_editorial_order",
-            {
-              p_article_id: articleId,
-              p_featured: featured,
-              p_editorial_order: featured
-                ? Math.min(4, Math.max(1, editorialOrder))
-                : 0,
-            }
-          );
-
-          if (rpcError) {
-            placementFailed = true;
-            toast(
-              "Article saved, but its homepage position could not be updated.",
-              "error"
-            );
-          } else if (mode === "edit") {
-            // Editorial placement may update the article version as well.
-            const { data: current } = await supabase
-              .from("articles")
-              .select("updated_at")
-              .eq("id", articleId)
-              .single();
-            if (current) currentUpdatedAtRef.current = current.updated_at as string;
-          }
-        }
-
         const editsArrivedDuringSave = editVersionRef.current !== savingVersion;
-        dirtyRef.current = editsArrivedDuringSave || placementFailed;
-        if (placementFailed) {
-          autosaveBlockedRef.current = true;
-          setSaveIssue("Article saved; homepage placement failed — retry save.");
-          setSaveState("error");
-        } else {
-          setSaveIssue(null);
-          setSaveState(editsArrivedDuringSave ? "dirty" : "saved");
-        }
+        dirtyRef.current = editsArrivedDuringSave;
+        setSaveIssue(null);
+        setSaveState(editsArrivedDuringSave ? "dirty" : "saved");
         if (!editsArrivedDuringSave) setCoverFile(null);
         currentStatusRef.current = effectiveStatus;
 
@@ -484,7 +437,7 @@ export function useArticleForm(
           }
         }
 
-        if (!options.silent && !placementFailed) {
+        if (!options.silent) {
           const coverNote = uploadedCover ? " · cover uploaded" : "";
           toast(isScheduled
             ? `Scheduled for ${scheduledFor!.toLocaleString("en-GB")}.`
@@ -526,7 +479,7 @@ export function useArticleForm(
          * Cover truth lives in currentCoverIdRef instead.
          */
 
-        return !placementFailed;
+        return true;
       } catch (error) {
         autosaveBlockedRef.current = true;
         dirtyRef.current = true;
@@ -561,8 +514,6 @@ export function useArticleForm(
       coverAlt,
       coverCaption,
       coverCredit,
-      featured,
-      editorialOrder,
       publishAt,
       article,
       mode,
@@ -635,8 +586,6 @@ export function useArticleForm(
     authorId,
     categoryId,
     doc,
-    featured,
-    editorialOrder,
     coverFile,
     coverRemoved,
     publishAt,
@@ -742,8 +691,6 @@ export function useArticleForm(
     slug,
     authorId,
     categoryId,
-    featured,
-    editorialOrder,
     doc,
     coverPreview,
     coverAlt,
@@ -782,14 +729,6 @@ export function useArticleForm(
     },
     setCategoryId: (id: string) => {
       setCategoryId(id);
-      markDirty();
-    },
-    setFeatured: (value: boolean) => {
-      setFeatured(value);
-      markDirty();
-    },
-    setEditorialOrder: (value: number) => {
-      setEditorialOrder(value);
       markDirty();
     },
     updateTitle,

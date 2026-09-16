@@ -35,7 +35,7 @@ export default function ArticleForm({
   const [showAuthorInput, setShowAuthorInput] = useState(false);
   const [showCategoryInput, setShowCategoryInput] = useState(false);
   const [publishingDetailsOpen, setPublishingDetailsOpen] = useState(
-    Boolean(article?.featured || article?.publish_at || article?.corrected_note)
+    Boolean(article?.publish_at || article?.corrected_note)
   );
 
   /*
@@ -222,8 +222,12 @@ export default function ArticleForm({
         open={publishingDetailsOpen}
         onToggle={(event) => setPublishingDetailsOpen(event.currentTarget.open)}
       >
-        <summary>Publishing details <span>URL, SEO, schedule and homepage placement</span></summary>
+        <summary>Publishing details <span>URL, SEO and schedule</span></summary>
         <div className="pj-publishing-details-body">
+          <p className="pj-field-hint">
+            The newest published article leads automatically; the remaining stories
+            appear newest-first. Curate <Link href="/admin/homepage">Editor’s Picks</Link> separately.
+          </p>
           <label className="pj-field">
             <span className="pj-field-name">Search description</span>
             <textarea
@@ -266,28 +270,6 @@ export default function ArticleForm({
           )}
         </label>
 
-        <label>
-          <span>Homepage position (1 = lead, 2–4 = supporting)</span>
-
-          <input
-            type="number"
-            min={1}
-            max={4}
-            step={1}
-            value={form.editorialOrder}
-            disabled={!form.featured}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-
-              form.setEditorialOrder(
-                Number.isFinite(value)
-                  ? Math.min(4, Math.max(1, Math.floor(value)))
-                  : 1
-              );
-            }}
-          />
-        </label>
-
         <div className="pj-field">
           <label className="pj-field-name" htmlFor="article-schedule">
             Schedule publication (optional)
@@ -308,18 +290,7 @@ export default function ArticleForm({
         </div>
       </div>
 
-      <label className="pj-checkbox-row">
-        <input
-          type="checkbox"
-          checked={form.featured}
-          onChange={(event) => form.setFeatured(event.target.checked)}
-        />
 
-        <span>
-          Curate this article for the homepage.
-          {form.featured && " Use position 1 once; positions 2–4 form the supporting set."}
-        </span>
-      </label>
         </div>
       </details>
 

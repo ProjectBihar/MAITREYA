@@ -23,7 +23,7 @@ export default async function HomeStorySection({
       initialStories={stories}
       total={total}
       excludeArticleId={leadRow?.id}
-      editorPicks={editorPicks}
+      editorPicks={editorPicks.filter((story) => story.id !== leadRow?.id)}
     />
   );
 }

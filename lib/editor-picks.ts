@@ -36,9 +36,7 @@ async function fetchEditorPicksUncached(): Promise<StoryCard[]> {
 
   if (articlesError) throw articlesError;
 
-  const rows = ((articleRows ?? []) as unknown as Article[]).filter(
-    (article) => !(article.featured && article.editorial_order === 1)
-  );
+  const rows = (articleRows ?? []) as unknown as Article[];
   const authorIds = Array.from(
     new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))
   );

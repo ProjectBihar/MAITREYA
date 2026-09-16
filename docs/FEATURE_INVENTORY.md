@@ -5,8 +5,8 @@ Status legend: **Complete** · **Partial** (works but flawed) · **Missing** (no
 
 | # | Feature | Status | Description | Location |
 |---|---|---|---|---|
-| 1 | Magazine homepage | Complete | Lead story + story grid + Most Read + newsletter section | `app/page.tsx` |
-| 2 | Editorial ordering engine | Complete | featured → editorial_order → published_at sort | `app/page.tsx:80-140` |
+| 1 | Magazine homepage | Complete | Newest published lead + 12 newest-first cards, Editor’s Picks after six, then More | `app/(public)/(browse)/page.tsx` |
+| 2 | Homepage ordering | Complete | `published_at` newest-first, stable creation/id tie-breakers; manual Editor’s Picks remain independent | `lib/home-lead.ts`, `lib/home-grid.ts`, `lib/editor-picks.ts` |
 | 3 | Article reading page | Complete | Title, subtitle, kicker, cover, meta, body, related stories, footer | `app/journal/[slug]/page.tsx` |
 | 4 | Content-block renderer (dual-format) | Complete | Renders both legacy block arrays AND Tiptap JSON; self-heals on save | `lib/render-content.tsx`, `lib/content-model.ts` |
 | 5 | Cover image w/ caption + credit | Complete | Cover + inline images with alt/caption/credit metadata | `app/journal/[slug]/page.tsx` |
@@ -45,7 +45,7 @@ Status legend: **Complete** · **Partial** (works but flawed) · **Missing** (no
 | 38 | Cover upload → Storage + media row | Complete | With rollback cleanup on failure | `lib/supabase/upload.ts` |
 | 39 | Inline image upload | Complete | Same pattern incl. failure rollback | `lib/supabase/upload.ts` |
 | 40 | Image metadata capture (alt/caption/credit) | Complete | Enforced at editor level | `app/admin/components/MediaLibrary.tsx` |
-| 41 | Featured + editorial order UI | Complete | Checkbox + numeric order; DB RPC assigns positions | `app/admin/components/useArticleForm.ts` |
+| 41 | Homepage curation UI | Complete | Automatic lead/grid; admin manages Editor’s Picks only | `app/admin/(shell)/homepage/page.tsx` |
 | 42 | WYSIWYG editor (Tiptap) | Complete | StarterKit + Link + Placeholder + CharacterCount + custom image node | `app/admin/components/TiptapEditor.tsx` |
 | 43 | Unified ArticleForm | Complete | Hook + view split; ~700 lines replacing ~5,600 | `app/admin/components/ArticleForm.tsx` |
 | 44 | Autosave drafts | Complete | Debounced PATCH + saved pill | `app/admin/components/useArticleForm.ts` |

@@ -17,7 +17,6 @@ export async function GET(request: NextRequest) {
     page,
     perPage: PER_PAGE,
     excludeArticleIds,
-    editorialOrder: true,
   });
 
   return NextResponse.json(

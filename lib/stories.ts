@@ -16,7 +16,6 @@ export type StoryQuery = {
   search?: string;
   excludeArticleId?: string;
   excludeArticleIds?: string[];
-  editorialOrder?: boolean;
 };
 
 export type StoryResult = {
@@ -43,7 +42,6 @@ async function fetchStoryCardsUncached(
     search,
     excludeArticleId,
     excludeArticleIds = [],
-    editorialOrder = false,
   } = params;
 
   const from = (page - 1) * perPage;
@@ -105,17 +103,10 @@ async function fetchStoryCardsUncached(
     )
     .eq("status", "published");
 
-  if (editorialOrder) {
-    query = query
-      .order("featured", { ascending: false })
-      .order("editorial_order", { ascending: true })
-      .order("published_at", { ascending: false, nullsFirst: false });
-  } else {
-    query = query.order("published_at", {
-      ascending: false,
-      nullsFirst: false,
-    });
-  }
+  query = query
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
 
   query = query.range(from, to);
 
@@ -245,7 +236,6 @@ function storyCardsCacheKey(params: StoryQueryParams): string {
     search: params.search ?? null,
     excludeArticleId: params.excludeArticleId ?? null,
     excludeArticleIds: [...(params.excludeArticleIds ?? [])].sort(),
-    editorialOrder: params.editorialOrder ?? false,
   });
 }
 

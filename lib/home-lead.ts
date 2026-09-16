@@ -10,6 +10,7 @@ const LEAD_SELECT = `
   slug,
   status,
   published_at,
+  created_at,
   author_id,
   category_id,
   cover_image_id,
@@ -26,8 +27,9 @@ export async function fetchLeadArticleRow(): Promise<LeadRow | null> {
     .from("articles")
     .select(LEAD_SELECT)
     .eq("status", "published")
-    .eq("featured", true)
-    .eq("editorial_order", 1)
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1)
     .maybeSingle();
 

@@ -19,6 +19,8 @@ import { ensureTiptapDoc } from "../../../lib/content-model";
 import { ArticleImage } from "./ImageNode";
 import { EditorialNote } from "./EditorialNote";
 import { SourcesBlock } from "./SourcesBlock";
+import { FootnoteReference } from "./FootnoteReference";
+import { FootnotesBlock } from "./FootnotesBlock";
 import { toast } from "./Toasts";
 
 type SlashItem = {
@@ -28,6 +30,18 @@ type SlashItem = {
   run: (editor: TiptapCoreEditor) => void;
   needsFile?: boolean;
 };
+
+function nextFootnoteNumber(editor: TiptapCoreEditor): number {
+  let highest = 0;
+
+  editor.state.doc.descendants((node) => {
+    if (node.type.name === "footnoteReference") {
+      highest = Math.max(highest, Number(node.attrs.number) || 0);
+    }
+  });
+
+  return highest + 1;
+}
 
 const SLASH_ITEMS: SlashItem[] = [
   {
@@ -76,6 +90,23 @@ const SLASH_ITEMS: SlashItem[] = [
         .focus()
         .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
         .run(),
+  },
+  {
+    id: "footnote-reference",
+    label: "Footnote marker",
+    hint: "Linked reference in the text",
+    run: (editor) =>
+      editor
+        .chain()
+        .focus()
+        .insertFootnoteReference(nextFootnoteNumber(editor))
+        .run(),
+  },
+  {
+    id: "footnotes",
+    label: "Footnotes",
+    hint: "Numbered endnotes block",
+    run: (editor) => editor.chain().focus().insertFootnotesBlock().run(),
   },
   {
     id: "sources",
@@ -180,6 +211,8 @@ export default function TiptapEditor({
       ArticleImage,
       EditorialNote,
       SourcesBlock,
+      FootnoteReference,
+      FootnotesBlock,
     ],
     content:
       initialDoc !== undefined

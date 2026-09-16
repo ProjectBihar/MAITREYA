@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
+import { toast } from "./components/Toasts";
 
 export default function SignOutButton() {
   const router = useRouter();
@@ -9,7 +10,11 @@ export default function SignOutButton() {
   async function handleSignOut() {
     const supabase = createClient();
 
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast("Could not sign out. Check your connection and try again.", "error");
+      return;
+    }
 
     router.push("/admin/login");
     router.refresh();

@@ -20,11 +20,22 @@ export async function sendConfirmEmail(
     "If you did not request this, you can ignore this message.",
   ].join("\n");
 
-  const html = `
-    <p>Thanks for subscribing to <strong>${SITE_NAME}</strong>.</p>
-    <p><a href="${confirmUrl}">Confirm your email</a> to receive new essays.</p>
-    <p style="font-size:14px;color:#666;">If you did not request this, you can ignore this message.</p>
-  `;
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f7f6f2;color:#1d1d1b;">
+    <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="border-collapse:collapse;">
+      <tr><td align="center" style="padding:38px 18px 48px;">
+        <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="max-width:600px;border-collapse:collapse;background:#ffffff;">
+          <tr><td style="padding:36px 38px 20px;border-bottom:1px solid #dddcd6;font-family:Georgia,serif;font-size:27px;letter-spacing:-0.04em;">MAITREYA</td></tr>
+          <tr><td style="padding:42px 38px 44px;">
+            <p style="margin:0 0 20px;font:11px Arial,sans-serif;letter-spacing:0.16em;text-transform:uppercase;color:#67645e;">The letter</p>
+            <h1 style="margin:0 0 18px;font:normal 34px/1.14 Georgia,serif;letter-spacing:-0.025em;">Stay with MAITREYA.</h1>
+            <p style="margin:0 0 30px;font:18px/1.55 Georgia,serif;color:#4d4a45;">Confirm your address to receive a thoughtful dispatch whenever a new piece is published.</p>
+            <a href="${confirmUrl}" style="display:inline-block;padding:14px 22px;background:#1d1d1b;color:#ffffff;text-decoration:none;font:12px Arial,sans-serif;letter-spacing:0.09em;text-transform:uppercase;">Confirm subscription →</a>
+          </td></tr>
+          <tr><td style="padding:23px 38px 30px;border-top:1px solid #dddcd6;font:12px/1.6 Arial,sans-serif;color:#77736e;">If you did not request this, you can ignore this message.</td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body></html>`;
 
   return sendEmail({ to: email, subject, html, text });
 }
@@ -37,7 +48,8 @@ export async function sendArticleNotification(
     slug: string;
     subtitle: string | null;
     meta_description: string | null;
-  }
+  },
+  idempotencyKey: string
 ): Promise<boolean> {
   const articleUrl = `${BASE_URL}/journal/${article.slug}`;
   const unsubscribeUrl = `${BASE_URL}/api/newsletter/unsubscribe?token=${encodeURIComponent(
@@ -61,16 +73,28 @@ export async function sendArticleNotification(
     `Unsubscribe: ${unsubscribeUrl}`,
   ].join("\n");
 
-  const html = `
-    <h1 style="font-size:22px;margin:0 0 12px;">${escapeHtml(article.title)}</h1>
-    <p style="font-size:16px;line-height:1.5;margin:0 0 20px;">${escapeHtml(dek)}</p>
-    <p><a href="${articleUrl}">Read on ${SITE_NAME}</a></p>
-    <p style="font-size:12px;color:#888;margin-top:32px;">
-      <a href="${unsubscribeUrl}">Unsubscribe</a>
-    </p>
-  `;
+  const html = `<!doctype html>
+    <html><body style="margin:0;padding:0;background:#f7f6f2;color:#1d1d1b;">
+      <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="border-collapse:collapse;">
+        <tr><td align="center" style="padding:38px 18px 48px;">
+          <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="max-width:600px;border-collapse:collapse;background:#ffffff;">
+            <tr><td style="padding:36px 38px 20px;border-bottom:1px solid #dddcd6;font-family:Georgia,serif;font-size:27px;letter-spacing:-0.04em;">MAITREYA</td></tr>
+            <tr><td style="padding:42px 38px 44px;">
+              <p style="margin:0 0 20px;font:11px Arial,sans-serif;letter-spacing:0.16em;text-transform:uppercase;color:#67645e;">A new piece from the journal</p>
+              <h1 style="margin:0 0 18px;font:normal 34px/1.14 Georgia,serif;letter-spacing:-0.025em;">${escapeHtml(article.title)}</h1>
+              <p style="margin:0 0 30px;font:18px/1.55 Georgia,serif;color:#4d4a45;">${escapeHtml(dek)}</p>
+              <a href="${articleUrl}" style="display:inline-block;padding:14px 22px;background:#1d1d1b;color:#ffffff;text-decoration:none;font:12px Arial,sans-serif;letter-spacing:0.09em;text-transform:uppercase;">Read the article →</a>
+            </td></tr>
+            <tr><td style="padding:23px 38px 30px;border-top:1px solid #dddcd6;font:12px/1.6 Arial,sans-serif;color:#77736e;">
+              You receive this letter because you subscribed to MAITREYA.<br>
+              <a href="${unsubscribeUrl}" style="color:#55514b;">Unsubscribe</a>
+            </td></tr>
+          </table>
+        </td></tr>
+      </table>
+    </body></html>`;
 
-  return sendEmail({ to: email, subject, html, text });
+  return sendEmail({ to: email, subject, html, text, idempotencyKey, unsubscribeUrl });
 }
 
 function escapeHtml(value: string): string {

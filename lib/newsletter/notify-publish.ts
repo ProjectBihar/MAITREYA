@@ -21,12 +21,13 @@ export async function notifyArticlePublished(articleId: string): Promise<{
   skipped: boolean;
 }> {
   if (!isNewsletterSendingEnabled()) {
-    return { sent: 0, failed: 0, skipped: true };
+    console.error("notifyArticlePublished: newsletter delivery is not configured");
+    return { sent: 0, failed: 1, skipped: false };
   }
 
   const supabase = createServiceClient();
   if (!supabase) {
-    return { sent: 0, failed: 0, skipped: true };
+    return { sent: 0, failed: 1, skipped: false };
   }
 
   const { data: article, error: articleError } = await supabase
@@ -37,7 +38,7 @@ export async function notifyArticlePublished(articleId: string): Promise<{
 
   if (articleError || !article) {
     console.error("notifyArticlePublished: article not found", articleError);
-    return { sent: 0, failed: 0, skipped: true };
+    return { sent: 0, failed: 1, skipped: false };
   }
 
   const row = article as ArticleRow;
@@ -57,6 +58,20 @@ export async function notifyArticlePublished(articleId: string): Promise<{
 
   if (claim !== "claimed") {
     return { sent: 0, failed: 0, skipped: true };
+  }
+
+  const { count: subscriberCount, error: countError } = await supabase
+    .from("newsletter_subscribers")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "confirmed")
+    .not("unsubscribe_token", "is", null);
+
+  if (countError || (subscriberCount ?? 0) > 1000) {
+    const reason = countError?.message ?? "Recipient list exceeds the current 1,000-person delivery batch. No email was sent.";
+    await supabase.from("newsletter_article_sends")
+      .update({ status: "failed", last_error: reason })
+      .eq("article_id", articleId);
+    return { sent: 0, failed: 1, skipped: false };
   }
 
   const { data: subscribers, error: subError } = await supabase
@@ -91,9 +106,8 @@ export async function notifyArticlePublished(articleId: string): Promise<{
 
   const { data: delivered, error: deliveredError } = await supabase
     .from("newsletter_deliveries")
-    .select("subscriber_id")
+    .select("subscriber_id, status, attempt_count")
     .eq("article_id", articleId)
-    .eq("status", "sent")
     .limit(1000);
 
   if (deliveredError) {
@@ -104,10 +118,17 @@ export async function notifyArticlePublished(articleId: string): Promise<{
     return { sent: 0, failed: 1, skipped: false };
   }
 
+  const deliveryRecords = new Map(
+    ((delivered ?? []) as Array<{
+      subscriber_id: string;
+      status: string;
+      attempt_count: number;
+    }>).map((delivery) => [delivery.subscriber_id, delivery])
+  );
   const alreadySent = new Set(
-    ((delivered ?? []) as Array<{ subscriber_id: string }>).map(
-      (delivery) => delivery.subscriber_id
-    )
+    Array.from(deliveryRecords.values())
+      .filter((delivery) => delivery.status === "sent")
+      .map((delivery) => delivery.subscriber_id)
   );
 
   let sent = 0;
@@ -128,6 +149,7 @@ export async function notifyArticlePublished(articleId: string): Promise<{
           article_id: articleId,
           subscriber_id: subscriberId,
           status: "processing",
+          attempt_count: (deliveryRecords.get(subscriberId)?.attempt_count ?? 0) + 1,
           last_attempt_at: attemptAt,
           last_error: null,
         },
@@ -143,16 +165,20 @@ export async function notifyArticlePublished(articleId: string): Promise<{
       continue;
     }
 
-    const ok = await sendArticleNotification(sub.email as string, token, {
-      title: row.title,
-      slug: row.slug,
-      subtitle: row.subtitle,
-      meta_description: row.meta_description,
-    });
+    let ok = false;
+    try {
+      ok = await sendArticleNotification(sub.email as string, token, {
+        title: row.title,
+        slug: row.slug,
+        subtitle: row.subtitle,
+        meta_description: row.meta_description,
+      }, `maitreya-first-publication/${articleId}/${subscriberId}`);
+    } catch (error) {
+      console.error("notifyArticlePublished: provider request failed", error);
+    }
 
     if (ok) {
-      sent += 1;
-      await supabase
+      const { error: receiptError } = await supabase
         .from("newsletter_deliveries")
         .update({
           status: "sent",
@@ -161,9 +187,15 @@ export async function notifyArticlePublished(articleId: string): Promise<{
         })
         .eq("article_id", articleId)
         .eq("subscriber_id", subscriberId);
+      if (receiptError) {
+        failed += 1;
+        console.error("notifyArticlePublished: provider accepted, receipt failed", receiptError);
+      } else {
+        sent += 1;
+      }
     } else {
       failed += 1;
-      await supabase
+      const { error: failureReceiptError } = await supabase
         .from("newsletter_deliveries")
         .update({
           status: "failed",
@@ -171,6 +203,9 @@ export async function notifyArticlePublished(articleId: string): Promise<{
         })
         .eq("article_id", articleId)
         .eq("subscriber_id", subscriberId);
+      if (failureReceiptError) {
+        console.error("notifyArticlePublished: failed receipt update", failureReceiptError);
+      }
     }
   }
 

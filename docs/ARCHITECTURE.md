@@ -1,6 +1,22 @@
 # Architecture
 
-**Last updated:** 2026-08-23 (post shared types + newsletter API)
+**Last updated:** 2026-09-16 (integrity + editorial refinement)
+
+## 0. Current integrity addendum
+
+- Canonical production origin: `https://maitreyamag.vercel.app`.
+- Public home/article reads use the cookie-free Supabase client with 60-second ISR.
+- Browser CMS writes remain RLS-based, but migration 0010 requires the one
+  founder JWT to carry `app_metadata.maitreya_admin=true`; the same claim
+  protects editorial RPC and Storage mutations.
+- Homepage order is explicit: position 1 is the unique lead. Positions 2–4
+  are manually ordered first in one continuous three-column grid, followed
+  by recent stories with the same card treatment. A unique partial index
+  prevents duplicate curated positions.
+- Send-on-publish runs only on first publication. Article-level and
+  per-subscriber delivery rows make provider failures retryable.
+- Tiptap JSON now includes optional `footnoteReference` and
+  `footnotesBlock` nodes; legacy reads remain supported.
 
 ---
 
@@ -10,7 +26,7 @@
 ┌─────────────────────────────────────────────────────────────┐
 │                    Vercel (Next.js 14.2 App Router)          │
 │                                                              │
-│  Public routes (Server Components, dynamic SSR)              │
+│  Public routes (Server Components; ISR where appropriate)    │
 │   /                → app/page.tsx         (homepage)         │
 │   /journal         → app/journal/page.tsx (archive)         │
 │   /journal/[slug]  → article reading page                    │
@@ -129,5 +145,5 @@ newsletter_subscribers (id, email unique, status, subscribed_at, confirmed_at, u
 
 - Publishable (anon) key in browser is by design; safety depends on Supabase RLS.
 - Service-role key: never in code (server-side only when needed).
-- Admin gate: `ADMIN_EMAILS` allowlist with graceful degrade (D-12).
+- Admin gate: Supabase `app_metadata.maitreya_admin` claim in middleware, APIs, and RLS. `ADMIN_EMAILS` is only a contact-form recipient list.
 - Newsletter: anon can INSERT to `newsletter_subscribers`; no SELECT (admin-only).

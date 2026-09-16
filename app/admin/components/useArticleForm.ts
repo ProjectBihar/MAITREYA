@@ -121,12 +121,14 @@ export function useArticleForm(
 
   const [busy, setBusy] = useState<"saving" | "publishing" | null>(null);
   const [saveState, setSaveState] = useState<
-    "idle" | "dirty" | "saving" | "saved"
+    "idle" | "dirty" | "saving" | "saved" | "error"
   >(mode === "edit" ? "idle" : "dirty");
+  const [saveIssue, setSaveIssue] = useState<string | null>(null);
 
   const dirtyRef = useRef(false);
   const saveInFlightRef = useRef(false);
   const editVersionRef = useRef(0);
+  const autosaveBlockedRef = useRef(false);
   const slugEditedRef = useRef(slugEdited);
   slugEditedRef.current = slugEdited;
 
@@ -142,10 +144,13 @@ export function useArticleForm(
   const currentStatusRef = useRef<"draft" | "published">(
     article?.status === "published" ? "published" : "draft"
   );
+  const currentUpdatedAtRef = useRef(article?.updated_at ?? null);
   const savedSlugRef = useRef(article?.slug ?? "");
 
   const markDirty = useCallback(() => {
     dirtyRef.current = true;
+    autosaveBlockedRef.current = false;
+    setSaveIssue(null);
     editVersionRef.current += 1;
     setSaveState("dirty");
   }, []);
@@ -178,7 +183,7 @@ export function useArticleForm(
     }
 
     if (!isAllowedImageUpload(file)) {
-      toast("SVG and unsupported image types are not allowed.", "error");
+      toast("Use a JPG, PNG, WebP or GIF image.", "error");
       return;
     }
 
@@ -211,6 +216,7 @@ export function useArticleForm(
         if (!options.silent) toast("A save is already in progress. Try again when it finishes.", "info");
         return false;
       }
+      if (options.silent && autosaveBlockedRef.current) return false;
       const cleanTitle = title.trim();
       const cleanSlug = slug.trim();
 
@@ -242,7 +248,7 @@ export function useArticleForm(
       saveInFlightRef.current = true;
       const savingVersion = editVersionRef.current;
       setBusy(requestedStatus === "published" && currentStatusRef.current !== "published" ? "publishing" : "saving");
-      if (!options.silent) setSaveState("saving");
+      setSaveState("saving");
 
       let uploadedCover: {
         id: string;
@@ -305,9 +311,6 @@ export function useArticleForm(
         const trimmedCorrection = correctedNote.trim();
         if (trimmedCorrection) {
           payload.corrected_note = trimmedCorrection;
-          if (effectiveStatus === "published" || wasPublished) {
-            payload.updated_at = new Date().toISOString();
-          }
         } else {
           payload.corrected_note = null;
         }
@@ -376,22 +379,34 @@ export function useArticleForm(
               payload.editorial_order = 0;
             }
 
-            const { error: updateError } = await supabase
+            const update = supabase
               .from("articles")
               .update(payload)
-              .eq("id", article!.id);
+              .eq("id", article!.id)
+              .eq("status", currentStatusRef.current);
+
+            const { data: updated, error: updateError } = await (
+              currentUpdatedAtRef.current
+                ? update.eq("updated_at", currentUpdatedAtRef.current)
+                : update
+            ).select("id, updated_at, status, slug").maybeSingle();
 
             if (updateError) throw updateError;
+            if (!updated) {
+              throw new Error("This article changed in another tab. Your edits remain here; reload to review the newer version before saving.");
+            }
+            currentUpdatedAtRef.current = updated.updated_at as string;
           }
         } catch (writeError) {
           if (uploadedCover) {
             const failed = uploadedCover;
             uploadedCover = null;
-            void cleanupUploadedMedia(supabase, [failed]);
+            await cleanupUploadedMedia(supabase, [failed]);
           }
           throw writeError;
         }
 
+        let placementFailed = false;
         if (effectiveStatus === "published" && articleId) {
           const { error: rpcError } = await supabase.rpc(
             "set_article_editorial_order",
@@ -405,16 +420,32 @@ export function useArticleForm(
           );
 
           if (rpcError) {
+            placementFailed = true;
             toast(
               "Article saved, but its homepage position could not be updated.",
               "error"
             );
+          } else if (mode === "edit") {
+            // Editorial placement may update the article version as well.
+            const { data: current } = await supabase
+              .from("articles")
+              .select("updated_at")
+              .eq("id", articleId)
+              .single();
+            if (current) currentUpdatedAtRef.current = current.updated_at as string;
           }
         }
 
         const editsArrivedDuringSave = editVersionRef.current !== savingVersion;
-        dirtyRef.current = editsArrivedDuringSave;
-        setSaveState(editsArrivedDuringSave ? "dirty" : "saved");
+        dirtyRef.current = editsArrivedDuringSave || placementFailed;
+        if (placementFailed) {
+          autosaveBlockedRef.current = true;
+          setSaveIssue("Article saved; homepage placement failed — retry save.");
+          setSaveState("error");
+        } else {
+          setSaveIssue(null);
+          setSaveState(editsArrivedDuringSave ? "dirty" : "saved");
+        }
         if (!editsArrivedDuringSave) setCoverFile(null);
         currentStatusRef.current = effectiveStatus;
 
@@ -453,7 +484,7 @@ export function useArticleForm(
           }
         }
 
-        if (!options.silent) {
+        if (!options.silent && !placementFailed) {
           const coverNote = uploadedCover ? " · cover uploaded" : "";
           toast(isScheduled
             ? `Scheduled for ${scheduledFor!.toLocaleString("en-GB")}.`
@@ -471,8 +502,8 @@ export function useArticleForm(
           const notified = await triggerPublishNotify(articleId);
           if (!notified) {
             toast(
-              "Published. Newsletter delivery remains retryable from the server.",
-              "info"
+              "Published, but the publication email needs attention. Check delivery configuration before retrying.",
+              "error"
             );
           }
         }
@@ -495,9 +526,12 @@ export function useArticleForm(
          * Cover truth lives in currentCoverIdRef instead.
          */
 
-        return true;
+        return !placementFailed;
       } catch (error) {
-        setSaveState("dirty");
+        autosaveBlockedRef.current = true;
+        dirtyRef.current = true;
+        setSaveState("error");
+        setSaveIssue("Save failed — review the error and retry.");
 
         toast(
           error instanceof Error
@@ -649,6 +683,30 @@ export function useArticleForm(
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, []);
 
+  /* Next.js client navigation does not fire beforeunload. Intercept ordinary
+   * same-tab admin links while edits are unsaved; new-tab previews stay usable.
+   */
+  useEffect(() => {
+    function onLinkClick(event: MouseEvent) {
+      if (!dirtyRef.current || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const origin = event.target;
+      if (!(origin instanceof Element)) return;
+      const link = origin.closest("a[href]") as HTMLAnchorElement | null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+      const destination = new URL(link.href, window.location.href);
+      if (destination.origin !== window.location.origin ||
+          (destination.pathname === window.location.pathname &&
+           destination.search === window.location.search)) return;
+      if (window.confirm("You have unsaved changes. Leave this article and discard them?")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+
+    document.addEventListener("click", onLinkClick, true);
+    return () => document.removeEventListener("click", onLinkClick, true);
+  }, []);
+
   const stats = useMemo(() => {
     const words = doc ? wordCount(doc as ArticleContent) : 0;
 
@@ -667,8 +725,10 @@ export function useArticleForm(
         ? "Saving…"
         : saveState === "saving"
           ? "Saving…"
-          : saveState === "saved"
+        : saveState === "saved"
             ? "Saved"
+            : saveState === "error"
+              ? saveIssue ?? "Save failed — review the error and retry"
             : saveState === "dirty"
               ? "Unsaved edits"
               : "Up to date";
@@ -691,7 +751,8 @@ export function useArticleForm(
     coverCredit,
     busy,
     statusLabel,
-    isDirty: saveState === "dirty" || saveState === "saving",
+    saveFailed: saveState === "error",
+    isDirty: saveState === "dirty" || saveState === "saving" || saveState === "error",
     isPublished: currentStatusRef.current === "published",
     stats,
     setDoc: (json: unknown) => {

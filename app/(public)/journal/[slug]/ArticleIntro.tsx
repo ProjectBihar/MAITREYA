@@ -60,6 +60,10 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
             datePublished: article.published_at ?? undefined,
             ...(article.updated_at ? { dateModified: article.updated_at } : {}),
             url: `${BASE_URL}/journal/${article.slug}`,
+            mainEntityOfPage: {
+              "@type": "WebPage",
+              "@id": `${BASE_URL}/journal/${article.slug}`,
+            },
             ...(coverImageUrl ? { image: coverImageUrl } : {}),
           }),
         }}
@@ -67,6 +71,10 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
 
       <section className="article-intro publication-width">
         <div className="article-intro-copy">
+          <p className="article-stance">
+            {formatLabel.toUpperCase()} · {categoryName.toUpperCase()}
+          </p>
+
           <h1>{article.title}</h1>
 
           {article.subtitle && (
@@ -79,65 +87,63 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
               {article.corrected_note}
             </p>
           )}
-        </div>
 
-        <div className="article-art">
-          {coverImageUrl ? (
-            <Image
-              src={coverImageUrl}
-              alt={cover?.alt_text ?? article.title}
-              fill
-              priority
-              sizes="(max-width: 900px) 100vw, 900px"
-              style={{ objectFit: "cover" }}
-            />
-          ) : (
-            <span>{"MAITREYA \u00b7 2026"}</span>
-          )}
-        </div>
+          <div className="article-meta">
+            <p>
+              BY{" "}
+              {author ? (
+                <Link href={authorPublicPath(author)}>
+                  {authorName.toUpperCase()}
+                </Link>
+              ) : (
+                authorName.toUpperCase()
+              )}
+            </p>
 
-        {coverImageUrl && (cover?.caption || cover?.credit) && (
-          <div className="article-image-meta article-intro-meta">
-            <span className="article-image-caption">
-              {cover.caption ?? ""}
-            </span>
-            <span className="article-image-credit">
-              {cover.credit ?? ""}
-            </span>
+            {article.published_at && (
+              <p>
+                <time dateTime={article.published_at}>
+                  {new Date(article.published_at).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </time>
+              </p>
+            )}
+
+            <p aria-label="Reading time">{readMinutes} min read</p>
           </div>
-        )}
-      </section>
+        </div>
 
-      <section className="article-meta">
-        <p>
-          BY{" "}
-          {author ? (
-            <Link href={authorPublicPath(author)}>
-              {authorName.toUpperCase()}
-            </Link>
-          ) : (
-            authorName.toUpperCase()
+        <div className="article-art-column">
+          <div className="article-art">
+            {coverImageUrl ? (
+              <Image
+                src={coverImageUrl}
+                alt={cover?.alt_text ?? ""}
+                fill
+                priority
+                sizes="(max-width: 900px) 100vw, 900px"
+                style={{ objectFit: "cover" }}
+              />
+            ) : (
+              <span>{"MAITREYA \u00b7 2026"}</span>
+            )}
+          </div>
+
+          {coverImageUrl && (cover?.caption || cover?.credit) && (
+            <div className="article-image-meta article-intro-meta">
+              <span className="article-image-caption">
+                {cover.caption ?? ""}
+              </span>
+              <span className="article-image-credit">
+                {cover.credit ?? ""}
+              </span>
+            </div>
           )}
-        </p>
-
-        {article.published_at && (
-          <p>
-            <time dateTime={article.published_at}>
-              {new Date(article.published_at).toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </time>
-          </p>
-        )}
-
-        <p aria-label="Reading time">{readMinutes} min read</p>
+        </div>
       </section>
-
-      <p className="article-stance publication-width">
-        {formatLabel.toUpperCase()} · {categoryName.toUpperCase()}
-      </p>
     </>
   );
 }

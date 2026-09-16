@@ -17,6 +17,19 @@ function formatDate(value: string | null) {
   });
 }
 
+function articleState(row: DashboardRow): { label: string; tone: string } {
+  if (row.status === "published") return { label: "Published", tone: "live" };
+  if (row.publish_at) {
+    const at = new Date(row.publish_at).getTime();
+    if (!Number.isNaN(at)) {
+      return at <= Date.now()
+        ? { label: "Overdue · awaiting admin visit", tone: "overdue" }
+        : { label: `Scheduled · ${new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, tone: "scheduled" };
+    }
+  }
+  return { label: "Draft", tone: "draft" };
+}
+
 export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
@@ -63,20 +76,19 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
   return (
     <>
       <div className="pj-dash-toolbar">
-        <div className="pj-tabs" role="tablist">
+        <div className="pj-tabs" aria-label="Article status filter">
           {(["all", "draft", "published"] as const).map((key) => (
             <button
               key={key}
               type="button"
-              role="tab"
-              aria-selected={tab === key}
+              aria-pressed={tab === key}
               className={tab === key ? "on" : ""}
               onClick={() => setTab(key)}
             >
               {key === "all"
                 ? `All (${counts.all})`
                 : key === "draft"
-                  ? `Drafts (${counts.draft})`
+                  ? `Not live (${counts.draft})`
                   : `Published (${counts.published})`}
             </button>
           ))}
@@ -96,14 +108,14 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
         {visible.map((row) => (
           <article className="pj-row" key={row.id}>
             <Link
-              href={`/journal/${row.slug}`}
+              href={row.status === "published" ? `/journal/${row.slug}` : `/admin/preview/${row.id}`}
               className="pj-thumb"
               style={
                 row.coverUrl
                   ? { backgroundImage: `url("${row.coverUrl}")` }
                   : undefined
               }
-              aria-label={`Open ${row.title}`}
+              aria-label={`${row.status === "published" ? "Read" : "Preview"} ${row.title}`}
             >
               {!row.coverUrl && <span>—</span>}
             </Link>
@@ -114,12 +126,8 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                   {row.title}
                 </Link>
 
-                <span
-                  className={`pj-chip ${
-                    row.status === "published" ? "live" : "draft"
-                  }`}
-                >
-                  {row.status === "published" ? "Live" : "Draft"}
+                <span className={`pj-chip ${articleState(row).tone}`}>
+                  {articleState(row).label}
                 </span>
 
                 {row.featured && (
@@ -128,28 +136,15 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                   </span>
                 )}
 
-                {!row.featured &&
-                  row.status !== "published" &&
-                  row.publish_at &&
-                  new Date(row.publish_at).getTime() > Date.now() && (
-                    <span className="pj-chip scheduled">
-                      Scheduled ·{" "}
-                      {new Date(row.publish_at).toLocaleString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  )}
               </div>
 
               <p className="pj-row-meta">
-                /journal/{row.slug} · {row.authorName}
-                {row.categoryName ? ` · ${row.categoryName}` : ""} ·{" "}
-                {formatDate(row.published_at)}
-                {typeof row.view_count === "number" &&
-                  ` · ${row.view_count.toLocaleString()} views`}
+                {row.authorName}{row.categoryName ? ` · ${row.categoryName}` : ""}
+                {row.published_at ? ` · ${formatDate(row.published_at)}` : ""}
+              </p>
+              <p className="pj-row-detail">
+                /journal/{row.slug}
+                {typeof row.view_count === "number" ? ` · ${row.view_count.toLocaleString()} views` : ""}
               </p>
             </div>
 

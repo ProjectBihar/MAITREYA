@@ -34,6 +34,9 @@ export default function ArticleForm({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [showAuthorInput, setShowAuthorInput] = useState(false);
   const [showCategoryInput, setShowCategoryInput] = useState(false);
+  const [publishingDetailsOpen, setPublishingDetailsOpen] = useState(
+    Boolean(article?.featured || article?.publish_at || article?.corrected_note)
+  );
 
   /*
    * Scheduled publishing (D-22): a future publish_at turns Publish
@@ -43,7 +46,7 @@ export default function ArticleForm({
     form.publishAt &&
     !Number.isNaN(new Date(form.publishAt).getTime()) &&
     new Date(form.publishAt).getTime() > Date.now() &&
-    article?.status !== "published"
+    !form.isPublished
       ? "Schedule"
       : "Publish";
 
@@ -96,36 +99,13 @@ export default function ArticleForm({
         aria-label="Standfirst"
       />
 
-      <textarea
-        className="pj-input pj-meta-desc-input"
-        value={form.metaDescription}
-        rows={2}
-        onChange={(event) => {
-          form.setMetaDescription(event.target.value);
-        }}
-        placeholder="SEO description — for search results only (optional)."
-        aria-label="SEO description"
-      />
-
-      {mode === "edit" && article?.status === "published" && (
-        <textarea
-          className="pj-input pj-correction-input"
-          value={form.correctedNote}
-          rows={2}
-          onChange={(event) => {
-            form.setCorrectedNote(event.target.value);
-          }}
-          placeholder="Correction note — shown on the live article when saved."
-          aria-label="Correction note"
-        />
-      )}
-
       <div className="pj-meta-grid">
         <div className="pj-field">
-          <span className="pj-field-name">Author</span>
+          <label className="pj-field-name" htmlFor="article-author">Author</label>
 
           <div className="pj-field-row">
             <select
+              id="article-author"
               value={form.authorId}
               onChange={(event) => form.setAuthorId(event.target.value)}
             >
@@ -171,10 +151,11 @@ export default function ArticleForm({
         </div>
 
         <div className="pj-field">
-          <span className="pj-field-name">Section</span>
+          <label className="pj-field-name" htmlFor="article-section">Section</label>
 
           <div className="pj-field-row">
             <select
+              id="article-section"
               value={form.categoryId}
               onChange={(event) => form.setCategoryId(event.target.value)}
             >
@@ -220,8 +201,9 @@ export default function ArticleForm({
         </div>
 
         <div className="pj-field">
-          <span className="pj-field-name">Format</span>
+          <label className="pj-field-name" htmlFor="article-format">Format</label>
           <select
+            id="article-format"
             value={form.format}
             onChange={(event) => form.setFormat(event.target.value)}
             aria-label="Article format"
@@ -233,6 +215,40 @@ export default function ArticleForm({
             ))}
           </select>
         </div>
+      </div>
+
+      <details
+        className="pj-publishing-details"
+        open={publishingDetailsOpen}
+        onToggle={(event) => setPublishingDetailsOpen(event.currentTarget.open)}
+      >
+        <summary>Publishing details <span>URL, SEO, schedule and homepage placement</span></summary>
+        <div className="pj-publishing-details-body">
+          <label className="pj-field">
+            <span className="pj-field-name">Search description</span>
+            <textarea
+              className="pj-input pj-meta-desc-input"
+              value={form.metaDescription}
+              rows={2}
+              onChange={(event) => form.setMetaDescription(event.target.value)}
+              placeholder="Optional description for search results"
+            />
+          </label>
+
+          {mode === "edit" && form.isPublished && (
+            <label className="pj-field">
+              <span className="pj-field-name">Correction note</span>
+              <textarea
+                className="pj-input pj-correction-input"
+                value={form.correctedNote}
+                rows={2}
+                onChange={(event) => form.setCorrectedNote(event.target.value)}
+                placeholder="Shown on the live article when saved"
+              />
+            </label>
+          )}
+
+          <div className="pj-meta-grid">
 
         <label>
           <span>URL slug</span>
@@ -243,7 +259,7 @@ export default function ArticleForm({
             onChange={(event) => form.updateSlug(event.target.value)}
             placeholder="article-slug"
           />
-          {mode === "edit" && article?.status === "published" && form.slug !== article.slug && (
+          {mode === "edit" && form.isPublished && form.slug !== article?.slug && (
             <small className="pj-field-hint" role="status">
               Changing a live URL can break existing links. The new address takes effect on save.
             </small>
@@ -273,18 +289,21 @@ export default function ArticleForm({
         </label>
 
         <div className="pj-field">
-          <span className="pj-field-name">
+          <label className="pj-field-name" htmlFor="article-schedule">
             Schedule publication (optional)
-          </span>
+          </label>
 
           <input
+            id="article-schedule"
             type="datetime-local"
             value={form.publishAt}
             onChange={(event) => form.setPublishAt(event.target.value)}
           />
 
           <small className="pj-field-hint">
-            With a future time set, Publish schedules instead of going live.
+            With a future time set, Publish keeps this as a draft. It goes live
+            on or after that time when you next open the Articles desk; this is
+            not an exact-time scheduler.
           </small>
         </div>
       </div>
@@ -301,6 +320,8 @@ export default function ArticleForm({
           {form.featured && " Use position 1 once; positions 2–4 form the supporting set."}
         </span>
       </label>
+        </div>
+      </details>
 
       {/* ---------------------------------------------------------
           COVER IMAGE
@@ -356,7 +377,7 @@ export default function ArticleForm({
           <label className="pj-cover-dropzone">
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               hidden
               onChange={form.handleCoverChange}
               disabled={Boolean(form.busy)}
@@ -387,7 +408,7 @@ export default function ArticleForm({
       <div className="pj-actionbar">
         <span
           className={`pj-save-pill ${
-            form.statusLabel === "Saved" ? "ok" : ""
+            form.statusLabel === "Saved" ? "ok" : form.saveFailed ? "failed" : ""
           }`}
           role="status"
         >
@@ -439,18 +460,17 @@ export default function ArticleForm({
               href={`/admin/preview/${article.id}`}
               target="_blank"
               className="btn-ghost"
-              onClick={(event) => {
-                if (form.isDirty && !window.confirm("Preview shows the last saved version. Open it anyway?")) {
-                  event.preventDefault();
-                }
-              }}
             >
               Preview saved ↗
             </Link>
 
-            {article.status === "published" && (
+            {form.isDirty && (
+              <span className="pj-actionbar-note">Unsaved edits will not appear in preview.</span>
+            )}
+
+            {form.isPublished && (
               <Link
-                href={`/journal/${article.slug}`}
+                href={`/journal/${form.slug}`}
                 target="_blank"
                 className="btn-ghost"
               >

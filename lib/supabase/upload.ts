@@ -94,15 +94,23 @@ export async function cleanupUploadedMedia(
 ): Promise<void> {
   for (const item of uploaded) {
     try {
-      await supabase.storage.from("article-images").remove([item.storagePath]);
-    } catch {
-      /* best effort */
+      const { error: storageError } = await supabase.storage
+        .from("article-images").remove([item.storagePath]);
+      if (storageError) {
+        console.error("Cover cleanup: storage removal failed", storageError);
+        continue; // Keep its media row so the orphan remains discoverable.
+      }
+    } catch (error) {
+      console.error("Cover cleanup: storage removal failed", error);
+      continue;
     }
 
     try {
-      await supabase.from("media").delete().eq("id", item.id);
-    } catch {
-      /* best effort */
+      const { error: rowError } = await supabase
+        .from("media").delete().eq("id", item.id);
+      if (rowError) console.error("Cover cleanup: metadata removal failed", rowError);
+    } catch (error) {
+      console.error("Cover cleanup: metadata removal failed", error);
     }
   }
 }

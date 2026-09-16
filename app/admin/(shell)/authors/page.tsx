@@ -2,23 +2,21 @@ import { createClient } from "../../../../lib/supabase/server";
 import TaxonomyManager, {
   type TaxonomyItem,
 } from "../../components/TaxonomyManager";
+import { taxonomyUsage } from "../../../../lib/admin-taxonomy-usage";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuthorsPage() {
   const supabase = createClient();
 
-  const [{ data: authors }, { data: articles }] = await Promise.all([
-    supabase.from("authors").select("id, name, bio, slug").order("name"),
-    supabase.from("articles").select("author_id"),
-  ]);
-
-  const usage = new Map<string, number>();
-
-  for (const row of (articles ?? []) as Array<{ author_id: string | null }>) {
-    if (row.author_id) {
-      usage.set(row.author_id, (usage.get(row.author_id) ?? 0) + 1);
-    }
+  const { data: authors, error } = await supabase
+    .from("authors").select("id, name, bio, slug").order("name");
+  let usage = new Map<string, number>();
+  let usageError: string | null = null;
+  try {
+    usage = await taxonomyUsage(supabase, "author_id");
+  } catch (cause) {
+    usageError = cause instanceof Error ? cause.message : "Could not count article bylines.";
   }
 
   const items: TaxonomyItem[] = ((authors ?? []) as Array<Record<string, unknown>>).map(
@@ -44,7 +42,11 @@ export default async function AuthorsPage() {
         </p>
       </header>
 
-      <TaxonomyManager kind="authors" items={items} />
+      {error || usageError ? (
+        <p className="admin-message" role="alert">{error?.message ?? usageError}</p>
+      ) : (
+        <TaxonomyManager kind="authors" items={items} />
+      )}
     </div>
   );
 }

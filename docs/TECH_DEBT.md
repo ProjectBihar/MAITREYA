@@ -1,6 +1,6 @@
 # Technical Debt Register
 
-**Last updated:** 2026-08-23 (post Phase 3 + shared types)
+**Last updated:** 2026-09-16 (post-audit integrity pass)
 Ranked by severity. Every item carries evidence and a remediation pointer into `ROADMAP.md`.
 
 ---
@@ -12,8 +12,8 @@ Fixes applied: `Footer` extracted to `app/components/Footer.tsx`; image-block
 types fixed. Verified: `tsc --noEmit` exit 0, `npm run build` green.
 
 ### TD-02 · Admin authorization gap — **RESOLVED 2026-08-23 (Phase 0)**
-`middleware.ts` requires session email in `ADMIN_EMAILS` allowlist.
-Status: implemented and configured (founder + activenewly@gmail.com).
+`middleware.ts` and admin APIs require the same `maitreya_admin` claim as RLS.
+Status: implemented in code; verify the founder claim and migration 0012 in Supabase.
 
 ### TD-03 · Dead route with broken imports — **RESOLVED 2026-08-23 (Phase 0)**
 `app/journal/page.tsx` deleted; real paginated archive shipped in Phase 3.
@@ -75,13 +75,19 @@ No SQL in version control. Tied to TD-09 fix.
 in SQL editor. Until applied: homepage Most Read uses recency fallback.
 **Also apply 0009** (`article_view_receipts` + `record_article_view`) for unique-per-day counting. `/api/views` falls back to 0002 until 0009 exists.
 
-### TD-19 · Footnote support deferred
-Free-tier Tiptap has no footnotes extension; custom node + renderer queued.
-Essays can carry sources as inline links meanwhile.
+### TD-19 · Footnote support deferred — **RESOLVED 2026-09-16**
+Custom MIT-core `FootnoteReference` and `FootnotesBlock` nodes provide linked
+markers, numbered endnotes, backlinks, editor styling, and public rendering.
 
-### TD-20 · Author URLs derive from names
-Renaming an author orphans old URLs. Migration 0003 adds stored slug column;
-apply when URL permanence matters.
+### TD-20 · Author URLs derive from names — **RESOLVED 2026-09-16**
+Stored slugs remain stable on rename; migration 0010 repairs legacy malformed
+space-containing slugs. Future intentional slug changes still require redirects.
+
+### TD-22 · Editorial mutations are not fully transactional
+Article write, revision snapshot, homepage-order RPC, revalidation, and email
+delivery remain separate operations. 0010 makes authorization/delivery durable
+and the UI reports partial homepage/snapshot failures, but a single transactional
+server-side publication command remains the long-term fix target.
 
 ### TD-21 · Type definitions now shared but `ExistingArticle` remains local
 `app/admin/components/useArticleForm.ts` still defines `ExistingArticle`

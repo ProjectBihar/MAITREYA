@@ -19,7 +19,7 @@ export default async function ArticleAfterword({ slug }: { slug: string }) {
 
       <section className="article-subscribe">
         <p className="article-subscribe-label">STAY WITH MAITREYA</p>
-        <h2>A thoughtful dispatch from Bihar.</h2>
+        <h2>A thoughtful dispatch from MAITREYA.</h2>
         <NewsletterForm />
       </section>
 

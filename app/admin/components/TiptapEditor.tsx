@@ -410,7 +410,7 @@ export default function TiptapEditor({
     }
 
     if (!isAllowedImageUpload(file)) {
-      toast("SVG and unsupported image types are not allowed.", "error");
+      toast("Use a JPG, PNG, WebP or GIF image.", "error");
       return;
     }
 
@@ -499,7 +499,7 @@ export default function TiptapEditor({
       <input
         ref={inlineFileRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         hidden
         onChange={(event) => void handleInlineFile(event, "insert")}
       />
@@ -507,7 +507,7 @@ export default function TiptapEditor({
       <input
         ref={replaceFileRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         hidden
         onChange={(event) => void handleInlineFile(event, "replace")}
       />

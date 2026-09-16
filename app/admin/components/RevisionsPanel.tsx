@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "./Toasts";
 
 type Revision = {
@@ -23,7 +22,6 @@ const ORIGIN_LABEL: Record<Revision["origin"], string> = {
  * themselves snapshotted server-side, so nothing is ever lost.
  */
 export default function RevisionsPanel({ articleId, hasUnsavedEdits }: { articleId: string; hasUnsavedEdits: boolean }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [revisions, setRevisions] = useState<Revision[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -50,7 +48,10 @@ export default function RevisionsPanel({ articleId, hasUnsavedEdits }: { article
   }, [open, articleId]);
 
   async function restore(revisionId: string) {
-    if (hasUnsavedEdits && !window.confirm("Restoring will replace your unsaved edits. Continue?")) return;
+    if (hasUnsavedEdits) {
+      toast("Save your current edits before restoring a revision.", "error");
+      return;
+    }
     setBusy(true);
 
     try {
@@ -67,9 +68,9 @@ export default function RevisionsPanel({ articleId, hasUnsavedEdits }: { article
         return;
       }
 
-      toast("Revision restored.", "success");
-      setConfirming(null);
-      router.refresh();
+      // A server refresh alone can leave Tiptap and local form state holding
+      // the pre-restore document. Remount the editor from the saved article.
+      window.location.reload();
     } catch {
       toast("Could not restore this revision. Check your connection and try again.", "error");
     } finally {
@@ -94,6 +95,12 @@ export default function RevisionsPanel({ articleId, hasUnsavedEdits }: { article
       }
     >
       <summary>Revision history</summary>
+
+      {hasUnsavedEdits && (
+        <p className="pj-revisions-empty" role="status">
+          Save the current article before restoring an earlier version.
+        </p>
+      )}
 
       {loadError ? (
         <p className="pj-revisions-empty" role="alert">
@@ -127,7 +134,7 @@ export default function RevisionsPanel({ articleId, hasUnsavedEdits }: { article
                   <button
                     type="button"
                     className="btn-primary"
-                    disabled={busy}
+                    disabled={busy || hasUnsavedEdits}
                     onClick={() => void restore(revision.id)}
                   >
                     Confirm restore

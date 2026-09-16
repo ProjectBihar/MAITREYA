@@ -1,12 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { ImageResponse } from "@vercel/og";
+import { ImageResponse } from "next/og";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { formatArticleLabel } from "../../../../lib/article-format";
 
 export const alt = "MAITREYA";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const runtime = "edge";
 
 export default async function OgImage({
   params,
@@ -14,10 +13,6 @@ export default async function OgImage({
   params: { slug: string };
 }) {
   const supabase = createPublicClient();
-
-  const mackinac = await readFile(
-    join(process.cwd(), "fonts/P22Mackinac-Book.ttf")
-  );
 
   const { data: article } = await supabase
     .from("articles")
@@ -53,7 +48,6 @@ export default async function OgImage({
           flexDirection: "column",
           backgroundColor: "#ffffff",
           padding: "56px 64px",
-          fontFamily: "Mackinac",
           color: "#151515",
         }}
       >
@@ -101,16 +95,6 @@ export default async function OgImage({
         </div>
       </div>
     ),
-    {
-      ...size,
-      fonts: [
-        {
-          name: "Mackinac",
-          data: mackinac,
-          weight: 500,
-          style: "normal",
-        },
-      ],
-    }
+    { ...size }
   );
 }

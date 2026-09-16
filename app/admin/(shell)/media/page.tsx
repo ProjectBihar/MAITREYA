@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "../../../../lib/supabase/server";
 import MediaLibrary, {
   type MediaItem,
@@ -5,10 +6,18 @@ import MediaLibrary, {
 
 export const dynamic = "force-dynamic";
 
-export default async function MediaPage() {
-  const supabase = createClient();
+const PAGE_SIZE = 48;
 
-  const { data } = await supabase
+export default async function MediaPage({
+  searchParams,
+}: {
+  searchParams?: { page?: string };
+}) {
+  const supabase = createClient();
+  const requested = Number(searchParams?.page ?? 1);
+  const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
+
+  const { data, count, error } = await supabase
     .from("media")
     .select(
       `
@@ -19,10 +28,11 @@ export default async function MediaPage() {
         caption,
         credit,
         created_at
-      `
+      `,
+      { count: "exact" }
     )
     .order("created_at", { ascending: false })
-    .limit(200);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   const items: MediaItem[] = ((data ?? []) as Array<Record<string, unknown>>).map(
     (row) => ({
@@ -51,7 +61,20 @@ export default async function MediaPage() {
         </p>
       </header>
 
-      <MediaLibrary items={items} />
+      {error ? (
+        <p className="admin-message" role="alert">Could not load media: {error.message}</p>
+      ) : (
+        <>
+          <MediaLibrary items={items} total={count ?? items.length} />
+          <nav className="pj-media-pages" aria-label="Media library pages">
+            {page > 1 && <Link href={`/admin/media?page=${page - 1}`}>← Newer images</Link>}
+            <span>Page {page} of {Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE))}</span>
+            {page * PAGE_SIZE < (count ?? 0) && (
+              <Link href={`/admin/media?page=${page + 1}`}>Older images →</Link>
+            )}
+          </nav>
+        </>
+      )}
     </div>
   );
 }

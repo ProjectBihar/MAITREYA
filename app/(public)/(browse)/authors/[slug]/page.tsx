@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StoryGrid from "../../../../components/StoryGrid";
@@ -6,6 +7,9 @@ import { createPublicClient } from "../../../../../lib/supabase/public";
 import { resolveAuthorByPublicSlug } from "../../../../../lib/authors";
 import { fetchStoryCards, pagerFor } from "../../../../../lib/stories";
 import { listingCanonical } from "../../../../../lib/seo";
+import { BASE_URL } from "../../../../../lib/site";
+import { serializeJsonLd } from "../../../../../lib/json-ld";
+import { authorPublicPath } from "../../../../../lib/author-url";
 
 type Params = { slug: string };
 type SearchParams = { page?: string };
@@ -81,20 +85,46 @@ export default async function AuthorPage({
 
   return (
     <main id="main-content">
-      <section className="publication-width pj-archive-head">
-        <p className="kicker">AUTHOR</p>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "Person",
+            name: author.name,
+            description: author.bio ?? undefined,
+            url: `${BASE_URL}${authorPublicPath(author)}`,
+            image: author.avatar_url ?? undefined,
+          }),
+        }}
+      />
 
-        <h1>{author.name}</h1>
-
-        {author.bio && (
-          <p className="pj-author-bio">{author.bio}</p>
+      <section className="publication-width pj-archive-head pj-author-head">
+        {author.avatar_url && (
+          <Image
+            className="pj-author-avatar"
+            src={author.avatar_url}
+            alt=""
+            width={84}
+            height={84}
+          />
         )}
 
-        <p className="pj-archive-count">
-          {total === 0
-            ? "No pieces yet."
-            : `${first}–${last} of ${total}`}
-        </p>
+        <div>
+          <p className="kicker">AUTHOR</p>
+
+          <h1>{author.name}</h1>
+
+          {author.bio && (
+            <p className="pj-author-bio">{author.bio}</p>
+          )}
+
+          <p className="pj-archive-count">
+            {total === 0
+              ? "No pieces yet."
+              : `${first}–${last} of ${total}`}
+          </p>
+        </div>
       </section>
 
       <div className="publication-width">

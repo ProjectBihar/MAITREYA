@@ -1,5 +1,10 @@
 -- MAITREYA integrity hardening.
 -- Apply after 0009, BEFORE deploying code that relies on delivery state.
+-- HISTORICAL NOTE (2026-09-16): Do not run this entire file against the live
+-- project now. Its remaining newsletter pieces were reconciled in 0014, and
+-- its unconditional published_at backfill would assign invented dates to four
+-- older articles. 0014 also replaces its claim function with a concurrency-
+-- safe version. Keep this file for historical/fresh-schema reference only.
 --
 -- One-time founder action after applying:
 --   update auth.users

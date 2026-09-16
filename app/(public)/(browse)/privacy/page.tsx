@@ -23,7 +23,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Analytics:</strong> coarse article view counts (no named
-          reader profiles).
+          reader profiles). Raw IP addresses are not stored; a secret-keyed,
+          article-specific token expires from counting purposes each UTC day
+          and is used only to prevent duplicate refresh counts.
         </li>
         <li>
           <strong>Admin accounts:</strong> email and authentication data

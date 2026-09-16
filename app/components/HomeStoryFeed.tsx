@@ -26,13 +26,14 @@ export default function HomeStoryFeed({
 
   const hasMore = initialStories.length < total;
 
-  const gridExclusions = [
-    excludeArticleId,
-    ...editorPicks.map((story) => story.id),
-  ].filter((id): id is string => Boolean(id));
+  const gridExclusions = [excludeArticleId].filter(
+    (id): id is string => Boolean(id)
+  );
   const showEditorPicks = editorPicks.length >= 3;
-  const openingStories = showEditorPicks ? initialStories.slice(0, 8) : initialStories;
-  const remainingStories = showEditorPicks ? initialStories.slice(8) : [];
+  // The opening is deliberately edited as two equal runs: six stories, the
+  // curated interruption, then six further stories before the archive begins.
+  const openingStories = showEditorPicks ? initialStories.slice(0, 6) : initialStories;
+  const remainingStories = showEditorPicks ? initialStories.slice(6) : [];
 
   if (!showEditorPicks) {
     return (

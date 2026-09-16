@@ -66,6 +66,16 @@ export default async function ArticleBody({ slug }: { slug: string }) {
 
         {rest}
 
+        {bioText && author && (
+          <aside
+            className="article-author-bio-inline"
+            aria-label="About the author"
+          >
+            <p className="article-author-bio-label">About the author</p>
+            <AuthorBioText author={author} bioText={bioText} />
+          </aside>
+        )}
+
         {!opening && !rest && (
           <p className="intro-paragraph">
             This article is being prepared for publication.

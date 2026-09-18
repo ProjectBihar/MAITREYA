@@ -1,10 +1,12 @@
 # Current State
 
-**Last updated:** 2026-09-16 (post-audit integrity + editorial refinement)
+**Last updated:** 2026-09-18 (admin workspace interface redesign)
 
-MAITREYA is a pre-launch online magazine (Project Bihar Journal) on Next.js 14 App Router +
+MAITREYA is a live online magazine (Project Bihar Journal) on Next.js 14 App Router +
 Supabase, deployed at **`https://maitreyamag.vercel.app`**. The editorial
 loop — write, publish, read — works end-to-end. Production tracks `master`.
+
+The admin interface was redesigned as a coherent editorial workspace on 2026-09-18. The article index, writing layout, media directory, author/section editing, navigation and sign-in presentation changed; the existing business operations and database schema did not.
 
 Homepage presents one unique lead followed by a single uninterrupted story
 grid. Up to three manually ordered stories lead that grid, then recent pieces

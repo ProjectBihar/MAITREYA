@@ -115,7 +115,7 @@ export default function MediaLibrary({ items, total }: { items: MediaItem[]; tot
     setDeleting(true);
     try {
       const uses = await usageFor(selected);
-      const inUse = [...uses.values()].reduce((sum, value) => sum + value, 0);
+      const inUse = Array.from(uses.values()).reduce((sum, value) => sum + value, 0);
       if (inUse) {
         toast(`${inUse} article reference${inUse === 1 ? "" : "s"} found. Remove image references before deleting.`, "error");
         return;

@@ -31,6 +31,7 @@ export default async function MediaPage({
       `,
       { count: "exact" }
     )
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 

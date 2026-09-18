@@ -24,6 +24,9 @@ export default function AdminShellLayout({
         <AdminNavigation />
 
         <div className="pj-sidebar-foot">
+          <Link href="/" target="_blank" rel="noopener noreferrer" className="pj-view-site">
+            View magazine <span aria-hidden="true">↗</span>
+          </Link>
           <SignOutButton />
         </div>
       </aside>

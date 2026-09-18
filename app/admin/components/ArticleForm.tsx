@@ -80,6 +80,9 @@ export default function ArticleForm({
         void form.persistPreservingStatus();
       }}
     >
+      <div className="pj-writing-grid">
+        <div className="pj-manuscript-head">
+          <p className="admin-eyebrow">MANUSCRIPT</p>
       <input
         className="pj-input pj-title-input"
         value={form.title}
@@ -99,6 +102,10 @@ export default function ArticleForm({
         aria-label="Standfirst"
       />
 
+        </div>
+        <aside className="pj-writing-aside" aria-label="Article settings">
+          <section className="pj-side-section">
+            <p className="admin-eyebrow">STORY DETAILS</p>
       <div className="pj-meta-grid">
         <div className="pj-field">
           <label className="pj-field-name" htmlFor="article-author">Author</label>
@@ -217,6 +224,73 @@ export default function ArticleForm({
         </div>
       </div>
 
+          </section>
+          <section className="pj-side-section">
+            <p className="admin-eyebrow">COVER ART</p>
+      <section className="pj-cover-block">
+        {form.coverPreview ? (
+          <div className="pj-cover-preview">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={form.coverPreview} alt="Cover preview" />
+
+            <div className="pj-cover-meta-fields">
+              <label className="pj-cover-field">
+                <span>Alt text</span>
+                <input
+                  type="text"
+                  value={form.coverAlt}
+                  onChange={(e) => form.setCoverAlt(e.target.value)}
+                  placeholder="Describe the image for accessibility"
+                />
+              </label>
+
+              <label className="pj-cover-field">
+                <span>Caption</span>
+                <input
+                  type="text"
+                  value={form.coverCaption}
+                  onChange={(e) => form.setCoverCaption(e.target.value)}
+                  placeholder="Optional context shown beneath the image"
+                />
+              </label>
+
+              <label className="pj-cover-field">
+                <span>Credit / Source</span>
+                <input
+                  type="text"
+                  value={form.coverCredit}
+                  onChange={(e) => form.setCoverCredit(e.target.value)}
+                  placeholder="Photographer or source"
+                />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={form.removeCover}
+              disabled={Boolean(form.busy)}
+            >
+              Remove cover
+            </button>
+          </div>
+        ) : (
+          <label className="pj-cover-dropzone">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              hidden
+              onChange={form.handleCoverChange}
+              disabled={Boolean(form.busy)}
+            />
+
+            <strong>Add a cover image</strong>
+            <small>JPG, PNG or WebP · up to 5 MB · optional</small>
+          </label>
+        )}
+      </section>
+
+          </section>
+          <section className="pj-side-section pj-side-publishing">
       <details
         className="pj-publishing-details"
         open={publishingDetailsOpen}
@@ -294,76 +368,13 @@ export default function ArticleForm({
         </div>
       </details>
 
-      {/* ---------------------------------------------------------
-          COVER IMAGE
-          --------------------------------------------------------- */}
-
-      <section className="pj-cover-block">
-        {form.coverPreview ? (
-          <div className="pj-cover-preview">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={form.coverPreview} alt="Cover preview" />
-
-            <div className="pj-cover-meta-fields">
-              <label className="pj-cover-field">
-                <span>Alt text</span>
-                <input
-                  type="text"
-                  value={form.coverAlt}
-                  onChange={(e) => form.setCoverAlt(e.target.value)}
-                  placeholder="Describe the image for accessibility"
-                />
-              </label>
-
-              <label className="pj-cover-field">
-                <span>Caption</span>
-                <input
-                  type="text"
-                  value={form.coverCaption}
-                  onChange={(e) => form.setCoverCaption(e.target.value)}
-                  placeholder="Optional context shown beneath the image"
-                />
-              </label>
-
-              <label className="pj-cover-field">
-                <span>Credit / Source</span>
-                <input
-                  type="text"
-                  value={form.coverCredit}
-                  onChange={(e) => form.setCoverCredit(e.target.value)}
-                  placeholder="Photographer or source"
-                />
-              </label>
-            </div>
-
-            <button
-              type="button"
-              onClick={form.removeCover}
-              disabled={Boolean(form.busy)}
-            >
-              Remove cover
-            </button>
+          </section>
+        </aside>
+        <section className="pj-manuscript-body" aria-label="Article body">
+          <div className="pj-manuscript-rule">
+            <span>Article body</span>
+            <span>Type “/” for blocks and footnotes</span>
           </div>
-        ) : (
-          <label className="pj-cover-dropzone">
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              hidden
-              onChange={form.handleCoverChange}
-              disabled={Boolean(form.busy)}
-            />
-
-            <strong>Add a cover image</strong>
-            <small>JPG, PNG or WebP · up to 5 MB · optional</small>
-          </label>
-        )}
-      </section>
-
-      {/* ---------------------------------------------------------
-          BODY EDITOR
-          --------------------------------------------------------- */}
-
       <TiptapEditor
         initialDoc={
           mode === "edit" && article ? article.content : undefined
@@ -371,6 +382,9 @@ export default function ArticleForm({
         onChange={form.setDoc}
         onReady={onEditorReady}
       />
+
+        </section>
+      </div>
 
       {/* ---------------------------------------------------------
           ACTION BAR

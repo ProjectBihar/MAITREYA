@@ -94,3 +94,11 @@ and an unused legacy admin dashboard stylesheet preceding the current shell.
 The obsolete selectors were removed only after checking their use in route
 components. Auth, publishing, and article-management behavior are not governed
 by these design tokens.
+
+## Editorial workspace (2026-09-18)
+
+The admin interface now uses a dedicated `app/admin/editorial-workspace.css` layer, loaded after the existing admin stylesheet. It reuses the publication's Mackinac/Calluna pairing, ink, warm paper, pale blue curation surface, and existing control tokens. The UI font stays compact for dense editorial controls.
+
+The persistent rail groups writing, homepage curation, and library destinations. At tablet widths it becomes a horizontal navigation strip. The Articles page reads as an index with ruled rows. The article form separates the manuscript (headline, standfirst, body) from the story settings and cover; on narrow screens the settings sit between the headline and body. Media cards show art and basic context first, with metadata fields in a disclosure. Author and section records similarly expand only for editing. These are presentation changes: save, publish, media, taxonomy, and authorization operations retain their existing handlers.
+
+The admin uses 2px rectangular controls, quiet rules, a 42px principal control height, restrained hover changes, and the existing reduced-motion setting. No new font or UI dependency is introduced.

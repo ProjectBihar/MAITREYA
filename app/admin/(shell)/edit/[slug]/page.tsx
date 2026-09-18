@@ -81,7 +81,7 @@ export default async function EditArticlePage({
   };
 
   return (
-    <div className="pj-page">
+    <div className="pj-page pj-page-wide pj-editor-page">
       <header className="pj-page-head">
         <p className="admin-eyebrow">
           EDIT ·{" "}

@@ -76,7 +76,7 @@ export default function HomepagePicksManager({ articles, initialPickIds }: { art
           {selected.map((article, index) => <li key={article.id} className={`${draggingId === article.id ? "is-dragging" : ""} ${overId === article.id ? "is-over" : ""}`} onDragOver={(event) => { event.preventDefault(); setOverId(article.id); }} onDrop={(event) => { event.preventDefault(); if (draggingId) reorder(draggingId, article.id); setDraggingId(null); setOverId(null); }}>
             <button type="button" className="pj-drag-handle" draggable onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; setDraggingId(article.id); }} onDragEnd={() => { setDraggingId(null); setOverId(null); }} onKeyDown={(event) => onKeyDown(event, article.id)} aria-label={`Reorder ${article.title}; use Arrow Up or Arrow Down`}><GripIcon /></button>
             <span className="pj-home-picks-position">{index + 1}</span>
-            <div><strong>{article.title}</strong><small>/{article.slug}</small></div>
+            <div className="pj-home-picks-story"><strong>{article.title}</strong><small>/{article.slug}</small></div>
             <div className="pj-home-picks-actions"><button type="button" className="btn-ghost danger-text" onClick={() => remove(article.id)} aria-label={`Remove ${article.title}`}>Remove</button></div>
           </li>)}
         </ol> : <p className="pj-home-picks-empty">The section is hidden until you select at least three published articles.</p>}
@@ -84,7 +84,7 @@ export default function HomepagePicksManager({ articles, initialPickIds }: { art
       <div>
         <div className="pj-list-heading"><h2>Published articles</h2><span>{visibleArticles.length} available</span></div>
         <input className="pj-search-input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find an article…" aria-label="Find a published article" />
-        <ul className="pj-home-picks-available">{visibleArticles.map((article) => <li key={article.id}><div><strong>{article.title}</strong><small>/{article.slug}</small></div><button type="button" className="btn-secondary" disabled={selected.length >= MAX_PICKS} onClick={() => add(article.id)}>Add</button></li>)}</ul>
+        <ul className="pj-home-picks-available">{visibleArticles.map((article) => <li key={article.id}><div className="pj-home-picks-story"><strong>{article.title}</strong><small>/{article.slug}</small></div><button type="button" className="btn-secondary" disabled={selected.length >= MAX_PICKS} onClick={() => add(article.id)}>Add</button></li>)}</ul>
       </div>
     </div>
   </section>;

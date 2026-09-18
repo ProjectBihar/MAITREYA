@@ -195,82 +195,69 @@ function EditableRow({
   const bioDirty = isAuthors && bioDraft.trim() !== (item.bio ?? "");
 
   return (
-    <div className="pj-taxonomy-row">
-      <div className="pj-taxonomy-fields">
-        <input
-          value={nameDraft}
-          onChange={(event) => setNameDraft(event.target.value)}
-          aria-label={`${isAuthors ? "Author" : "Section"} name`}
-        />
-
-        {isAuthors && (
-          <input
-            value={bioDraft}
-            placeholder="Bio…"
-            onChange={(event) => setBioDraft(event.target.value)}
-            aria-label="Author bio"
-          />
-        )}
-      </div>
-
-      <div className="pj-taxonomy-side">
-        <span className="pj-stats">
-          {item.usage} article{item.usage === 1 ? "" : "s"}
-          {!isAuthors && item.slug ? ` · /journal/category/${item.slug}` : ""}
+    <details className="pj-taxonomy-row">
+      <summary>
+        <span className="pj-taxonomy-identity">
+          <strong>{item.name}</strong>
+          {isAuthors && item.bio && <small>{item.bio}</small>}
+          {!isAuthors && item.slug && <small>/journal/category/{item.slug}</small>}
         </span>
+        <span className="pj-taxonomy-count">
+          {item.usage} article{item.usage === 1 ? "" : "s"}
+        </span>
+        <span className="pj-taxonomy-edit-label" aria-hidden="true">Edit <span>↘</span></span>
+      </summary>
 
-        {(nameDirty || bioDirty) && (
-          <>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={busy}
-              onClick={() => {
-                onSave(nameDraft, bioDraft);
-              }}
-            >
-              Save
-            </button>
+      <div className="pj-taxonomy-edit">
+        <div className="pj-taxonomy-fields">
+          <label>
+            <span>{isAuthors ? "Author name" : "Section name"}</span>
+            <input
+              value={nameDraft}
+              onChange={(event) => setNameDraft(event.target.value)}
+              aria-label={`${isAuthors ? "Author" : "Section"} name`}
+            />
+          </label>
 
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => {
-                setNameDraft(item.name);
-                setBioDraft(item.bio ?? "");
-              }}
-            >
-              Reset
-            </button>
-          </>
-        )}
+          {isAuthors && (
+            <label>
+              <span>Short biography</span>
+              <input
+                value={bioDraft}
+                placeholder="Bio…"
+                onChange={(event) => setBioDraft(event.target.value)}
+                aria-label="Author bio"
+              />
+            </label>
+          )}
+        </div>
 
-        {confirming ? (
-          <>
-            <button
-              type="button"
-              className="pj-chip-btn danger"
-              onClick={onDelete}
-              disabled={busy}
-            >
-              Confirm remove
-            </button>
+        <div className="pj-taxonomy-side">
+          {(nameDirty || bioDirty) && (
+            <>
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => onSave(nameDraft, bioDraft)}>
+                Save changes
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => { setNameDraft(item.name); setBioDraft(item.bio ?? ""); }}>
+                Discard edits
+              </button>
+            </>
+          )}
 
-            <button type="button" className="pj-chip-btn" onClick={onCancelDelete}>
-              Keep
+          {confirming ? (
+            <>
+              <button type="button" className="pj-chip-btn danger" onClick={onDelete} disabled={busy}>
+                Confirm removal
+              </button>
+              <button type="button" className="pj-chip-btn" onClick={onCancelDelete}>Keep</button>
+            </>
+          ) : (
+            <button type="button" className="pj-chip-btn danger-ghost" onClick={onAskDelete} disabled={busy}>
+              Remove {isAuthors ? "author" : "section"}…
             </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="pj-chip-btn danger-ghost"
-            onClick={onAskDelete}
-            disabled={busy}
-          >
-            Remove
-          </button>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </details>
   );
 }

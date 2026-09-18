@@ -9,6 +9,10 @@ export default function LoginPage({
 }: LoginPageProps) {
   return (
     <main className="admin-login-page">
+      <div className="admin-login-identity" aria-hidden="true">
+        <span>MAITREYA</span>
+        <div><i />Editorial workspace</div>
+      </div>
       <div className="admin-login-card">
         <p className="admin-eyebrow">
           MAITREYA

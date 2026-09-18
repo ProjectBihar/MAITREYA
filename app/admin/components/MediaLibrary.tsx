@@ -195,10 +195,16 @@ export default function MediaLibrary({ items, total }: { items: MediaItem[]; tot
                 <img src={item.publicUrl} alt={item.alt_text ?? item.filename} />
                 <div className="pj-media-card-body">
                   <p className="pj-media-name" title={item.filename}>{item.filename}</p>
-                  <label><span>Alt text</span><input value={draft.alt} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), alt: event.target.value } }))} /></label>
-                  <label><span>Caption</span><input value={draft.caption} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), caption: event.target.value } }))} /></label>
-                  <label><span>Credit</span><input value={draft.credit} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), credit: event.target.value } }))} /></label>
-                  <div className="pj-media-actions"><button type="button" className={dirty ? "btn-primary" : "btn-secondary"} disabled={!dirty} onClick={() => void saveMeta(item)}>Save details</button></div>
+                  <p className="pj-media-caption">{item.caption || item.credit || "No caption or credit yet"}</p>
+                  <details className="pj-media-details">
+                    <summary>Image details <span>{dirty ? "Unsaved edits" : "Edit"}</span></summary>
+                    <div className="pj-media-fields">
+                      <label><span>Alt text</span><input value={draft.alt} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), alt: event.target.value } }))} /></label>
+                      <label><span>Caption</span><input value={draft.caption} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), caption: event.target.value } }))} /></label>
+                      <label><span>Credit / source</span><input value={draft.credit} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), credit: event.target.value } }))} /></label>
+                      <div className="pj-media-actions"><button type="button" className={dirty ? "btn-primary" : "btn-secondary"} disabled={!dirty} onClick={() => void saveMeta(item)}>Save details</button></div>
+                    </div>
+                  </details>
                 </div>
               </article>;
             })}

@@ -13,10 +13,10 @@ export default async function NewArticlePage() {
   ]);
 
   return (
-    <div className="pj-page">
+    <div className="pj-page pj-page-wide pj-editor-page">
       <header className="pj-page-head">
         <p className="admin-eyebrow">NEW ARTICLE</p>
-        <h1>Write something worth keeping.</h1>
+        <h1>New article</h1>
         <p className="pj-page-sub">
           Autosave begins once the article exists as a draft. Press{" "}
           <kbd>⌘S</kbd> to save, <kbd>⌘↵</kbd> to publish.

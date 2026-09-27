@@ -2,16 +2,12 @@ import { ImageResponse } from "next/og";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { formatArticleLabel } from "../../../../lib/article-format";
 
-export const alt = "MAITREYA";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
 export const runtime = "edge";
 
-export default async function OgImage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export async function GET(
+  _request: Request,
+  { params }: { params: { slug: string } }
+) {
   const supabase = createPublicClient();
 
   const { data: article } = await supabase
@@ -21,21 +17,22 @@ export default async function OgImage({
     .eq("status", "published")
     .single();
 
-  const title = article?.title ?? "MAITREYA";
-  const formatLabel = formatArticleLabel(article?.format);
+  const title = (article?.title as string | undefined) ?? "MAITREYA";
+  const formatLabel = formatArticleLabel(article?.format as string | null);
 
   let sectionName = "";
-  if (article?.category_id) {
+  const categoryId = article?.category_id as string | null | undefined;
+  if (categoryId) {
     const { data: category } = await supabase
       .from("categories")
       .select("name")
-      .eq("id", article.category_id)
+      .eq("id", categoryId)
       .single();
-    sectionName = category?.name ?? "";
+    sectionName = (category?.name as string | undefined) ?? "";
   }
 
   const kicker = sectionName
-    ? `${formatLabel.toUpperCase()} · ${sectionName.toUpperCase()}`
+    ? `${formatLabel.toUpperCase()} - ${sectionName.toUpperCase()}`
     : formatLabel.toUpperCase();
 
   return new ImageResponse(
@@ -95,6 +92,6 @@ export default async function OgImage({
         </div>
       </div>
     ),
-    { ...size }
+    { width: 1200, height: 630 }
   );
 }

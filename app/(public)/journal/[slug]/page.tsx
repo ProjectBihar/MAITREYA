@@ -46,7 +46,7 @@ export async function generateMetadata({
     "Ideas, evidence, and stories for Bihar's next chapter.";
 
   const url = `${BASE_URL}/journal/${article.slug}`;
-  const ogImage = `${url}/opengraph-image`;
+  const ogImage = `${BASE_URL}/api/og/${article.slug}`;
 
   return {
     title: `${article.title} \u2014 MAITREYA`,

@@ -139,12 +139,16 @@ export function OgCard({
       <div
         style={{
           width: panelWidth,
+          height: "100%",
           display: "flex",
           flexDirection: "column",
-          padding: hasCover ? "54px 36px 46px 56px" : "76px 90px 66px",
+          padding: hasCover ? "0 36px" : "0 90px",
           backgroundColor: panelBg,
         }}
       >
+        {/* Top spacer — pushes the text block down to vertical center. */}
+        <div style={{ flex: 1, minHeight: 0 }} />
+
         {kicker ? (
           <div
             style={{
@@ -207,11 +211,12 @@ export function OgCard({
           ) : null}
         </div>
 
+        {/* Fixed gap between deck and rule. */}
+        <div style={{ height: 40 }} />
+
         {/* Hairline, then the pill, pinned to the bottom of the panel. */}
         <div
           style={{
-            marginTop: "auto",
-            paddingTop: 26,
             display: "flex",
             flexDirection: "column",
           }}
@@ -244,12 +249,6 @@ export function OgCard({
                 lineHeight: 1.25,
                 color: pillText,
                 display: "flex",
-                /*
-                 * One line, always. The chip is opaque, so if it ever outgrew
-                 * the panel it would simply sit over the cover rather than
-                 * reflow -- the same move the reference layout makes. clip()
-                 * caps the length so that stays within the panel anyway.
-                 */
                 whiteSpace: "nowrap",
               }}
             >
@@ -257,6 +256,9 @@ export function OgCard({
             </div>
           </div>
         </div>
+
+        {/* Bottom breathing room so the pill never kisses the edge. */}
+        <div style={{ flex: 1, minHeight: 32 }} />
       </div>
 
       {/*

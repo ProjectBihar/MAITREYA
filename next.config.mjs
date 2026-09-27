@@ -58,7 +58,18 @@ const nextConfig = {
             value: "pb-maitreya.vercel.app",
           },
         ],
-        destination: "https://maitreyamag.vercel.app/:path*",
+        destination: "https://maitreya.projectbihar.org/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "maitreyamag.vercel.app",
+          },
+        ],
+        destination: "https://maitreya.projectbihar.org/:path*",
         permanent: true,
       },
     ];

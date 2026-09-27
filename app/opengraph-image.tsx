@@ -41,7 +41,7 @@ export default async function OpenGraphImage() {
           }}
         >
           <span>A long-form journal</span>
-          <span>maitreyamag.vercel.app</span>
+          <span>maitreya.projectbihar.org</span>
         </div>
       </div>
     ),

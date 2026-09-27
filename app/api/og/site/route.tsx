@@ -29,6 +29,7 @@ export async function GET() {
         kicker="A long-form journal"
         deck="Ideas, evidence, and stories for Bihar's next chapter."
         pill={cardTitle("Ideas, evidence, and stories for Bihar")}
+        variant="light"
       />
     ),
     { width: OG_WIDTH, height: OG_HEIGHT, fonts: ogFonts }

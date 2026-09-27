@@ -28,6 +28,12 @@ const MUTED = "#9C9C95";
 /** Pure black for the title pill, so it reads as a chip on the panel. */
 const PILL = "#000000";
 
+/** Light variant colours (for the house card at /api/og/site). */
+const PAPER = "#F2F2EF";
+const INK_LIGHT = "#131312";
+const MUTED_LIGHT = "#575757";
+const PILL_LIGHT = "#131312";
+
 /** Proportions of the reference layout: panel just under half the width. */
 const PANEL_RATIO = 0.45;
 
@@ -58,6 +64,8 @@ export type OgCardProps = {
   coverUrl?: string | null;
   /** Text inside the bottom pill; usually "{Title} | MAITREYA". */
   pill: string;
+  /** Colour variant: "dark" (default, article cards) or "light" (house card). */
+  variant?: "dark" | "light";
 };
 
 function Monogram() {
@@ -91,9 +99,21 @@ export function OgCard({
   deck,
   coverUrl,
   pill,
+  variant = "dark",
 }: OgCardProps) {
   const hasCover = Boolean(coverUrl);
   const panelWidth = hasCover ? Math.round(OG_WIDTH * PANEL_RATIO) : OG_WIDTH;
+
+  const isLight = variant === "light";
+  const panelBg = isLight ? PAPER : INK;
+  const titleColor = isLight ? INK_LIGHT : CREAM;
+  const deckColor = isLight ? MUTED_LIGHT : MUTED;
+  const kickerColor = isLight ? MUTED_LIGHT : MUTED;
+  const ruleColor = isLight ? INK_LIGHT : CREAM;
+  const pillBg = isLight ? PILL_LIGHT : PILL;
+  const pillText = isLight ? PAPER : "#FFFFFF";
+  const monogramBg = isLight ? INK_LIGHT : INK;
+  const monogramText = isLight ? PAPER : CREAM;
 
   /*
    * Headline size steps down with length so a long title wraps to about three
@@ -109,7 +129,7 @@ export function OgCard({
         height: "100%",
         display: "flex",
         flexDirection: "row",
-        backgroundColor: INK,
+        backgroundColor: panelBg,
         borderRadius: 28,
         overflow: "hidden",
         position: "relative",
@@ -122,7 +142,7 @@ export function OgCard({
           display: "flex",
           flexDirection: "column",
           padding: hasCover ? "54px 36px 46px 56px" : "76px 90px 66px",
-          backgroundColor: INK,
+          backgroundColor: panelBg,
         }}
       >
         {kicker ? (
@@ -132,8 +152,9 @@ export function OgCard({
               fontSize: 18,
               letterSpacing: "0.18em",
               textTransform: "uppercase",
-              color: MUTED,
+              color: kickerColor,
               marginBottom: 22,
+              textAlign: "justify",
             }}
           >
             {clip(kicker, 32)}
@@ -160,8 +181,9 @@ export function OgCard({
               fontSize: titleSize,
               lineHeight: 1.06,
               letterSpacing: "-0.019em",
-              color: CREAM,
+              color: titleColor,
               display: "flex",
+              textAlign: "justify",
             }}
           >
             {clip(title, 104)}
@@ -173,8 +195,8 @@ export function OgCard({
                 fontFamily: "Calluna",
                 fontSize: 23,
                 lineHeight: 1.42,
-                color: MUTED,
-                textAlign: "center",
+                color: deckColor,
+                textAlign: "justify",
                 marginTop: 30,
                 display: "flex",
                 maxWidth: hasCover ? 372 : 720,
@@ -198,7 +220,7 @@ export function OgCard({
             style={{
               width: 84,
               height: 3,
-              backgroundColor: CREAM,
+              backgroundColor: ruleColor,
               marginBottom: 24,
               opacity: 0.85,
             }}
@@ -210,7 +232,7 @@ export function OgCard({
               alignItems: "center",
               alignSelf: "flex-start",
               maxWidth: "100%",
-              backgroundColor: PILL,
+              backgroundColor: pillBg,
               borderRadius: 999,
               padding: "12px 22px",
             }}
@@ -220,7 +242,7 @@ export function OgCard({
                 fontFamily: "Calluna",
                 fontSize: 19,
                 lineHeight: 1.25,
-                color: "#FFFFFF",
+                color: pillText,
                 display: "flex",
                 /*
                  * One line, always. The chip is opaque, so if it ever outgrew
@@ -260,7 +282,26 @@ export function OgCard({
         />
       ) : null}
 
-      <Monogram />
+      <div
+        style={{
+          position: "absolute",
+          right: 28,
+          bottom: 28,
+          width: 58,
+          height: 58,
+          borderRadius: 14,
+          backgroundColor: monogramBg,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: monogramText,
+          fontFamily: "Mackinac",
+          fontSize: 34,
+          letterSpacing: "0.01em",
+        }}
+      >
+        M
+      </div>
     </div>
   );
 }

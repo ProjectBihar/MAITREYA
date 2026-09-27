@@ -158,7 +158,7 @@ export function OgCard({
               textTransform: "uppercase",
               color: kickerColor,
               marginBottom: 22,
-              textAlign: "justify",
+              textAlign: "left",
             }}
           >
             {clip(kicker, 32)}
@@ -187,7 +187,7 @@ export function OgCard({
               letterSpacing: "-0.019em",
               color: titleColor,
               display: "flex",
-              textAlign: "justify",
+              textAlign: "left",
             }}
           >
             {clip(title, 104)}
@@ -200,7 +200,7 @@ export function OgCard({
                 fontSize: 23,
                 lineHeight: 1.42,
                 color: deckColor,
-                textAlign: "justify",
+                textAlign: "center",
                 marginTop: 30,
                 display: "flex",
                 maxWidth: hasCover ? 372 : 720,
@@ -250,9 +250,12 @@ export function OgCard({
                 color: pillText,
                 display: "flex",
                 whiteSpace: "nowrap",
+                alignItems: "center",
+                gap: 12,
               }}
             >
-              {clip(pill, 52)}
+              <span>{clip(pill, 52)}</span>
+              <span style={{ fontSize: 22, lineHeight: 1 }}>→</span>
             </div>
           </div>
         </div>

@@ -26,6 +26,12 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Build-generated share-card font data (see scripts/gen-og-fonts.mjs)
+lib/og-fonts.generated.ts
+
+# Rendered share-card previews (see scripts/og-preview.mjs)
+.og-preview/
+
 # Vercel
 .vercel/
 

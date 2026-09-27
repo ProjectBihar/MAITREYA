@@ -1,74 +1,21 @@
 import { ImageResponse } from "next/og";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { formatArticleLabel } from "../../../../lib/article-format";
+import { cardTitle } from "../../../../lib/seo";
+import {
+  OgCard,
+  OG_HEIGHT,
+  OG_WIDTH,
+  ogFonts,
+} from "../../../../lib/og-card";
 
 export const runtime = "edge";
 
-function TitleCard({
-  title,
-  kicker,
-}: {
-  title: string;
-  kicker: string;
-}) {
-  return (
-    <div
-      style={{
-        height: "100%",
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        backgroundColor: "#ffffff",
-        padding: "56px 64px",
-        color: "#151515",
-      }}
-    >
-      <div
-        style={{
-          fontSize: 32,
-          letterSpacing: "-0.04em",
-          marginBottom: 48,
-          fontWeight: 500,
-        }}
-      >
-        MAITREYA
-      </div>
-
-      <div
-        style={{
-          fontSize: 16,
-          letterSpacing: "0.12em",
-          color: "#575757",
-          marginBottom: 20,
-        }}
-      >
-        {kicker}
-      </div>
-
-      <div
-        style={{
-          fontSize: 56,
-          lineHeight: 1.08,
-          fontWeight: 500,
-          maxWidth: 1000,
-        }}
-      >
-        {title}
-      </div>
-
-      <div
-        style={{
-          marginTop: "auto",
-          fontSize: 14,
-          color: "#575757",
-        }}
-      >
-        Ideas, evidence, and stories for Bihar&apos;s next chapter.
-      </div>
-    </div>
-  );
-}
-
+/*
+ * Per-article share card. Cover art when the piece has one, otherwise the same
+ * layout running full width -- never a different-looking card, because scrapers
+ * cache whatever they are first handed.
+ */
 export async function GET(
   _request: Request,
   { params }: { params: { slug: string } }
@@ -77,62 +24,69 @@ export async function GET(
 
   const { data: article } = await supabase
     .from("articles")
-    .select("title, format, category_id, cover_image_id")
+    .select("title, subtitle, format, category_id, cover_image_id")
     .eq("slug", params.slug)
     .eq("status", "published")
-    .single();
+    .maybeSingle();
 
-  const title = (article?.title as string | undefined) ?? "MAITREYA";
-  const formatLabel = formatArticleLabel(article?.format as string | null);
+  /*
+   * No published article under this slug. 404 rather than render a card: the
+   * article page itself 404s, and a fabricated card for a dead URL gets cached
+   * by scrapers indefinitely. The 404 page inherits the root layout, so those
+   * visitors still get the house card from /api/og/site.
+   */
+  if (!article) {
+    return new Response("Not found", {
+      status: 404,
+      headers: { "cache-control": "public, max-age=0, must-revalidate" },
+    });
+  }
+
+  const title = article.title as string;
+  const deck = (article.subtitle as string | null | undefined) ?? null;
+  const formatLabel = formatArticleLabel(article.format as string | null);
 
   let sectionName = "";
-  const categoryId = article?.category_id as string | null | undefined;
+  const categoryId = article.category_id as string | null | undefined;
   if (categoryId) {
     const { data: category } = await supabase
       .from("categories")
       .select("name")
       .eq("id", categoryId)
-      .single();
+      .maybeSingle();
     sectionName = (category?.name as string | undefined) ?? "";
   }
 
   const kicker = sectionName
-    ? `${formatLabel.toUpperCase()} - ${sectionName.toUpperCase()}`
+    ? `${formatLabel.toUpperCase()} · ${sectionName.toUpperCase()}`
     : formatLabel.toUpperCase();
 
-  const coverImageId = article?.cover_image_id as string | null | undefined;
+  let coverUrl: string | null = null;
+  const coverImageId = article.cover_image_id as string | null | undefined;
   if (coverImageId) {
     const { data: media } = await supabase
       .from("media")
       .select("storage_path")
       .eq("id", coverImageId)
-      .single();
+      .maybeSingle();
     const storagePath = media?.storage_path as string | undefined;
     if (storagePath) {
-      const { data: publicUrlData } = supabase.storage
+      coverUrl = supabase.storage
         .from("article-images")
-        .getPublicUrl(storagePath);
-      const coverUrl = publicUrlData.publicUrl;
-      if (coverUrl) {
-        return new ImageResponse(
-          (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={coverUrl}
-              alt=""
-              width={1200}
-              height={630}
-              style={{ objectFit: "cover", width: "100%", height: "100%" }}
-            />
-          ),
-          { width: 1200, height: 630 }
-        );
-      }
+        .getPublicUrl(storagePath).data.publicUrl;
     }
   }
 
-  return new ImageResponse(<TitleCard title={title} kicker={kicker} />, {
-    width: 1200,
-    height: 630,
-  });
+  return new ImageResponse(
+    (
+      <OgCard
+        title={title}
+        kicker={kicker}
+        deck={deck}
+        coverUrl={coverUrl}
+        pill={cardTitle(title)}
+      />
+    ),
+    { width: OG_WIDTH, height: OG_HEIGHT, fonts: ogFonts }
+  );
 }

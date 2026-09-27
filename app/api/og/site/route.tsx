@@ -1,4 +1,14 @@
 import { ImageResponse } from "next/og";
+import { cardTitle } from "../../../../lib/seo";
+import { SITE_NAME } from "../../../../lib/site";
+import {
+  OgCard,
+  OG_HEIGHT,
+  OG_WIDTH,
+  ogFonts,
+} from "../../../../lib/og-card";
+
+export const runtime = "edge";
 
 /*
  * The house share card, as an explicit route rather than the
@@ -11,51 +21,16 @@ import { ImageResponse } from "next/og";
  * `og:image` and `twitter:image` are byte-identical everywhere — the same
  * convention the per-article cards use (/api/og/[slug]).
  */
-
-export const runtime = "edge";
-
-const size = { width: 1200, height: 630 };
-
 export async function GET() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "62px 68px",
-          background: "#fff",
-          color: "#151515",
-        }}
-      >
-        <div style={{ fontSize: 32, letterSpacing: "-0.04em" }}>MAITREYA</div>
-        <div
-          style={{
-            maxWidth: 920,
-            fontSize: 68,
-            lineHeight: 1.05,
-            letterSpacing: "-0.035em",
-          }}
-        >
-          Ideas, evidence, and stories for Bihar&apos;s next chapter.
-        </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            width: "100%",
-            fontSize: 16,
-            color: "#575757",
-          }}
-        >
-          <span>A long-form journal</span>
-          <span>maitreya.projectbihar.org</span>
-        </div>
-      </div>
+      <OgCard
+        title={SITE_NAME}
+        kicker="A long-form journal"
+        deck="Ideas, evidence, and stories for Bihar's next chapter."
+        pill={cardTitle("Ideas, evidence, and stories for Bihar")}
+      />
     ),
-    { ...size }
+    { width: OG_WIDTH, height: OG_HEIGHT, fonts: ogFonts }
   );
 }

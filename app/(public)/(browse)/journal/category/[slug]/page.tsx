@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import StoryGrid from "../../../../../components/StoryGrid";
 import { createPublicClient } from "../../../../../../lib/supabase/public";
 import { fetchStoryCards, pagerFor } from "../../../../../../lib/stories";
-import { listingCanonical } from "../../../../../../lib/seo";
+import { cardTitle, listingCanonical, SITE_CARD } from "../../../../../../lib/seo";
 
 type Params = { slug: string };
 type SearchParams = { page?: string };
@@ -30,7 +30,16 @@ export async function generateMetadata({
     .single();
 
   if (!category) {
-    return { title: "Section Not Found — MAITREYA" };
+    /*
+     * This route reads searchParams, so it renders dynamically and the response
+     * streams: notFound() below still paints the 404 page but the status is
+     * already committed as 200. noindex is what actually keeps these out of the
+     * index.
+     */
+    return {
+      title: "Section Not Found \u2014 MAITREYA",
+      robots: { index: false, follow: false },
+    };
   }
 
   const canonical = listingCanonical(
@@ -43,10 +52,17 @@ export async function generateMetadata({
     description: `Essays and reporting in the ${category.name} section.`,
     alternates: { canonical },
     openGraph: {
-      title: `${category.name} — MAITREYA`,
+      title: cardTitle(category.name),
+      description: `Essays and reporting in the ${category.name} section.`,
       url: canonical,
       siteName: "MAITREYA",
       type: "website",
+      images: [SITE_CARD],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: cardTitle(category.name),
+      images: [SITE_CARD.url],
     },
   };
 }

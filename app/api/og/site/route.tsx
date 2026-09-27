@@ -1,11 +1,22 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "MAITREYA — Ideas, evidence, and stories for Bihar";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+/*
+ * The house share card, as an explicit route rather than the
+ * `opengraph-image.tsx` file convention.
+ *
+ * The file convention makes Next inject its own `og:image` with a
+ * cache-busting `?hash` query on every page that inherits the root layout,
+ * which then disagrees with the explicit `twitter:image` we set. Serving the
+ * card from a route we name ourselves keeps a single deterministic URL, so
+ * `og:image` and `twitter:image` are byte-identical everywhere — the same
+ * convention the per-article cards use (/api/og/[slug]).
+ */
+
 export const runtime = "edge";
 
-export default async function OpenGraphImage() {
+const size = { width: 1200, height: 630 };
+
+export async function GET() {
   return new ImageResponse(
     (
       <div

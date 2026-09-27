@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { BASE_URL, SITE_NAME } from "../../../../lib/site";
+import { notFound } from "next/navigation";
+import { BASE_URL } from "../../../../lib/site";
+import { cardTitle } from "../../../../lib/seo";
 import {
   getPublishedArticle,
   getPublishedArticleSlugs,
@@ -38,7 +40,11 @@ export async function generateMetadata({
   const article = await getPublishedArticle(params.slug);
 
   if (!article) {
-    return { title: "Article Not Found \u2014 MAITREYA" };
+    // Not indexed, and no stray homepage card leaking through the root layout.
+    return {
+      title: "Article Not Found \u2014 MAITREYA",
+      robots: { index: false, follow: false },
+    };
   }
 
   const description =
@@ -46,13 +52,14 @@ export async function generateMetadata({
     "Ideas, evidence, and stories for Bihar's next chapter.";
 
   const url = `${BASE_URL}/journal/${article.slug}`;
-  const cardTitle = `${article.title} | ${SITE_NAME}`; const ogImage = `${BASE_URL}/api/og/${article.slug}`;
+  const card = cardTitle(article.title);
+  const ogImage = `${BASE_URL}/api/og/${article.slug}`;
 
   return {
     title: `${article.title} \u2014 MAITREYA`,
     description,
     openGraph: {
-      title: cardTitle,
+      title: card,
       description,
       url,
       siteName: "MAITREYA",
@@ -61,7 +68,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: cardTitle,
+      title: card,
       description,
       images: [ogImage],
     },
@@ -71,7 +78,18 @@ export async function generateMetadata({
   };
 }
 
-export default function ArticlePage({ params }: { params: { slug: string } }) {
+export default async function ArticlePage({ params }: { params: { slug: string } }) {
+  /*
+   * Existence is checked here, NOT inside the Suspense boundaries below.
+   * notFound() thrown from a suspended boundary resolves after the shell has
+   * already flushed, so the response ships as HTTP 200 and search engines index
+   * an "Article Not Found" page. Checking up front makes it a real 404.
+   * getPublishedArticle is React-cached, so this costs no extra query.
+   */
+  if (!(await getPublishedArticle(params.slug))) {
+    notFound();
+  }
+
   return (
     <>
       <Suspense fallback={<ArticleIntroSkeleton />}>

@@ -6,7 +6,7 @@ import StoryGrid from "../../../../components/StoryGrid";
 import { createPublicClient } from "../../../../../lib/supabase/public";
 import { resolveAuthorByPublicSlug } from "../../../../../lib/authors";
 import { fetchStoryCards, pagerFor } from "../../../../../lib/stories";
-import { listingCanonical } from "../../../../../lib/seo";
+import { cardTitle, listingCanonical, SITE_CARD } from "../../../../../lib/seo";
 import { BASE_URL } from "../../../../../lib/site";
 import { serializeJsonLd } from "../../../../../lib/json-ld";
 import { authorPublicPath } from "../../../../../lib/author-url";
@@ -31,7 +31,12 @@ export async function generateMetadata({
   const author = await resolveAuthorByPublicSlug(supabase, params.slug);
 
   if (!author) {
-    return { title: "Author Not Found — MAITREYA" };
+    /* See the note in journal/category/[slug]/page.tsx: dynamic render, so the
+     * status is committed as 200 before notFound() can set a 404. */
+    return {
+      title: "Author Not Found \u2014 MAITREYA",
+      robots: { index: false, follow: false },
+    };
   }
 
   const canonical = listingCanonical(`/authors/${params.slug}`, page);
@@ -42,12 +47,18 @@ export async function generateMetadata({
       author.bio ?? `Essays and reporting by ${author.name}.`,
     alternates: { canonical },
     openGraph: {
-      title: `${author.name} — MAITREYA`,
+      title: cardTitle(author.name),
       description:
         author.bio ?? `Essays and reporting by ${author.name}.`,
       url: canonical,
       siteName: "MAITREYA",
       type: "profile",
+      images: [SITE_CARD],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: cardTitle(author.name),
+      images: [SITE_CARD.url],
     },
   };
 }

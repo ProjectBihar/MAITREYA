@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import StoryGrid from "../../../components/StoryGrid";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { fetchStoryCards, pagerFor } from "../../../../lib/stories";
-import { listingCanonical } from "../../../../lib/seo";
+import { cardTitle, listingCanonical, SITE_CARD } from "../../../../lib/seo";
 
 type SearchParams = { page?: string };
 
@@ -26,10 +26,18 @@ export async function generateMetadata({
       canonical: listingCanonical("/journal", page),
     },
     openGraph: {
-      title: "Archive — MAITREYA",
+      title: cardTitle("Archive"),
+      description:
+        "Every published essay, reportage and argument from MAITREYA, newest first.",
       url: listingCanonical("/journal", page),
       siteName: "MAITREYA",
       type: "website",
+      images: [SITE_CARD],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: cardTitle("Archive"),
+      images: [SITE_CARD.url],
     },
   };
 }

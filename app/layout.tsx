@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { BASE_URL, SITE_NAME } from "../lib/site";
+import { SITE_CARD } from "../lib/seo";
 import SkipLink from "./components/SkipLink";
 import PlausibleAnalytics from "./components/PlausibleAnalytics";
 import { ThemeProvider } from "./components/ThemeProvider";
@@ -30,7 +31,8 @@ const mackinac = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
-export const metadata: Metadata = {  metadataBase: new URL(BASE_URL),
+export const metadata: Metadata = {
+  metadataBase: new URL(BASE_URL),
   title: SITE_NAME,
   description: "Ideas, evidence, and stories for Bihar's next chapter.",
   openGraph: {
@@ -39,20 +41,13 @@ export const metadata: Metadata = {  metadataBase: new URL(BASE_URL),
     type: "website",
     siteName: SITE_NAME,
     url: BASE_URL,
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: SITE_NAME,
-      },
-    ],
+    images: [SITE_CARD],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: "Ideas, evidence, and stories for Bihar's next chapter.",
-    images: ["/opengraph-image"],
+    images: [SITE_CARD.url],
   },
 };
 

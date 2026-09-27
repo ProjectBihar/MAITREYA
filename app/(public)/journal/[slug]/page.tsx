@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { BASE_URL } from "../../../../lib/site";
+import { BASE_URL, SITE_NAME } from "../../../../lib/site";
 import {
   getPublishedArticle,
   getPublishedArticleSlugs,
@@ -46,13 +46,13 @@ export async function generateMetadata({
     "Ideas, evidence, and stories for Bihar's next chapter.";
 
   const url = `${BASE_URL}/journal/${article.slug}`;
-  const ogImage = `${BASE_URL}/api/og/${article.slug}`;
+  const cardTitle = `${article.title} | ${SITE_NAME}`; const ogImage = `${BASE_URL}/api/og/${article.slug}`;
 
   return {
     title: `${article.title} \u2014 MAITREYA`,
     description,
     openGraph: {
-      title: article.title,
+      title: cardTitle,
       description,
       url,
       siteName: "MAITREYA",
@@ -61,7 +61,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: article.title,
+      title: cardTitle,
       description,
       images: [ogImage],
     },

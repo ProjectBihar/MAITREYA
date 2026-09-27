@@ -39,11 +39,20 @@ export const metadata: Metadata = {  metadataBase: new URL(BASE_URL),
     type: "website",
     siteName: SITE_NAME,
     url: BASE_URL,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: SITE_NAME,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: "Ideas, evidence, and stories for Bihar's next chapter.",
+    images: ["/opengraph-image"],
   },
 };
 

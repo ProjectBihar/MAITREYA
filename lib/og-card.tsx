@@ -158,7 +158,7 @@ export function OgCard({
               textTransform: "uppercase",
               color: kickerColor,
               marginBottom: 22,
-              textAlign: "left",
+              textAlign: "center",
             }}
           >
             {clip(kicker, 32)}
@@ -211,52 +211,32 @@ export function OgCard({
           ) : null}
         </div>
 
-        {/* Fixed gap between deck and rule. */}
+        {/* Gap between deck and pill. */}
         <div style={{ height: 40 }} />
 
-        {/* Hairline, then the pill, pinned to the bottom of the panel. */}
+        {/* Pill */}
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            backgroundColor: pillBg,
+            borderRadius: 999,
+            padding: "12px 22px",
           }}
         >
           <div
             style={{
-              width: 84,
-              height: 3,
-              backgroundColor: ruleColor,
-              marginBottom: 24,
-              opacity: 0.85,
-            }}
-          />
-
-          <div
-            style={{
+              fontFamily: "Calluna",
+              fontSize: 19,
+              lineHeight: 1.25,
+              color: pillText,
               display: "flex",
-              alignItems: "center",
-              alignSelf: "flex-start",
-              maxWidth: "100%",
-              backgroundColor: pillBg,
-              borderRadius: 999,
-              padding: "12px 22px",
+              whiteSpace: "nowrap",
             }}
           >
-            <div
-              style={{
-                fontFamily: "Calluna",
-                fontSize: 19,
-                lineHeight: 1.25,
-                color: pillText,
-                display: "flex",
-                whiteSpace: "nowrap",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
-              <span>{clip(pill, 52)}</span>
-              <span style={{ fontSize: 22, lineHeight: 1 }}>→</span>
-            </div>
+            {clip(pill, 52)}
           </div>
         </div>
 

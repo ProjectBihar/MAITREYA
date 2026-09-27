@@ -1,9 +1,20 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
-import { renderArticleContent } from "../../../../lib/render-content";
+import { renderArticleContentSplit } from "../../../../lib/render-content";
 import { readingTimeMinutes } from "../../../../lib/content-model";
+import { formatArticleLabel } from "../../../../lib/article-format";
+import { authorPublicPath } from "../../../../lib/author-url";
+import { getRailBio, AuthorBioText } from "../../../../lib/article-bio";
+import { fetchRelatedStories } from "../../../../lib/related-stories";
 import type { Article } from "../../../../lib/types";
+import type { PublicAuthor } from "../../../../lib/authors";
+import ShareButtons from "../../../components/ShareButtons";
+import NewsletterForm from "../../../components/NewsletterForm";
+import StoryGrid from "../../../components/StoryGrid";
+import ReadingProgress from "../../../components/ReadingProgress";
+import Footer from "../../../components/Footer";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -42,7 +53,10 @@ export default async function ArticlePreviewPage({
           category_id,
           status,
           content,
-          published_at
+          published_at,
+          format,
+          corrected_note,
+          updated_at
         `
       )
       .eq("id", params.id)
@@ -58,7 +72,7 @@ export default async function ArticlePreviewPage({
     await Promise.all([
       supabase
         .from("authors")
-        .select("id, name")
+        .select("id, name, bio, short_bio, avatar_url, slug")
         .eq("id", typedArticle.author_id)
         .single(),
 
@@ -68,6 +82,11 @@ export default async function ArticlePreviewPage({
         .eq("id", typedArticle.category_id)
         .single(),
     ]);
+
+  const typedAuthor = (author ?? null) as PublicAuthor | null;
+  const categoryName = (category?.name as string | undefined) ?? "Bihar’s Future";
+  const authorName = typedAuthor?.name ?? "MAITREYA";
+  const formatLabel = formatArticleLabel(typedArticle.format);
 
   let coverImage: CoverImage | null = null;
 
@@ -115,47 +134,49 @@ export default async function ArticlePreviewPage({
   }
 
   /*
-   * Shared dual-format renderer — identical output to the
-   * public article page by construction.
+   * Same split renderer as the public article page, so the opening
+   * paragraph sits beside the author bio rail exactly like live.
    */
-  const renderedContent = await renderArticleContent(
-    typedArticle.content,
-    supabase
-  );
+  const { opening, rest } = typedArticle.content
+    ? await renderArticleContentSplit(typedArticle.content, supabase)
+    : { opening: null, rest: null };
 
   const readMinutes = readingTimeMinutes(
     typedArticle.content
   );
 
-  const formattedDate = typedArticle.published_at
-    ? new Date(typedArticle.published_at).toLocaleDateString(
-        "en-GB",
-        {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }
-      )
-    : "Not yet published";
+  const correctionDate = typedArticle.updated_at
+    ? new Date(typedArticle.updated_at).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
+
+  const rail = typedAuthor
+    ? getRailBio(typedAuthor)
+    : { text: "", truncated: false };
+  const railText = rail.text;
+  const showBioAside = Boolean(railText && opening);
+
+  const moreStories = await fetchRelatedStories({
+    id: typedArticle.id,
+    category_id: typedArticle.category_id,
+  });
 
   return (
-    <main className="article-page">
+    <main id="main-content">
       <div
-        style={{
-          width: "100%",
-          background: "#151515",
-          color: "#fff",
-          padding: "12px 16px",
-          textAlign: "center",
-          fontSize: "12px",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-        }}
+        className="admin-preview-banner"
       >
-        Preview · {typedArticle.status}
+        Preview {"\u00B7"} {typedArticle.status}
       </div>
 
+      <ReadingProgress />
+
       <header className="publication-header">
+        <span className="header-spacer" aria-hidden="true" />
+
         <Link
           href={`/admin/edit/${typedArticle.slug}`}
           className="publication-logo"
@@ -171,71 +192,141 @@ export default async function ArticlePreviewPage({
         </div>
       </header>
 
-      <div className="publication-width">
-        <article>
-          <header className="article-intro">
-            <div>
-              <p className="kicker">
-                {category?.name
-                  ? category.name.toUpperCase()
-                  : "MAITREYA"}
-              </p>
+      <section className="article-intro publication-width">
+        <div className="article-intro-copy">
+          <p className="article-stance">
+            {formatLabel.toUpperCase()} · {categoryName.toUpperCase()}
+          </p>
 
-              <h1>{typedArticle.title}</h1>
+          <h1>{typedArticle.title}</h1>
 
-              {typedArticle.subtitle && (
-                <p className="article-subtitle">
-                  {typedArticle.subtitle}
-                </p>
+          {typedArticle.subtitle && (
+            <p className="article-subtitle">
+              {typedArticle.subtitle}
+            </p>
+          )}
+
+          {typedArticle.corrected_note && (
+            <p className="article-correction">
+              <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
+              {typedArticle.corrected_note}
+            </p>
+          )}
+
+          <div className="article-meta">
+            <p>
+              BY{" "}
+              {typedAuthor ? (
+                <Link href={authorPublicPath(typedAuthor)}>
+                  {authorName.toUpperCase()}
+                </Link>
+              ) : (
+                authorName.toUpperCase()
               )}
+            </p>
 
-              <div className="article-byline">
-                <span>
-                  BY {author?.name ?? "MAITREYA"}
-                </span>
-
-                <span>{formattedDate}</span>
-
-                <span aria-label="Reading time">
-                  {readMinutes} min read
-                </span>
-              </div>
-            </div>
-
-            {coverImage && (
-              <figure className="article-art">
-                <img
-                  src={coverImage.public_url}
-                  alt={
-                    coverImage.alt_text ??
-                    typedArticle.title
-                  }
-                />
-
-                {(coverImage.caption || coverImage.credit) && (
-                  <figcaption className="article-image-meta">
-                    <span className="article-image-caption">
-                      {coverImage.caption ?? ""}
-                    </span>
-
-                    <span className="article-image-credit">
-                      {coverImage.credit ?? ""}
-                    </span>
-                  </figcaption>
-                )}
-              </figure>
-            )}
-          </header>
-
-          <div className="article-body">
-            {renderedContent ?? (
-              <p className="intro-paragraph">
-                This article is being prepared for publication.
+            {typedArticle.published_at && (
+              <p>
+                <time dateTime={typedArticle.published_at}>
+                  {new Date(typedArticle.published_at).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </time>
               </p>
+            )}
+
+            <p aria-label="Reading time">{readMinutes} min read</p>
+          </div>
+        </div>
+
+        <div className="article-art-column">
+          <div className="article-art">
+            {coverImage ? (
+              <Image
+                src={coverImage.public_url}
+                alt={coverImage.alt_text ?? typedArticle.title}
+                fill
+                priority
+                sizes="(max-width: 900px) 100vw, 900px"
+                style={{ objectFit: "cover" }}
+              />
+            ) : (
+              <span>{"MAITREYA \u00b7 2026"}</span>
             )}
           </div>
-        </article>
-      </div>
+
+          {coverImage && (coverImage.caption || coverImage.credit) && (
+            <div className="article-image-meta article-intro-meta">
+              <span className="article-image-caption">
+                {coverImage.caption ?? ""}
+              </span>
+              <span className="article-image-credit">
+                {coverImage.credit ?? ""}
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <article id="article-content" tabIndex={-1} className="article-body">
+        {showBioAside && typedAuthor ? (
+          <div className="article-opening-row">
+            <div className="article-opening-text">{opening}</div>
+            <aside className="article-author-bio" aria-label="About the author">
+              <AuthorBioText author={typedAuthor} bioText={railText} truncated={rail.truncated} />
+            </aside>
+          </div>
+        ) : (
+          opening
+        )}
+
+        {rest}
+
+        {railText && typedAuthor && (
+          <aside
+            className="article-author-bio-inline"
+            aria-label="About the author"
+          >
+            <p className="article-author-bio-label">About the author</p>
+            <AuthorBioText author={typedAuthor} bioText={railText} truncated={rail.truncated} />
+          </aside>
+        )}
+
+        {!opening && !rest && (
+          <p className="intro-paragraph">
+            This article is being prepared for publication.
+          </p>
+        )}
+      </article>
+
+      <ShareButtons slug={typedArticle.slug} title={typedArticle.title} />
+
+      <div className="article-subscribe-divider" aria-hidden="true" />
+
+      <section className="article-subscribe">
+        <p className="article-subscribe-label">STAY WITH MAITREYA</p>
+        <h2>A thoughtful dispatch from MAITREYA.</h2>
+        <NewsletterForm />
+      </section>
+
+      {moreStories.length > 0 && (
+        <section className="more-stories">
+          <h2 className="more-stories-label">MORE FROM MAITREYA</h2>
+
+          <div className="publication-width">
+            <StoryGrid
+              stories={moreStories}
+              emptyMessage=""
+              variant="home"
+              prefetchCount={3}
+            />
+          </div>
+        </section>
+      )}
+
+      <Footer />
     </main>
   );
 }

@@ -22,6 +22,8 @@ export async function GET(request: Request) {
     hasNewsletterFrom: Boolean(process.env.NEWSLETTER_FROM?.trim()),
     hasResendKey: Boolean(process.env.RESEND_API_KEY),
     hasBrevoKey: Boolean(process.env.BREVO_API_KEY),
+    hasPostalAddress: Boolean(process.env.NEWSLETTER_POSTAL_ADDRESS?.trim()),
+    hasCronSecret: Boolean(process.env.CRON_SECRET?.trim()),
     emailProviderEnv: process.env.EMAIL_PROVIDER ?? null,
     siteUrl: BASE_URL,
     resendNote:

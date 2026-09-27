@@ -61,8 +61,8 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
 
   if (rows.length === 0) {
     return (
-      <div className="admin-message">
-        <h3>No articles yet</h3>
+      <div className="pj-empty">
+        <strong>No articles yet</strong>
 
         <p>Create your first piece to begin building the journal.</p>
 

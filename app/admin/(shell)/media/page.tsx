@@ -50,6 +50,8 @@ export default async function MediaPage({
     })
   );
 
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+
   return (
     <div className="pj-page pj-page-wide">
       <header className="pj-page-head">
@@ -67,13 +69,15 @@ export default async function MediaPage({
       ) : (
         <>
           <MediaLibrary items={items} total={count ?? items.length} />
-          <nav className="pj-media-pages" aria-label="Media library pages">
-            {page > 1 && <Link href={`/admin/media?page=${page - 1}`}>← Newer images</Link>}
-            <span>Page {page} of {Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE))}</span>
-            {page * PAGE_SIZE < (count ?? 0) && (
-              <Link href={`/admin/media?page=${page + 1}`}>Older images →</Link>
-            )}
-          </nav>
+          {totalPages > 1 && (
+            <nav className="pj-media-pages" aria-label="Media library pages">
+              {page > 1 && <Link href={`/admin/media?page=${page - 1}`}>← Newer images</Link>}
+              <span>Page {page} of {totalPages}</span>
+              {page < totalPages && (
+                <Link href={`/admin/media?page=${page + 1}`}>Older images {"\u2192"}</Link>
+              )}
+            </nav>
+          )}
         </>
       )}
     </div>

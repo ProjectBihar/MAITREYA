@@ -1,35 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { renderArticleContentSplit } from "../../../../lib/render-content";
 import { getPublishedArticle } from "../../../../lib/public-article";
 import { getAuthorById, type PublicAuthor } from "../../../../lib/authors";
-import { authorPublicPath } from "../../../../lib/author-url";
+import { getRailBio, AuthorBioText } from "../../../../lib/article-bio";
 import ShareButtons from "../../../components/ShareButtons";
-
-function AuthorBioText({
-  author,
-  bioText,
-}: {
-  author: PublicAuthor;
-  bioText: string;
-}) {
-  const href = authorPublicPath(author);
-  const name = author.name;
-
-  if (bioText.toLowerCase().startsWith(name.toLowerCase())) {
-    const rest = bioText.slice(name.length);
-
-    return (
-      <p className="article-author-bio-text">
-        <Link href={href}>{name}</Link>
-        {rest}
-      </p>
-    );
-  }
-
-  return <p className="article-author-bio-text">{bioText}</p>;
-}
 
 export default async function ArticleBody({ slug }: { slug: string }) {
   const article = await getPublishedArticle(slug);
@@ -47,8 +22,9 @@ export default async function ArticleBody({ slug }: { slug: string }) {
     ? await renderArticleContentSplit(article.content, supabase)
     : { opening: null, rest: null };
 
-  const bioText = author?.bio?.trim() ?? "";
-  const showBioAside = Boolean(bioText && opening);
+  const rail = author ? getRailBio(author) : { text: "", truncated: false };
+  const railText = rail.text;
+  const showBioAside = Boolean(railText && opening);
 
   return (
     <>
@@ -57,7 +33,7 @@ export default async function ArticleBody({ slug }: { slug: string }) {
           <div className="article-opening-row">
             <div className="article-opening-text">{opening}</div>
             <aside className="article-author-bio" aria-label="About the author">
-              <AuthorBioText author={author} bioText={bioText} />
+              <AuthorBioText author={author} bioText={railText} truncated={rail.truncated} />
             </aside>
           </div>
         ) : (
@@ -66,13 +42,13 @@ export default async function ArticleBody({ slug }: { slug: string }) {
 
         {rest}
 
-        {bioText && author && (
+        {railText && author && (
           <aside
             className="article-author-bio-inline"
             aria-label="About the author"
           >
             <p className="article-author-bio-label">About the author</p>
-            <AuthorBioText author={author} bioText={bioText} />
+            <AuthorBioText author={author} bioText={railText} truncated={rail.truncated} />
           </aside>
         )}
 

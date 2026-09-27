@@ -47,6 +47,8 @@ export type Author = {
   id: string;
   name: string;
   bio: string | null;
+  /** Migration 0022 — short blurb for the article rail; full bio stays on the author page. */
+  short_bio?: string | null;
   avatar_url: string | null;
   slug?: string | null;
 };

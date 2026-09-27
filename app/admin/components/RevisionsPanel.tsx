@@ -151,7 +151,7 @@ export default function RevisionsPanel({ articleId, hasUnsavedEdits }: { article
               ) : (
                 <button
                   type="button"
-                  className="pj-mini-btn"
+                  className="pj-chip-btn"
                   onClick={() => setConfirming(revision.id)}
                 >
                   Restore

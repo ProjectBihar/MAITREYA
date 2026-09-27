@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getPublicSections } from "../../lib/taxonomy";
 import PublicMenu from "./PublicMenu";
+import { ThemeToggle } from "./ThemeToggle";
+
+const PARENT_URL = "https://projectbihar.org/";
 
 /** Shared publication masthead. The full section index lives in the menu. */
 export default async function PublicHeader({
@@ -26,12 +29,15 @@ export default async function PublicHeader({
       </Link>
 
       <div className="publication-actions">
-        <a
-          href="https://x.com/ProjectBihar"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Follow
+        <ThemeToggle />
+
+        <span className="header-divider" aria-hidden="true" />
+
+        <a className="parent-badge" href={PARENT_URL} target="_blank" rel="noopener noreferrer">
+          <span className="parent-line">
+            <span className="parent-a">A </span>PrōjectBihar
+          </span>
+          <span className="parent-sub">Initiative</span>
         </a>
       </div>
     </header>

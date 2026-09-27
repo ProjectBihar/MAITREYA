@@ -54,7 +54,11 @@ function makeSlug(value: string): string {
     .replace(/-+/g, "-");
 }
 
-async function triggerPublishNotify(articleId: string) {
+async function triggerPublishNotify(articleId: string): Promise<{
+  ok: boolean;
+  sent: number;
+  skipped: boolean;
+}> {
   try {
     const response = await fetch("/api/newsletter/notify-published", {
       method: "POST",
@@ -62,9 +66,14 @@ async function triggerPublishNotify(articleId: string) {
       body: JSON.stringify({ articleId }),
       credentials: "include",
     });
-    return response.ok;
+    if (!response.ok) return { ok: false, sent: 0, skipped: false };
+    const result = (await response.json()) as {
+      sent?: number;
+      skipped?: boolean;
+    };
+    return { ok: true, sent: result.sent ?? 0, skipped: result.skipped ?? false };
   } catch {
-    return false;
+    return { ok: false, sent: 0, skipped: false };
   }
 }
 
@@ -103,6 +112,9 @@ export function useArticleForm(
   const [publishAt, setPublishAt] = useState(
     article?.publish_at ? article.publish_at.slice(0, 16) : ""
   );
+
+  /* Per-publish letter control (default on). Not content — never dirties the form. */
+  const [sendLetter, setSendLetter] = useState(true);
 
   const [doc, setDoc] = useState<unknown>(article?.content ?? undefined);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -452,12 +464,26 @@ export function useArticleForm(
           !isScheduled &&
           articleId
         ) {
-          const notified = await triggerPublishNotify(articleId);
-          if (!notified) {
-            toast(
-              "Published, but the publication email needs attention. Check delivery configuration before retrying.",
-              "error"
-            );
+          if (!sendLetter) {
+            toast("Published without the letter.", "info");
+          } else {
+            const notified = await triggerPublishNotify(articleId);
+            if (!notified.ok) {
+              toast(
+                "Published, but the publication email needs attention. Check delivery configuration before retrying.",
+                "error"
+              );
+            } else if (!notified.skipped && notified.sent > 0) {
+              toast(
+                `Letter sent to ${notified.sent} subscriber${notified.sent === 1 ? "" : "s"}.`,
+                "success"
+              );
+            } else if (!notified.skipped) {
+              toast(
+                "Published. No confirmed subscribers yet — the letter will go out on a later publish once readers join.",
+                "info"
+              );
+            }
           }
         }
 
@@ -515,6 +541,7 @@ export function useArticleForm(
       coverCaption,
       coverCredit,
       publishAt,
+      sendLetter,
       article,
       mode,
       router,
@@ -755,6 +782,8 @@ export function useArticleForm(
       setPublishAt(value);
       markDirty();
     },
+    sendLetter,
+    setSendLetter,
     createAuthor: async (name: string): Promise<Option | null> => {
       const trimmed = name.trim();
       if (!trimmed) return null;

@@ -17,13 +17,12 @@ export default async function ResetPasswordPage() {
         <div><i />Editorial workspace</div>
       </div>
       <div className="admin-login-card">
-        <p className="admin-eyebrow">MAITREYA</p>
         <h1>Reset password</h1>
         {hasRecoveryLink && user ? (
           <ResetPasswordForm />
         ) : (
           <>
-            <p className="admin-login-description">
+            <p role="alert" className="admin-login-error">
               This recovery link is missing or has expired. Request a new link
               from the sign-in page.
             </p>

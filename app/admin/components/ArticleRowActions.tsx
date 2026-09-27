@@ -14,7 +14,11 @@ import { publicationProblem } from "../../../lib/publication-validation";
  * Row-level editorial actions. Destructive steps use a two-click
  * inline confirm — no native dialogs.
  */
-async function triggerPublishNotify(articleId: string) {
+async function triggerPublishNotify(articleId: string): Promise<{
+  ok: boolean;
+  sent: number;
+  skipped: boolean;
+}> {
   try {
     const response = await fetch("/api/newsletter/notify-published", {
       method: "POST",
@@ -22,9 +26,14 @@ async function triggerPublishNotify(articleId: string) {
       body: JSON.stringify({ articleId }),
       credentials: "include",
     });
-    return response.ok;
+    if (!response.ok) return { ok: false, sent: 0, skipped: false };
+    const result = (await response.json()) as {
+      sent?: number;
+      skipped?: boolean;
+    };
+    return { ok: true, sent: result.sent ?? 0, skipped: result.skipped ?? false };
   } catch {
-    return false;
+    return { ok: false, sent: 0, skipped: false };
   }
 }
 
@@ -129,8 +138,10 @@ export default function ArticleRowActions({ row }: { row: Article }) {
 
     if (publishing && !source.published_at) {
       const notified = await triggerPublishNotify(row.id);
-      if (!notified) {
+      if (!notified.ok) {
         toast("Published, but the publication email needs attention. Check delivery configuration and retry from the Articles desk.", "error");
+      } else if (!notified.skipped && notified.sent > 0) {
+        toast(`Letter sent to ${notified.sent} subscriber${notified.sent === 1 ? "" : "s"}.`, "success");
       }
     }
 
@@ -281,7 +292,7 @@ export default function ArticleRowActions({ row }: { row: Article }) {
       )}
 
       <details className="pj-row-more">
-        <summary className="pj-chip-btn">More <span aria-hidden="true">⌄</span></summary>
+        <summary className="pj-chip-btn">More <svg className="chev" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
         <div className="pj-row-more-panel">
           <button
             type="button"

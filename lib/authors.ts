@@ -7,6 +7,7 @@ export type PublicAuthor = {
   id: string;
   name: string;
   bio: string | null;
+  short_bio: string | null;
   avatar_url: string | null;
   slug: string | null;
 };
@@ -16,6 +17,7 @@ function rowToAuthor(row: Record<string, unknown>): PublicAuthor {
     id: String(row.id),
     name: String(row.name),
     bio: (row.bio as string | null) ?? null,
+    short_bio: (row.short_bio as string | null) ?? null,
     avatar_url: (row.avatar_url as string | null) ?? null,
     slug: (row.slug as string | null) ?? null,
   };
@@ -48,7 +50,7 @@ export async function resolveAuthorByPublicSlug(
 
   const { data: bySlug, error: bySlugError } = await supabase
     .from("authors")
-    .select("id, name, bio, avatar_url, slug")
+    .select("id, name, bio, short_bio, avatar_url, slug")
     .eq("slug", decoded)
     .maybeSingle();
 
@@ -61,7 +63,7 @@ export async function resolveAuthorByPublicSlug(
   if (normalized !== decoded) {
     const { data: byNormalized, error: normalizedError } = await supabase
       .from("authors")
-      .select("id, name, bio, avatar_url, slug")
+      .select("id, name, bio, short_bio, avatar_url, slug")
       .eq("slug", normalized)
       .maybeSingle();
 
@@ -74,7 +76,7 @@ export async function resolveAuthorByPublicSlug(
 
   const { data: authors, error: fallbackError } = await supabase
     .from("authors")
-    .select("id, name, bio, avatar_url, slug")
+    .select("id, name, bio, short_bio, avatar_url, slug")
     .limit(200);
 
   if (fallbackError) throw fallbackError;
@@ -92,7 +94,7 @@ export async function getAuthorById(
 ): Promise<PublicAuthor | null> {
   const { data, error } = await supabase
     .from("authors")
-    .select("id, name, bio, avatar_url, slug")
+    .select("id, name, bio, short_bio, avatar_url, slug")
     .eq("id", authorId)
     .maybeSingle();
 

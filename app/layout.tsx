@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { BASE_URL, SITE_NAME } from "../lib/site";
 import SkipLink from "./components/SkipLink";
 import PlausibleAnalytics from "./components/PlausibleAnalytics";
+import { ThemeProvider } from "./components/ThemeProvider";
 import "./globals.css";
 
 /*
@@ -29,8 +30,7 @@ const mackinac = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(BASE_URL),
+export const metadata: Metadata = {  metadataBase: new URL(BASE_URL),
   title: SITE_NAME,
   description: "Ideas, evidence, and stories for Bihar's next chapter.",
   openGraph: {
@@ -47,6 +47,9 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_BOOTSTRAP =
+  'try{var t=localStorage.getItem("maitreya-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light";document.documentElement.style.colorScheme=document.documentElement.dataset.theme}catch(e){document.documentElement.dataset.theme="light"}';
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -55,12 +58,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${calluna.variable} ${mackinac.variable}`}
     >
       <body className={calluna.className}>
-        <SkipLink />
-        <PlausibleAnalytics />
-        {children}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <ThemeProvider>
+          <SkipLink />
+          <PlausibleAnalytics />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -39,3 +39,8 @@ export function newsletterFromAddress(): string {
   }
   return from;
 }
+
+export function newsletterPostalAddress(): string | null {
+  const postal = process.env.NEWSLETTER_POSTAL_ADDRESS?.trim();
+  return postal ? postal : null;
+}

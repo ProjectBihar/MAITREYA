@@ -2,6 +2,8 @@ import Link from "next/link";
 import { BASE_URL } from "../../lib/site";
 import { getPublicSections } from "../../lib/taxonomy";
 
+const PARENT_URL = "https://projectbihar.org/";
+
 export default async function Footer() {
   const sections = await getPublicSections();
 
@@ -58,11 +60,18 @@ export default async function Footer() {
         </div>
 
         <div className="publication-footer-bottom">
-          <small>© {new Date().getFullYear()} MAITREYA</small>
-          <nav aria-label="Policies">
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/ethics">Ethics</Link>
-          </nav>
+          <div className="footer-bottom-left">
+            <small>© {new Date().getFullYear()} MAITREYA</small>
+            <nav aria-label="Policies">
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/ethics">Ethics</Link>
+            </nav>
+          </div>
+          <p className="footer-parent">
+            <a href={PARENT_URL} target="_blank" rel="noopener noreferrer">
+              A PrōjectBihar initiative
+            </a>
+          </p>
         </div>
       </div>
     </footer>

@@ -22,7 +22,7 @@ export type StoryResult = {
   stories: StoryCard[];
   total: number;
   author:
-    | { id: string; name: string; bio: string | null; avatar_url: string | null }
+    | { id: string; name: string; bio: string | null; short_bio?: string | null; avatar_url: string | null }
     | null
     | undefined;
   category: { id: string; name: string } | null | undefined;
@@ -80,6 +80,7 @@ async function fetchStoryCardsUncached(
       id: match.id,
       name: match.name,
       bio: match.bio,
+      short_bio: match.short_bio,
       avatar_url: match.avatar_url,
     };
   }

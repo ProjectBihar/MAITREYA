@@ -10,7 +10,7 @@ export default async function AuthorsPage() {
   const supabase = createClient();
 
   const { data: authors, error } = await supabase
-    .from("authors").select("id, name, bio, slug").order("name");
+    .from("authors").select("id, name, bio, short_bio, avatar_url, slug").order("name");
   let usage = new Map<string, number>();
   let usageError: string | null = null;
   try {
@@ -25,6 +25,8 @@ export default async function AuthorsPage() {
       name: String(a.name),
       slug: (a.slug as string | null) ?? null,
       bio: (a.bio as string | null) ?? null,
+      short_bio: (a.short_bio as string | null) ?? null,
+      avatar_url: (a.avatar_url as string | null) ?? null,
       usage: usage.get(a.id as string) ?? 0,
     })
   );

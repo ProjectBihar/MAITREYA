@@ -90,7 +90,7 @@ export default function LoginForm({ nextPath }: { nextPath?: string }) {
         <p className="admin-login-hint">
           Check spam if you don&apos;t see it. The link opens this site to finish the reset.
         </p>
-        <button type="button" onClick={() => setResetSent(false)}>
+        <button type="button" className="btn-secondary" onClick={() => setResetSent(false)}>
           Back to sign in
         </button>
       </div>

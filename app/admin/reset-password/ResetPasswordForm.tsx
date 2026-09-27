@@ -46,14 +46,14 @@ export default function ResetPasswordForm() {
 
   if (done) {
     return (
-      <>
+      <div className="admin-login-reset-sent">
         <p className="admin-login-description">
           Password updated. Sign in with your new password.
         </p>
         <Link className="admin-login-submit admin-login-link" href="/admin/login">
           Go to sign in
         </Link>
-      </>
+      </div>
     );
   }
 

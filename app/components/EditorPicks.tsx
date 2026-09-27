@@ -95,7 +95,7 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
               onClick={() => move(-1)}
               disabled={isTransitioning || slideStep === 0}
             >
-              <span aria-hidden="true">←</span>
+              <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
             </button>
           )}
 
@@ -142,7 +142,7 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
               onClick={() => move(1)}
               disabled={isTransitioning || slideStep === 0}
             >
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
             </button>
           )}
         </div>

@@ -38,7 +38,6 @@ export default function AdminNavigation() {
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}>
                 <span className="pj-nav-item-label">{label}</span>
-                <span aria-hidden="true" className="pj-nav-item-mark">{active ? "—" : "↗"}</span>
               </Link>
             );
           })}

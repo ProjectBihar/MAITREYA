@@ -1,25 +1,22 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createRequestSupabase, requireAdmin } from "../../../lib/admin-api";
 import { notifyArticlePublished } from "../../../lib/newsletter/notify-publish";
 import { createServiceClient } from "../../../lib/supabase/service";
 import { publicationProblem } from "../../../lib/publication-validation";
 
 /*
- * POST /api/publish-due
- *
- * Lazy-eval scheduler (₹0 cron-free, D-22): promotes draft articles
- * whose publish_at has passed to published. Fired by the admin shell
- * on load and after saves — the founder's own visits are the clock.
- *
- * Public pages never mutate; only this admin-gated endpoint does.
+ * POST /api/publish-due — admin session (the desk calls this on load/after saves).
+ * GET /api/publish-due — scheduler (Vercel Cron or equivalent) with
+ * `Authorization: Bearer $CRON_SECRET`. Either path promotes due drafts,
+ * retries failed first-publication sends, and reconciles missed ones, so
+ * publishing no longer depends on a founder having a tab open.
  */
 
-export async function POST(request: Request) {
-  const denied = await requireAdmin(request);
-  if (denied) return denied;
+type DueClient = SupabaseClient;
 
-  const supabase = createRequestSupabase(request);
+async function runPublishDue(supabase: DueClient) {
   const now = new Date().toISOString();
 
   const { data: due, error } = await supabase
@@ -163,4 +160,30 @@ export async function POST(request: Request) {
     reconciled,
     newsletter: { sent: newsletterSent, failed: newsletterFailed },
   });
+}
+
+export async function POST(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
+  return runPublishDue(createRequestSupabase(request));
+}
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET?.trim();
+  const auth = request.headers.get("authorization");
+
+  if (!secret || auth !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const service = createServiceClient();
+  if (!service) {
+    return NextResponse.json(
+      { error: "Scheduler is not configured yet." },
+      { status: 503 }
+    );
+  }
+
+  return runPublishDue(service);
 }

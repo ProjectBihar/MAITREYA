@@ -20,7 +20,7 @@ export const getArticleIntroData = cache(async (slug: string) => {
       article.author_id
         ? supabase
             .from("authors")
-            .select("id, name, bio, avatar_url, slug")
+            .select("id, name, bio, short_bio, avatar_url, slug")
             .eq("id", article.author_id)
             .single()
         : Promise.resolve({ data: null as Author | null }),

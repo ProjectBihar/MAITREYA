@@ -267,6 +267,7 @@ export default function ArticleForm({
 
             <button
               type="button"
+              className="btn-ghost danger-text"
               onClick={form.removeCover}
               disabled={Boolean(form.busy)}
             >
@@ -358,10 +359,19 @@ export default function ArticleForm({
 
           <small className="pj-field-hint">
             With a future time set, Publish keeps this as a draft. It goes live
-            on or after that time when you next open the Articles desk; this is
-            not an exact-time scheduler.
+            on or after that time — checked automatically every few minutes
+            once the scheduler is configured, otherwise on your next desk visit.
           </small>
         </div>
+
+        <label className="pj-check-label">
+          <input
+            type="checkbox"
+            checked={form.sendLetter}
+            onChange={(event) => form.setSendLetter(event.target.checked)}
+          />
+          Send the letter on publish
+        </label>
       </div>
 
 

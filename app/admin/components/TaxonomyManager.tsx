@@ -11,6 +11,8 @@ export type TaxonomyItem = {
   name: string;
   slug: string | null;
   bio?: string | null;
+  short_bio?: string | null;
+  avatar_url?: string | null;
   usage: number;
 };
 
@@ -33,8 +35,20 @@ export default function TaxonomyManager({
 
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
+  const [shortBio, setShortBio] = useState("");
+  const [avatar, setAvatar] = useState("");
+  const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
+
+  const visibleItems = items.filter((item) => {
+    const needle = filter.trim().toLowerCase();
+    if (!needle) return true;
+    return [item.name, item.bio ?? "", item.short_bio ?? ""]
+      .join(" ")
+      .toLowerCase()
+      .includes(needle);
+  });
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
@@ -48,7 +62,7 @@ export default function TaxonomyManager({
     setBusy(true);
 
     const payload: Record<string, unknown> = isAuthors
-      ? { name: clean, bio: bio.trim() || null, slug: slugify(clean) }
+      ? { name: clean, bio: bio.trim() || null, short_bio: shortBio.trim() || null, avatar_url: avatar.trim() || null, slug: slugify(clean) }
       : { name: clean, slug: slugify(clean) };
 
     const { data: created, error } = await supabase.from(kind).insert(payload).select("id").maybeSingle();
@@ -63,10 +77,12 @@ export default function TaxonomyManager({
     toast(`${label} added.`, "success");
     setName("");
     setBio("");
+    setShortBio("");
+    setAvatar("");
     router.refresh();
   }
 
-  async function updateItem(id: string, nextName: string, nextBio: string) {
+  async function updateItem(id: string, nextName: string, nextBio: string, nextShortBio: string, nextAvatar: string) {
     if (!nextName.trim()) {
       toast(`${label} name cannot be empty.`, "error");
       return;
@@ -74,7 +90,7 @@ export default function TaxonomyManager({
     setBusy(true);
 
     const payload: Record<string, unknown> = isAuthors
-      ? { name: nextName.trim(), bio: nextBio.trim() || null }
+      ? { name: nextName.trim(), bio: nextBio.trim() || null, short_bio: nextShortBio.trim() || null, avatar_url: nextAvatar.trim() || null }
       : { name: nextName.trim() };
 
     const { data: saved, error } = await supabase
@@ -120,20 +136,53 @@ export default function TaxonomyManager({
 
   return (
     <div className="pj-taxonomy">
-      <form className="pj-taxonomy-create" onSubmit={(event) => void create(event)}>
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder={`New ${label.toLowerCase()} name`}
-          aria-label={`${label} name`}
-        />
-
-        {isAuthors && (
+      <form className={`pj-taxonomy-create${isAuthors ? " is-authors" : ""}`} onSubmit={(event) => void create(event)}>
+        {isAuthors ? (
+          <>
+            <label>
+              <span>Author name</span>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="e.g. Ananya Jha"
+                aria-label="Author name"
+              />
+            </label>
+            <label>
+              <span>Short bio — beside articles (max 220 chars)</span>
+              <input
+                value={shortBio}
+                onChange={(event) => setShortBio(event.target.value)}
+                placeholder="1–2 sentences…"
+                aria-label="Author short bio"
+              />
+            </label>
+            <label>
+              <span>Full bio — author page</span>
+              <input
+                value={bio}
+                onChange={(event) => setBio(event.target.value)}
+                placeholder="Full biography…"
+                aria-label="Author bio"
+              />
+            </label>
+            <label>
+              <span>Photo URL — optional</span>
+              <input
+                value={avatar}
+                onChange={(event) => setAvatar(event.target.value)}
+                inputMode="url"
+                placeholder="https://…"
+                aria-label="Author photo URL"
+              />
+            </label>
+          </>
+        ) : (
           <input
-            value={bio}
-            onChange={(event) => setBio(event.target.value)}
-            placeholder="Short bio (shows on the author page)"
-            aria-label="Author bio"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={`New ${label.toLowerCase()} name`}
+            aria-label={`${label} name`}
           />
         )}
 
@@ -142,16 +191,30 @@ export default function TaxonomyManager({
         </button>
       </form>
 
+      {items.length > 5 && (
+        <input
+          className="pj-search-input pj-taxonomy-filter"
+          type="search"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder={`Filter ${label.toLowerCase()}s…`}
+          aria-label={`Filter ${label.toLowerCase()}s`}
+        />
+      )}
+
       {items.length === 0 ? (
-        <p className="pj-empty">
-          Nothing here yet — add the first {label.toLowerCase()} above.
-        </p>
+        <div className="pj-empty">
+          <strong>Nothing here yet.</strong>
+          <p>Add the first {label.toLowerCase()} above.</p>
+        </div>
+      ) : visibleItems.length === 0 ? (
+        <p className="pj-empty">No {label.toLowerCase()}s match this filter.</p>
       ) : (
         <ul className="pj-taxonomy-list">
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <li key={item.id}>
               <EditableRow
-                key={item.id + ":" + item.name + ":" + (item.bio ?? "")}
+                key={item.id + ":" + item.name + ":" + (item.bio ?? "") + ":" + (item.short_bio ?? "") + ":" + (item.avatar_url ?? "")}
                 item={item}
                 isAuthors={isAuthors}
                 busy={busy}
@@ -159,7 +222,7 @@ export default function TaxonomyManager({
                 onAskDelete={() => setConfirming(item.id)}
                 onCancelDelete={() => setConfirming(null)}
                 onDelete={() => void remove(item)}
-                onSave={(nextName, nextBio) => void updateItem(item.id, nextName, nextBio)}
+                onSave={(nextName, nextBio, nextShortBio, nextAvatar) => void updateItem(item.id, nextName, nextBio, nextShortBio, nextAvatar)}
               />
             </li>
           ))}
@@ -167,6 +230,15 @@ export default function TaxonomyManager({
       )}
     </div>
   );
+}
+
+function authorInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 function EditableRow({
@@ -186,26 +258,47 @@ function EditableRow({
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onDelete: () => void;
-  onSave: (name: string, bio: string) => void;
+  onSave: (name: string, bio: string, shortBio: string, avatar: string) => void;
 }) {
   const [nameDraft, setNameDraft] = useState(item.name);
   const [bioDraft, setBioDraft] = useState(item.bio ?? "");
+  const [shortBioDraft, setShortBioDraft] = useState(item.short_bio ?? "");
+  const [avatarDraft, setAvatarDraft] = useState(item.avatar_url ?? "");
 
   const nameDirty = nameDraft.trim() !== item.name;
   const bioDirty = isAuthors && bioDraft.trim() !== (item.bio ?? "");
+  const shortBioDirty = isAuthors && shortBioDraft.trim() !== (item.short_bio ?? "");
+  const avatarDirty = isAuthors && avatarDraft.trim() !== (item.avatar_url ?? "");
+
+  const shortStatus = !isAuthors
+    ? null
+    : (item.short_bio ?? (item.bio ? "No short bio yet" : "No bio yet"));
+  const shortMissing = isAuthors && !item.short_bio;
 
   return (
-    <details className="pj-taxonomy-row">
+    <details className={`pj-taxonomy-row${isAuthors ? " pj-taxonomy-row--authors" : ""}`}>
       <summary>
+        {isAuthors && (
+          <span className="pj-tax-avatar" aria-hidden="true">
+            {item.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={item.avatar_url} alt="" />
+            ) : (
+              <span>{authorInitials(item.name)}</span>
+            )}
+          </span>
+        )}
         <span className="pj-taxonomy-identity">
           <strong>{item.name}</strong>
-          {isAuthors && item.bio && <small>{item.bio}</small>}
+          {isAuthors && shortStatus && (
+            <small className={shortMissing ? "pj-tax-missing" : undefined}>{shortStatus}</small>
+          )}
           {!isAuthors && item.slug && <small>/journal/category/{item.slug}</small>}
         </span>
         <span className="pj-taxonomy-count">
           {item.usage} article{item.usage === 1 ? "" : "s"}
         </span>
-        <span className="pj-taxonomy-edit-label" aria-hidden="true">Edit <span>↘</span></span>
+        <span className="pj-taxonomy-edit-label" aria-hidden="true">Edit <svg className="chev" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
       </summary>
 
       <div className="pj-taxonomy-edit">
@@ -220,36 +313,75 @@ function EditableRow({
           </label>
 
           {isAuthors && (
-            <label>
-              <span>Short biography</span>
-              <input
-                value={bioDraft}
-                placeholder="Bio…"
-                onChange={(event) => setBioDraft(event.target.value)}
-                aria-label="Author bio"
-              />
-            </label>
+            <>
+              <label>
+                <span>Short bio — beside articles ({shortBioDraft.trim().length}/220)</span>
+                <input
+                  value={shortBioDraft}
+                  placeholder="1–2 sentences…"
+                  onChange={(event) => setShortBioDraft(event.target.value)}
+                  aria-label="Author short bio"
+                />
+              </label>
+              <label>
+                <span>Full biography — author page</span>
+                <input
+                  value={bioDraft}
+                  placeholder="Bio…"
+                  onChange={(event) => setBioDraft(event.target.value)}
+                  aria-label="Author bio"
+                />
+              </label>
+              <label>
+                <span>Photo URL — optional</span>
+                {avatarDraft.trim() && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    className="pj-tax-avatar-preview"
+                    src={avatarDraft.trim()}
+                    alt=""
+                    onError={(event) => { event.currentTarget.style.display = "none"; }}
+                  />
+                )}
+                <input
+                  value={avatarDraft}
+                  placeholder="https://…"
+                  inputMode="url"
+                  onChange={(event) => setAvatarDraft(event.target.value)}
+                  aria-label="Author photo URL"
+                />
+              </label>
+            </>
           )}
         </div>
 
+        {isAuthors && item.slug && (
+          <p className="pj-tax-slug">Public page: /authors/{item.slug}</p>
+        )}
+
         <div className="pj-taxonomy-side">
-          {(nameDirty || bioDirty) && (
+          {(nameDirty || bioDirty || shortBioDirty || avatarDirty) && (
             <>
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => onSave(nameDraft, bioDraft)}>
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => onSave(nameDraft, bioDraft, shortBioDraft, avatarDraft)}>
                 Save changes
               </button>
-              <button type="button" className="btn-ghost" onClick={() => { setNameDraft(item.name); setBioDraft(item.bio ?? ""); }}>
+              <button type="button" className="btn-ghost" onClick={() => { setNameDraft(item.name); setBioDraft(item.bio ?? ""); setShortBioDraft(item.short_bio ?? ""); setAvatarDraft(item.avatar_url ?? ""); }}>
                 Discard edits
               </button>
             </>
           )}
 
+          {item.usage > 0 && (
+            <p className="pj-taxonomy-note">
+              Credited on {item.usage} article{item.usage === 1 ? "" : "s"} - reassign those before removing.
+            </p>
+          )}
           {confirming ? (
             <>
-              <button type="button" className="pj-chip-btn danger" onClick={onDelete} disabled={busy}>
+              <button type="button" className="btn-danger" onClick={onDelete} disabled={busy}>
                 Confirm removal
               </button>
-              <button type="button" className="pj-chip-btn" onClick={onCancelDelete}>Keep</button>
+              <button type="button" className="btn-ghost" onClick={onCancelDelete}>Keep</button>
             </>
           ) : (
             <button type="button" className="pj-chip-btn danger-ghost" onClick={onAskDelete} disabled={busy}>

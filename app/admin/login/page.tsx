@@ -14,10 +14,6 @@ export default function LoginPage({
         <div><i />Editorial workspace</div>
       </div>
       <div className="admin-login-card">
-        <p className="admin-eyebrow">
-          MAITREYA
-        </p>
-
         <h1>Editor</h1>
 
         <p className="admin-login-description">

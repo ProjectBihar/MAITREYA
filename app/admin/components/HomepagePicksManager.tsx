@@ -77,7 +77,7 @@ export default function HomepagePicksManager({ articles, initialPickIds }: { art
             <button type="button" className="pj-drag-handle" draggable onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; setDraggingId(article.id); }} onDragEnd={() => { setDraggingId(null); setOverId(null); }} onKeyDown={(event) => onKeyDown(event, article.id)} aria-label={`Reorder ${article.title}; use Arrow Up or Arrow Down`}><GripIcon /></button>
             <span className="pj-home-picks-position">{index + 1}</span>
             <div className="pj-home-picks-story"><strong>{article.title}</strong><small>/{article.slug}</small></div>
-            <div className="pj-home-picks-actions"><button type="button" className="btn-ghost danger-text" onClick={() => remove(article.id)} aria-label={`Remove ${article.title}`}>Remove</button></div>
+            <div className="pj-home-picks-actions"><button type="button" className="pj-chip-btn danger-ghost" onClick={() => remove(article.id)} aria-label={`Remove ${article.title}`}>Remove</button></div>
           </li>)}
         </ol> : <p className="pj-home-picks-empty">The section is hidden until you select at least three published articles.</p>}
       </div>

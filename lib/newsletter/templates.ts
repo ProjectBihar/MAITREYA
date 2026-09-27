@@ -1,5 +1,6 @@
 import { BASE_URL, SITE_NAME } from "../site";
 import { sendEmail } from "./send-email";
+import { newsletterPostalAddress } from "./config";
 
 export async function sendConfirmEmail(
   email: string,
@@ -10,6 +11,7 @@ export async function sendConfirmEmail(
   )}`;
 
   const subject = `Confirm your subscription to ${SITE_NAME}`;
+  const postal = newsletterPostalAddress();
 
   const text = [
     `Thanks for subscribing to ${SITE_NAME}.`,
@@ -18,6 +20,7 @@ export async function sendConfirmEmail(
     confirmUrl,
     "",
     "If you did not request this, you can ignore this message.",
+    ...(postal ? ["", postal] : []),
   ].join("\n");
 
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f7f6f2;color:#1d1d1b;">
@@ -31,7 +34,7 @@ export async function sendConfirmEmail(
             <p style="margin:0 0 30px;font:18px/1.55 Georgia,serif;color:#4d4a45;">Confirm your address to receive a thoughtful dispatch whenever a new piece is published.</p>
             <a href="${confirmUrl}" style="display:inline-block;padding:14px 22px;background:#1d1d1b;color:#ffffff;text-decoration:none;font:12px Arial,sans-serif;letter-spacing:0.09em;text-transform:uppercase;">Confirm subscription →</a>
           </td></tr>
-          <tr><td style="padding:23px 38px 30px;border-top:1px solid #dddcd6;font:12px/1.6 Arial,sans-serif;color:#77736e;">If you did not request this, you can ignore this message.</td></tr>
+          <tr><td style="padding:23px 38px 30px;border-top:1px solid #dddcd6;font:12px/1.6 Arial,sans-serif;color:#77736e;">If you did not request this, you can ignore this message.${postal ? `<br>${escapeHtml(postal)}` : ""}</td></tr>
         </table>
       </td></tr>
     </table>
@@ -62,6 +65,7 @@ export async function sendArticleNotification(
     "A new essay from MAITREYA.";
 
   const subject = `${article.title} — ${SITE_NAME}`;
+  const postal = newsletterPostalAddress();
 
   const text = [
     article.title,
@@ -71,6 +75,7 @@ export async function sendArticleNotification(
     `Read: ${articleUrl}`,
     "",
     `Unsubscribe: ${unsubscribeUrl}`,
+    ...(postal ? ["", postal] : []),
   ].join("\n");
 
   const html = `<!doctype html>
@@ -87,7 +92,7 @@ export async function sendArticleNotification(
             </td></tr>
             <tr><td style="padding:23px 38px 30px;border-top:1px solid #dddcd6;font:12px/1.6 Arial,sans-serif;color:#77736e;">
               You receive this letter because you subscribed to MAITREYA.<br>
-              <a href="${unsubscribeUrl}" style="color:#55514b;">Unsubscribe</a>
+              <a href="${unsubscribeUrl}" style="color:#55514b;">Unsubscribe</a>${postal ? `<br>${escapeHtml(postal)}` : ""}
             </td></tr>
           </table>
         </td></tr>

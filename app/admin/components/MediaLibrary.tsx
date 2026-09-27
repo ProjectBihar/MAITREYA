@@ -202,7 +202,7 @@ export default function MediaLibrary({ items, total }: { items: MediaItem[]; tot
                       <label><span>Alt text</span><input value={draft.alt} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), alt: event.target.value } }))} /></label>
                       <label><span>Caption</span><input value={draft.caption} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), caption: event.target.value } }))} /></label>
                       <label><span>Credit / source</span><input value={draft.credit} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draftFor(item), credit: event.target.value } }))} /></label>
-                      <div className="pj-media-actions"><button type="button" className={dirty ? "btn-primary" : "btn-secondary"} disabled={!dirty} onClick={() => void saveMeta(item)}>Save details</button></div>
+                      <div className="pj-media-actions"><button type="button" className="btn-primary" disabled={!dirty} onClick={() => void saveMeta(item)}>Save details</button></div>
                     </div>
                   </details>
                 </div>

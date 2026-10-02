@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 import { uploadArticleImage } from "../../../lib/supabase/upload";
+import { isMissingColumn } from "../../../lib/supabase/missing-column";
 import { isAllowedImageUpload } from "../../../lib/media-safety";
 import { toast } from "./Toasts";
 
@@ -97,6 +98,18 @@ export default function MediaLibrary({ items, total }: { items: MediaItem[]; tot
     if (coverError) throw coverError;
     for (const row of (covers ?? []) as Array<{ cover_image_id: string | null }>) {
       if (row.cover_image_id && wanted.has(row.cover_image_id)) uses.set(row.cover_image_id, (uses.get(row.cover_image_id) ?? 0) + 1);
+    }
+    /*
+     * The social image (migration 0023) is just as much in use as the cover —
+     * the delete guard refuses on it — so the editor has to see that count
+     * here too, or "0 references" would promise a deletion the database
+     * will then reject. A missing og_image_id column means 0023 has not run
+     * yet — and with no such column there can be no such reference.
+     */
+    const social = await supabase.from("articles").select("og_image_id").in("og_image_id", ids);
+    if (social.error && !isMissingColumn(social.error)) throw social.error;
+    for (const row of ((social.data ?? []) as Array<{ og_image_id: string | null }>)) {
+      if (row.og_image_id && wanted.has(row.og_image_id)) uses.set(row.og_image_id, (uses.get(row.og_image_id) ?? 0) + 1);
     }
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await supabase.from("articles").select("content").range(offset, offset + 499);

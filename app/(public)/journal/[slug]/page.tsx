@@ -4,6 +4,11 @@ import { notFound } from "next/navigation";
 import { BASE_URL } from "../../../../lib/site";
 import { cardTitle } from "../../../../lib/seo";
 import {
+  ogCardUrl,
+  resolveOgTitle,
+  trimOrNull,
+} from "../../../../lib/social-card";
+import {
   getPublishedArticle,
   getPublishedArticleSlugs,
 } from "../../../../lib/public-article";
@@ -51,25 +56,47 @@ export async function generateMetadata({
     (article.meta_description?.trim() || article.subtitle) ??
     "Ideas, evidence, and stories for Bihar's next chapter.";
 
+  /*
+   * Social headline/standfirst fall back to exactly what the card has always
+   * shown, so an untouched article keeps its current metadata. Only the
+   * share *title* follows the override — <title> and the SERP description are
+   * editorial, not social, and stay on the article's own words.
+   */
+  const socialTitle = resolveOgTitle(article.og_title, article.title);
+  const socialDescription = trimOrNull(article.og_description) ?? description;
+
   const url = `${BASE_URL}/journal/${article.slug}`;
-  const card = cardTitle(article.title);
-  const ogImage = `${BASE_URL}/api/og/${article.slug}`;
+  const card = cardTitle(socialTitle);
+
+  /*
+   * Versioned, so a changed card is a changed URL.
+   *
+   * Scrapers keep an OG image for the life of its URL; stamping the URL with
+   * og_updated_at (bumped by trigger whenever the card's inputs change) gives
+   * them a reason to refetch without ever producing a fresh URL on its own —
+   * the value is stable until something that affects the card actually moves.
+   * Both Open Graph and Twitter get the same string, so the two never
+   * disagree about which card is current.
+   */
+  const ogImage = ogCardUrl(article.slug, article.og_updated_at);
 
   return {
     title: `${article.title} \u2014 MAITREYA`,
     description,
     openGraph: {
       title: card,
-      description,
+      description: socialDescription,
       url,
       siteName: "MAITREYA",
       type: "article",
-      images: [{ url: ogImage, width: 1200, height: 630, alt: article.title }],
+      images: [
+        { url: ogImage, width: 1200, height: 630, alt: socialTitle },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: card,
-      description,
+      description: socialDescription,
       images: [ogImage],
     },
     alternates: {

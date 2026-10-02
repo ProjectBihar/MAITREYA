@@ -13,10 +13,14 @@ export type UploadedMedia = {
   publicUrl: string | null;
 };
 
-export function makeStoragePath(
-  fileName: string,
-  folder: "covers" | "inline" | "library"
-): string {
+/**
+ * Storage folders the editor writes to.
+ * `social` holds images that exist only for sharing — never a cover, never in
+ * the body — so an article can carry a share image of its own.
+ */
+export type ImageFolder = "covers" | "inline" | "library" | "social";
+
+export function makeStoragePath(fileName: string, folder: ImageFolder): string {
   const extension =
     fileName.split(".").pop()?.toLowerCase() || "jpg";
   const safeExtension = extension.replace(/[^a-z0-9]/g, "");
@@ -29,7 +33,7 @@ export function makeStoragePath(
 export async function uploadArticleImage(
   supabase: SupabaseClient,
   file: File,
-  folder: "covers" | "inline" | "library",
+  folder: ImageFolder,
   meta: {
     alt?: string | null;
     caption?: string | null;

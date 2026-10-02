@@ -11,6 +11,7 @@ import {
 } from "./useArticleForm";
 import TiptapEditor from "./TiptapEditor";
 import RevisionsPanel from "./RevisionsPanel";
+import SocialCardSection from "./SocialCardSection";
 
 export default function ArticleForm({
   mode,
@@ -49,6 +50,17 @@ export default function ArticleForm({
     !form.isPublished
       ? "Schedule"
       : "Publish";
+
+  /*
+   * The real card is only offered when the one on screen is the one on file:
+   * while there are unsaved edits the article page still advertises the
+   * previous URL, and a draft has no card at all. A link that would show
+   * something else is worse than no link.
+   */
+  const socialCardLiveHref =
+    mode === "edit" && article && form.isPublished && !form.isDirty
+      ? `/api/og/${form.slug}`
+      : null;
 
   async function handleCreateAuthor() {
     if (!newAuthorName.trim()) return;
@@ -291,6 +303,13 @@ export default function ArticleForm({
       </section>
 
           </section>
+
+          <SocialCardSection
+            form={form}
+            categories={categories}
+            liveHref={socialCardLiveHref}
+          />
+
           <section className="pj-side-section pj-side-publishing">
       <details
         className="pj-publishing-details"

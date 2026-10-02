@@ -5,8 +5,8 @@ import {
   OgCard,
   OG_HEIGHT,
   OG_WIDTH,
-  ogFonts,
 } from "../../../../lib/og-card";
+import { ogFonts } from "../../../../lib/og-fonts";
 
 export const runtime = "edge";
 

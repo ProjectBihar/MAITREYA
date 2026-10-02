@@ -7,6 +7,7 @@ import { createClient } from "../../../lib/supabase/client";
 import {
   cleanupUploadedMedia,
   uploadArticleImage,
+  type UploadedMedia,
 } from "../../../lib/supabase/upload";
 import { isAllowedImageUpload } from "../../../lib/media-safety";
 import {
@@ -15,6 +16,16 @@ import {
   type ArticleContent,
 } from "../../../lib/content-model";
 import { ARTICLE_FORMATS, isArticleFormat } from "../../../lib/article-format";
+import {
+  DEFAULT_OG_ALIGN,
+  DEFAULT_OG_FOCAL_X,
+  DEFAULT_OG_FOCAL_Y,
+  normaliseOgAlign,
+  normaliseOgFocal,
+  trimOrNull,
+  type OgAlign,
+  type OgFocal,
+} from "../../../lib/social-card";
 import type { Option } from "../../../lib/types";
 import { revalidateArticle } from "../../../lib/revalidate-client";
 import { toast } from "./Toasts";
@@ -43,6 +54,14 @@ export type ExistingArticle = {
   corrected_note?: string | null;
   updated_at?: string | null;
   format?: string | null;
+  /* Migration 0023 — the SOCIAL CARD section. All optional: pre-0023 rows. */
+  og_title?: string | null;
+  og_description?: string | null;
+  og_image_id?: string | null;
+  og_image_url?: string | null;
+  og_image_x?: number | null;
+  og_image_y?: number | null;
+  og_text_align?: string | null;
 };
 
 function makeSlug(value: string): string {
@@ -126,6 +145,35 @@ export function useArticleForm(
   const [coverCaption, setCoverCaption] = useState(article?.cover_caption ?? "");
   const [coverCredit, setCoverCredit] = useState(article?.cover_credit ?? "");
 
+  /*
+   * SOCIAL CARD (migration 0023).
+   *
+   * Same shape as the cover — a pending file, a display URL, a flag recording
+   * that the override was cleared, and a ref holding the persisted identity —
+   * because the same failure modes apply: a stale `article` prop must not
+   * resurrect a cleared image on the next save, and an upload that never
+   * reaches the row must not be left behind in Storage.
+   *
+   * Overrides are stored as NULL when the editor supplies nothing, never as a
+   * copy of the headline or standfirst, so inheritance stays real: change the
+   * article's title and an unconfigured social card follows it.
+   */
+  const [ogTitle, setOgTitle] = useState(article?.og_title ?? "");
+  const [ogDescription, setOgDescription] = useState(
+    article?.og_description ?? ""
+  );
+  const [ogImageFile, setOgImageFile] = useState<File | null>(null);
+  const [ogImagePreview, setOgImagePreview] = useState<string | null>(
+    article?.og_image_url ?? null
+  );
+  const [ogImageRemoved, setOgImageRemoved] = useState(false);
+  const [ogFocal, setOgFocalState] = useState<OgFocal>(() =>
+    normaliseOgFocal(article?.og_image_x, article?.og_image_y)
+  );
+  const [ogAlign, setOgAlignState] = useState<OgAlign>(() =>
+    normaliseOgAlign(article?.og_text_align)
+  );
+
   const [busy, setBusy] = useState<"saving" | "publishing" | null>(null);
   const [saveState, setSaveState] = useState<
     "idle" | "dirty" | "saving" | "saved" | "error"
@@ -147,6 +195,10 @@ export function useArticleForm(
    */
   const currentCoverIdRef = useRef<string | null>(
     article?.cover_image_id ?? null
+  );
+  /* Same reason, for the social image: truth lives here, not in the prop. */
+  const currentOgImageIdRef = useRef<string | null>(
+    article?.og_image_id ?? null
   );
   const currentStatusRef = useRef<"draft" | "published">(
     article?.status === "published" ? "published" : "draft"
@@ -214,6 +266,82 @@ export function useArticleForm(
     toast("Cover removed — saved on your next save.", "info");
   }
 
+  /* --- Social card ---------------------------------------------------- */
+
+  function handleOgImageChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast("Please choose an image file.", "error");
+      return;
+    }
+
+    if (!isAllowedImageUpload(file)) {
+      toast("Use a JPG, PNG, WebP or GIF image.", "error");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast("Social images must be smaller than 5 MB.", "error");
+      return;
+    }
+
+    setOgImageFile(file);
+    setOgImagePreview(URL.createObjectURL(file));
+    setOgImageRemoved(false);
+    markDirty();
+    toast(
+      "Social image attached — it uploads the next time you save.",
+      "success"
+    );
+  }
+
+  /**
+   * Drop the override and fall back to the article cover.
+   * Only the association is cleared: the asset itself stays in the library
+   * and on Storage, exactly as it would if the editor had never picked it.
+   */
+  function resetOgImage() {
+    setOgImageFile(null);
+    setOgImagePreview(null);
+    setOgImageRemoved(true);
+    markDirty();
+    toast("Social image cleared — the article cover is used again.", "info");
+  }
+
+  function setOgAlign(value: OgAlign) {
+    if (value === ogAlign) return;
+    setOgAlignState(value);
+    markDirty();
+  }
+
+  function setOgFocal(value: OgFocal) {
+    if (value.x === ogFocal.x && value.y === ogFocal.y) return;
+    setOgFocalState(value);
+    markDirty();
+  }
+
+  /**
+   * Back to the automatic card: inherited headline, inherited standfirst,
+   * inherited cover, centre focal point, house alignment.
+   * Deliberately touches nothing else — the cover, the body and the
+   * publication state are not part of this.
+   */
+  function resetSocialCard() {
+    setOgTitle("");
+    setOgDescription("");
+    setOgImageFile(null);
+    setOgImagePreview(null);
+    setOgImageRemoved(true);
+    setOgFocalState({ x: DEFAULT_OG_FOCAL_X, y: DEFAULT_OG_FOCAL_Y });
+    setOgAlignState(DEFAULT_OG_ALIGN);
+    markDirty();
+    toast("Social card reset — the automatic card is back.", "info");
+  }
+
   const persist = useCallback(
     async (
       requestedStatus: "draft" | "published",
@@ -257,11 +385,8 @@ export function useArticleForm(
       setBusy(requestedStatus === "published" && currentStatusRef.current !== "published" ? "publishing" : "saving");
       setSaveState("saving");
 
-      let uploadedCover: {
-        id: string;
-        storagePath: string;
-        publicUrl: string | null;
-      } | null = null;
+      let uploadedCover: UploadedMedia | null = null;
+      let uploadedOgImage: UploadedMedia | null = null;
 
       try {
         if (coverFile) {
@@ -277,11 +402,32 @@ export function useArticleForm(
           );
         }
 
+        if (ogImageFile) {
+          /*
+           * No alt field for a share image — it is not shown on the page — so
+           * the article's own headline is recorded. That keeps the asset
+           * meaningful if it is ever chosen as a cover, where non-empty alt
+           * text is required before publication.
+           */
+          uploadedOgImage = await uploadArticleImage(
+            supabase,
+            ogImageFile,
+            "social",
+            { alt: cleanTitle }
+          );
+        }
+
         const coverId = uploadedCover
           ? uploadedCover.id
           : coverRemoved
             ? null
             : currentCoverIdRef.current;
+
+        const ogImageId = uploadedOgImage
+          ? uploadedOgImage.id
+          : ogImageRemoved
+            ? null
+            : currentOgImageIdRef.current;
 
         const wasPublished = currentStatusRef.current === "published";
 
@@ -313,6 +459,18 @@ export function useArticleForm(
           cover_image_id: coverId,
           content: doc,
           status: effectiveStatus,
+          /*
+           * Social card — saved with every article write, draft or published,
+           * so preparing a card never needs the piece to be live. Blank
+           * inputs become NULL rather than "" so they inherit instead of
+           * overriding with an empty string.
+           */
+          og_title: trimOrNull(ogTitle),
+          og_description: trimOrNull(ogDescription),
+          og_image_id: ogImageId,
+          og_image_x: ogFocal.x,
+          og_image_y: ogFocal.y,
+          og_text_align: ogAlign,
         };
 
         const trimmedCorrection = correctedNote.trim();
@@ -399,11 +557,18 @@ export function useArticleForm(
             currentUpdatedAtRef.current = updated.updated_at as string;
           }
         } catch (writeError) {
-          if (uploadedCover) {
-            const failed = uploadedCover;
-            uploadedCover = null;
-            await cleanupUploadedMedia(supabase, [failed]);
-          }
+          /*
+           * Both uploads are rolled back, together, and only here: a social
+           * image that was never linked must not survive as an orphan, while
+           * a step that runs after the row is written (revision snapshots)
+           * must never reach this catch and destroy a live image.
+           */
+          const orphaned = [uploadedCover, uploadedOgImage].filter(
+            (item): item is NonNullable<typeof item> => Boolean(item)
+          );
+          uploadedCover = null;
+          uploadedOgImage = null;
+          if (orphaned.length) await cleanupUploadedMedia(supabase, orphaned);
           throw writeError;
         }
 
@@ -411,7 +576,10 @@ export function useArticleForm(
         dirtyRef.current = editsArrivedDuringSave;
         setSaveIssue(null);
         setSaveState(editsArrivedDuringSave ? "dirty" : "saved");
-        if (!editsArrivedDuringSave) setCoverFile(null);
+        if (!editsArrivedDuringSave) {
+          setCoverFile(null);
+          setOgImageFile(null);
+        }
         currentStatusRef.current = effectiveStatus;
 
         /* Track persisted truth for every future save in this session. */
@@ -423,6 +591,16 @@ export function useArticleForm(
         } else if (coverRemoved) {
           currentCoverIdRef.current = null;
           if (!editsArrivedDuringSave) setCoverPreview(null);
+        }
+
+        if (uploadedOgImage) {
+          currentOgImageIdRef.current = uploadedOgImage.id;
+          if (uploadedOgImage.publicUrl && !editsArrivedDuringSave) {
+            setOgImagePreview(uploadedOgImage.publicUrl);
+          }
+        } else if (ogImageRemoved) {
+          currentOgImageIdRef.current = null;
+          if (!editsArrivedDuringSave) setOgImagePreview(null);
         }
 
         /*
@@ -540,6 +718,12 @@ export function useArticleForm(
       coverAlt,
       coverCaption,
       coverCredit,
+      ogTitle,
+      ogDescription,
+      ogImageFile,
+      ogImageRemoved,
+      ogFocal,
+      ogAlign,
       publishAt,
       sendLetter,
       article,
@@ -615,6 +799,12 @@ export function useArticleForm(
     doc,
     coverFile,
     coverRemoved,
+    ogTitle,
+    ogDescription,
+    ogImageFile,
+    ogImageRemoved,
+    ogFocal,
+    ogAlign,
     publishAt,
     mode,
     busy,
@@ -723,6 +913,13 @@ export function useArticleForm(
     coverAlt,
     coverCaption,
     coverCredit,
+    /* SOCIAL CARD */
+    ogTitle,
+    ogDescription,
+    ogImagePreview,
+    ogImageFile,
+    ogFocal,
+    ogAlign,
     busy,
     statusLabel,
     saveFailed: saveState === "error",
@@ -762,6 +959,19 @@ export function useArticleForm(
     updateSlug,
     handleCoverChange,
     removeCover,
+    setOgTitle: (value: string) => {
+      setOgTitle(value);
+      markDirty();
+    },
+    setOgDescription: (value: string) => {
+      setOgDescription(value);
+      markDirty();
+    },
+    handleOgImageChange,
+    resetOgImage,
+    setOgAlign,
+    setOgFocal,
+    resetSocialCard,
     setCoverAlt: (value: string) => {
       setCoverAlt(value);
       markDirty();
@@ -869,3 +1079,9 @@ export function useArticleForm(
     },
   };
 }
+
+/**
+ * Everything the article editor exposes, for the sections rendered beside the
+ * manuscript (STORY DETAILS, COVER ART, SOCIAL CARD).
+ */
+export type ArticleFormApi = ReturnType<typeof useArticleForm>;

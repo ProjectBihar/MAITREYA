@@ -66,9 +66,6 @@
   --warn:#8a5a00; --warn-soft:#fdf2dd;
   --alert:#8c2f16; --alert-soft:#fbeae4;
   --info:#1d3a7a; --info-soft:#f2f6fb;
-  --switch-track:#171717; --switch-knob:#ffffff;
-  --switch-label:rgba(255,255,255,.72); --switch-label-active:#171717;
-  --switch-glyph:#ffffff;
   --shadow:0 1px 2px rgba(0,0,0,.05);
 
   /* Canonical theme tokens (Civic Route). Light values here. */
@@ -114,16 +111,18 @@
 
   --footer-bg: #0e0e0d;
 }
-/* switch — kept small so it stays quieter than the wordmark */
-.theme-switch{ position:relative; display:inline-flex; align-items:center;
-  height:24px; width:44px; padding:3px; border:0; border-radius:999px;
-  background:var(--switch-track); cursor:pointer; color:var(--switch-glyph); }
-:root[data-theme="dark"] .theme-switch{ box-shadow:0 0 0 1px rgba(255,255,255,.16); }
-.theme-switch .switch-knob{ position:absolute; top:3px; left:3px; height:18px; width:18px;
-  background:var(--switch-knob); border-radius:999px; transition:transform 200ms ease; }
-.theme-switch[data-theme="dark"] .switch-knob{ transform:translateX(20px); }
-.switch-glyph{ position:absolute; top:0; right:7px; height:100%; display:grid; place-items:center; pointer-events:none; }
-.theme-switch[data-theme="dark"] .switch-glyph{ right:auto; left:7px; }
+/* icon toggle — stacked sun/moon, kept small so it stays quieter than the wordmark.
+   Light shows the moon, dark shows the sun; CSS alone swaps them. */
+.theme-toggle{ display:inline-flex; align-items:center; justify-content:center;
+  height:32px; width:32px; padding:0; border:0; border-radius:999px;
+  background:transparent; cursor:pointer; color:inherit; }
+.theme-toggle:hover{ background:var(--surface-hover); }
+.theme-toggle .theme-icon-wrap{ position:relative; display:block; height:18px; width:18px; }
+.theme-toggle .theme-icon-sun,
+.theme-toggle .theme-icon-moon{ position:absolute; inset:0; height:18px; width:18px; }
+.theme-toggle .theme-icon-sun{ display:none; }
+.theme-toggle[data-theme="dark"] .theme-icon-sun{ display:block; }
+.theme-toggle[data-theme="dark"] .theme-icon-moon{ display:none; }
 
 /* Header order: theme-switch > divider > parent-badge. */
 .header-divider{ width:1px; height:20px; background:var(--pb-line); }

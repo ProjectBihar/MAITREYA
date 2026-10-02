@@ -40,6 +40,23 @@ export type Article = {
   updated_at?: string | null;
   /** Migration 0008 — essay, reportage, interview, etc. */
   format?: string | null;
+  /** Migration 0023 — social-card headline override; null inherits the article title. */
+  og_title?: string | null;
+  /** Migration 0023 — social-card standfirst override; null inherits the subtitle. */
+  og_description?: string | null;
+  /** Migration 0023 — social-card image; null inherits the cover. */
+  og_image_id?: string | null;
+  /** Migration 0023 — focal point of the social image, 0–100 (%). */
+  og_image_x?: number | null;
+  /** Migration 0023 — focal point of the social image, 0–100 (%). */
+  og_image_y?: number | null;
+  /** Migration 0023 — left | center | right. */
+  og_text_align?: string | null;
+  /**
+   * Migration 0023 — bumped by trigger whenever anything that affects the
+   * card changes. Drives the `?v=` cache-buster on the og:image URL.
+   */
+  og_updated_at?: string | null;
 };
 
 /** Author record. */

@@ -30,3 +30,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+        env:
+          # `next lint` loads next.config.mjs with the production phase, which
+          # trips the build preflight below. Lint never touches the network,
+          # so placeholders are enough to get past the presence check.
+          NEXT_PUBLIC_SITE_URL: https://maitreya.projectbihar.org
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder

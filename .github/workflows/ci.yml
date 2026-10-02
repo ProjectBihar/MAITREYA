@@ -20,6 +20,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # lib/og-fonts.generated.ts is gitignored and produced by this script
+      # (see .gitignore); without it the typecheck cannot resolve the font import.
+      - name: Generate share-card fonts
+        run: node scripts/gen-og-fonts.mjs
+
       - name: Typecheck
         run: npx tsc --noEmit
 

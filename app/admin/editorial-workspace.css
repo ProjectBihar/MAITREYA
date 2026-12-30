@@ -230,6 +230,14 @@
   font: 500 clamp(33px, 3.6vw, 53px)/1.13 var(--serif);
   letter-spacing: -.045em;
 }
+.pj-manuscript-head .pj-title-input:lang(mai),
+.pj-manuscript-head .pj-title-input:lang(bho),
+.pj-manuscript-head .pj-title-input:lang(mag) {
+  padding: 8px 0 14px;
+  font-family: var(--font-noto-devanagari), var(--serif);
+  line-height: 1.42;
+  letter-spacing: 0;
+}
 .pj-manuscript-head .pj-subtitle-input {
   display: block;
   width: 100%;

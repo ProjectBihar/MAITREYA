@@ -64,6 +64,41 @@ export type ExistingArticle = {
   og_text_align?: string | null;
 };
 
+const SEND_LETTER_KEY_PREFIX = "maitreya:send-letter:";
+
+function readStoredSendLetter(articleId?: string): boolean {
+  if (!articleId || typeof window === "undefined") return true;
+  try {
+    const raw = window.sessionStorage.getItem(`${SEND_LETTER_KEY_PREFIX}${articleId}`);
+    if (raw === "0") return false;
+    if (raw === "1") return true;
+  } catch {
+    // Ignore storage access errors.
+  }
+  return true;
+}
+
+function writeStoredSendLetter(articleId: string | undefined, value: boolean) {
+  if (!articleId || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      `${SEND_LETTER_KEY_PREFIX}${articleId}`,
+      value ? "1" : "0"
+    );
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
+function clearStoredSendLetter(articleId: string | undefined) {
+  if (!articleId || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(`${SEND_LETTER_KEY_PREFIX}${articleId}`);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 function makeSlug(value: string): string {
   return value
     .toLowerCase()
@@ -149,8 +184,22 @@ export function useArticleForm(
     article?.publish_at ? article.publish_at.slice(0, 16) : ""
   );
 
-  /* Per-publish letter control (default on). Not content — never dirties the form. */
-  const [sendLetter, setSendLetter] = useState(true);
+  /* Per-publish letter control (default on). Preserved across draft save redirects. */
+  const [sendLetter, setSendLetterState] = useState(true);
+
+  useEffect(() => {
+    if (mode === "edit" && article?.id) {
+      setSendLetterState(readStoredSendLetter(article.id));
+    }
+  }, [mode, article?.id]);
+
+  const setSendLetter = useCallback(
+    (value: boolean) => {
+      setSendLetterState(value);
+      writeStoredSendLetter(article?.id, value);
+    },
+    [article?.id]
+  );
 
   const [doc, setDoc] = useState<unknown>(article?.content ?? undefined);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -705,9 +754,16 @@ export function useArticleForm(
         }
 
         if (mode === "new") {
+          if (articleId) {
+            writeStoredSendLetter(articleId, sendLetter);
+          }
           router.push(`/admin/edit/${finalSlug}`);
         } else if (previousSlug !== finalSlug) {
           router.replace(`/admin/edit/${finalSlug}`);
+        }
+
+        if (effectiveStatus === "published" && !isScheduled && articleId) {
+          clearStoredSendLetter(articleId);
         }
 
         revalidateArticle(previousSlug);

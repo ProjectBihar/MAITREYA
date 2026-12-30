@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { DashboardRow } from "../../../lib/types";
 import { LOCALES, LOCALE_META } from "../../../lib/i18n/config";
 import ArticleRowActions from "./ArticleRowActions";
@@ -15,17 +15,31 @@ function formatDate(value: string | null) {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
-function articleState(row: DashboardRow): { label: string; tone: string } {
+function articleState(
+  row: DashboardRow,
+  nowMs: number | null
+): { label: string; tone: string } {
   if (row.status === "published") return { label: "Published", tone: "live" };
   if (row.publish_at) {
     const at = new Date(row.publish_at).getTime();
     if (!Number.isNaN(at)) {
-      return at <= Date.now()
-        ? { label: "Overdue · awaiting admin visit", tone: "overdue" }
-        : { label: `Scheduled · ${new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, tone: "scheduled" };
+      if (nowMs !== null && at <= nowMs) {
+        return { label: "Overdue · awaiting admin visit", tone: "overdue" };
+      }
+      return {
+        label: `Scheduled · ${new Date(at).toLocaleString("en-GB", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: nowMs === null ? "UTC" : undefined,
+        })}`,
+        tone: "scheduled",
+      };
     }
   }
   return { label: "Draft", tone: "draft" };
@@ -34,6 +48,11 @@ function articleState(row: DashboardRow): { label: string; tone: string } {
 export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   const counts = useMemo(
     () => ({
@@ -127,18 +146,21 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                   {row.title}
                 </Link>
 
-                <span className={`pj-chip ${articleState(row).tone}`}>
-                  {articleState(row).label}
+                <span
+                  className={`pj-chip ${articleState(row, nowMs).tone}`}
+                  suppressHydrationWarning
+                >
+                  {articleState(row, nowMs).label}
                 </span>
               </div>
 
-              <p className="pj-row-meta">
+              <p className="pj-row-meta" suppressHydrationWarning>
                 {row.authorName}{row.categoryName ? ` · ${row.categoryName}` : ""}
                 {row.published_at ? ` · ${formatDate(row.published_at)}` : ""}
               </p>
               <p className="pj-row-detail">
                 /journal/{row.slug}
-                {typeof row.view_count === "number" ? ` · ${row.view_count.toLocaleString()} views` : ""}
+                {typeof row.view_count === "number" ? ` · ${row.view_count.toLocaleString("en-GB")} views` : ""}
               </p>
               <div className="pj-row-langs" aria-label="Language versions">
                 {LOCALES.map((loc) => {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { StoryCard } from "../../lib/types";
+import { useLocale } from "./LocaleProvider";
 import StoryCardComponent from "./StoryCard";
 
 const HOME_PREFETCH_COUNT = 3;
@@ -15,6 +16,7 @@ export default function HomeMoreIsland({
   total: number;
   excludeArticleIds: string[];
 }) {
+  const { locale, tr } = useLocale();
   const [stories, setStories] = useState<StoryCard[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -35,11 +37,11 @@ export default function HomeMoreIsland({
         ? `&exclude=${encodeURIComponent(excludeArticleIds.join(","))}`
         : "";
       const response = await fetch(
-        `/api/home-articles?page=${nextPage}${excludeQuery}`
+        `/api/home-articles?page=${nextPage}&lang=${encodeURIComponent(locale)}${excludeQuery}`
       );
 
       if (!response.ok) {
-        throw new Error("Could not load more stories.");
+        throw new Error(tr("home.loadMoreError"));
       }
 
       const data = (await response.json()) as {
@@ -56,7 +58,7 @@ export default function HomeMoreIsland({
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Could not load more stories."
+          : tr("home.loadMoreError")
       );
     } finally {
       setLoading(false);
@@ -71,6 +73,7 @@ export default function HomeMoreIsland({
           story={story}
           variant="home"
           prefetch={initialCount + index < HOME_PREFETCH_COUNT}
+          locale={locale}
         />
       ))}
 
@@ -83,7 +86,7 @@ export default function HomeMoreIsland({
             disabled={loading}
             aria-busy={loading}
           >
-            {loading ? "Loading…" : "MORE"}
+            {loading ? tr("home.loading") : tr("home.more")}
           </button>
           {error && (
             <p className="home-more-error" role="status">

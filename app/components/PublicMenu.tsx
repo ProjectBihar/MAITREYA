@@ -2,20 +2,23 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useLocale } from "./LocaleProvider";
 
 type Section = { id: string; name: string; slug: string };
 
 type MenuPhase = "closed" | "entering" | "open" | "leaving";
 
 const MOTION_MS = 420;
-const AUX_LINKS = [
-  { href: "/journal", label: "Archive" },
-  { href: "/search", label: "Search" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-] as const;
 
 export default function PublicMenu({ sections }: { sections: Section[] }) {
+  const { tr } = useLocale();
+  const auxLinks = [
+    { href: "/journal", label: tr("menu.archive") },
+    { href: "/search", label: tr("menu.search") },
+    { href: "/about", label: tr("menu.about") },
+    { href: "/contact", label: tr("menu.contact") },
+  ] as const;
+
   const [phase, setPhase] = useState<MenuPhase>("closed");
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -50,8 +53,6 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
   useEffect(() => {
     if (phase !== "entering") return;
 
-    // A fixed navigation should always begin at its editorial opening, even
-    // when it is opened from deep within a long article or archive page.
     if (panelRef.current) panelRef.current.scrollTop = 0;
 
     let raf2 = 0;
@@ -132,7 +133,7 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
         ref={buttonRef}
         type="button"
         className="menu-button"
-        aria-label={isOpen ? "Close menu" : "Open menu"}
+        aria-label={isOpen ? tr("header.closeMenu") : tr("header.openMenu")}
         aria-expanded={isOpen}
         aria-controls="site-menu-panel"
         aria-haspopup="dialog"
@@ -155,16 +156,16 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
           <div className="pj-menu-inner">
             <div className="pj-menu-columns">
               <section className="pj-menu-column" aria-labelledby="menu-sections-label">
-                <p className="pj-menu-label" id="menu-sections-label">Sections</p>
+                <p className="pj-menu-label" id="menu-sections-label">
+                  {tr("menu.sections")}
+                </p>
 
                 {sections.map((section, index) => (
                   <Link
                     key={section.id}
                     className="pj-menu-section-link"
                     href={`/journal/category/${section.slug}`}
-                    style={
-                      { "--menu-item-index": index } as CSSProperties
-                    }
+                    style={{ "--menu-item-index": index } as CSSProperties}
                     onClick={closeMenu}
                   >
                     {section.name}
@@ -173,16 +174,16 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
               </section>
 
               <section className="pj-menu-column" aria-labelledby="menu-site-label">
-                <p className="pj-menu-label" id="menu-site-label">The Journal</p>
+                <p className="pj-menu-label" id="menu-site-label">
+                  {tr("menu.theJournal")}
+                </p>
 
-                {AUX_LINKS.map((link, index) => (
+                {auxLinks.map((link, index) => (
                   <Link
                     key={link.href}
                     className="pj-menu-aux-link"
                     href={link.href}
-                    style={
-                      { "--menu-aux-index": index } as CSSProperties
-                    }
+                    style={{ "--menu-aux-index": index } as CSSProperties}
                     onClick={closeMenu}
                   >
                     {link.label}
@@ -190,7 +191,6 @@ export default function PublicMenu({ sections }: { sections: Section[] }) {
                 ))}
               </section>
             </div>
-
           </div>
         </nav>
       )}

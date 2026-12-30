@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { DashboardRow } from "../../../lib/types";
+import { LOCALES, LOCALE_META } from "../../../lib/i18n/config";
 import ArticleRowActions from "./ArticleRowActions";
 
 type Tab = "all" | "draft" | "published";
@@ -129,7 +130,6 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                 <span className={`pj-chip ${articleState(row).tone}`}>
                   {articleState(row).label}
                 </span>
-
               </div>
 
               <p className="pj-row-meta">
@@ -140,6 +140,39 @@ export default function DashboardTable({ rows }: { rows: DashboardRow[] }) {
                 /journal/{row.slug}
                 {typeof row.view_count === "number" ? ` · ${row.view_count.toLocaleString()} views` : ""}
               </p>
+              <div className="pj-row-langs" aria-label="Language versions">
+                {LOCALES.map((loc) => {
+                  const status =
+                    row.translationStatuses?.[loc] ??
+                    (loc === "en" && row.status === "published"
+                      ? "published"
+                      : loc === "en"
+                        ? "draft"
+                        : undefined);
+                  const stateClass =
+                    status === "published"
+                      ? "is-published"
+                      : status === "draft"
+                        ? "is-draft"
+                        : "is-empty";
+                  const stateLabel =
+                    status === "published"
+                      ? "published"
+                      : status === "draft"
+                        ? "draft"
+                        : "missing";
+                  return (
+                    <span
+                      key={loc}
+                      className={`pj-lang-badge ${stateClass}`}
+                      title={`${LOCALE_META[loc].englishName}: ${stateLabel}`}
+                    >
+                      {loc.toUpperCase()}
+                      {status === "published" ? " ✓" : status === "draft" ? " •" : ""}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
 
             <ArticleRowActions row={row} />

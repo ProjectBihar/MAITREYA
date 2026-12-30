@@ -5,9 +5,16 @@ import { BASE_URL } from "../../../../lib/site";
 import { serializeJsonLd } from "../../../../lib/json-ld";
 import { authorPublicPath } from "../../../../lib/author-url";
 import { getArticleIntroData } from "../../../../lib/article-page";
+import { getRequestLocale } from "../../../../lib/i18n/server";
+import {
+  LOCALE_META,
+  formatReadTime,
+  t,
+} from "../../../../lib/i18n";
 
 export default async function ArticleIntro({ slug }: { slug: string }) {
-  const data = await getArticleIntroData(slug);
+  const locale = getRequestLocale();
+  const data = await getArticleIntroData(slug, locale);
 
   if (!data) {
     notFound();
@@ -17,14 +24,26 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
     article,
     author,
     cover,
+    coverCaption,
     coverImageUrl,
     authorName,
     categoryName,
     readMinutes,
     seoDescription,
+    publishedDateLabel,
     correctionDate,
     formatLabel,
+    contentLocale,
+    isFallbackEnglish,
+    translationCredit,
   } = data;
+
+  const rightsLabel =
+    translationCredit?.rightsStatus === "public_domain"
+      ? t(locale, "credit.rightsPublicDomain")
+      : translationCredit?.rightsStatus === "permission_received"
+        ? t(locale, "credit.rightsPermissionReceived")
+        : null;
 
   return (
     <>
@@ -36,6 +55,7 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
             "@type": "NewsArticle",
             headline: article.title,
             description: seoDescription,
+            inLanguage: contentLocale,
             author: author
               ? [
                   {
@@ -75,22 +95,33 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
             {formatLabel.toUpperCase()} · {categoryName.toUpperCase()}
           </p>
 
-          <h1>{article.title}</h1>
+          {isFallbackEnglish && (
+            <p className="article-fallback-note" role="note">
+              {t(locale, "article.fallbackNote", {
+                language: LOCALE_META[locale].label,
+              })}
+            </p>
+          )}
+
+          <h1 lang={contentLocale}>{article.title}</h1>
 
           {article.subtitle && (
-            <p className="article-subtitle">{article.subtitle}</p>
+            <p className="article-subtitle" lang={contentLocale}>
+              {article.subtitle}
+            </p>
           )}
 
           {article.corrected_note && (
-            <p className="article-correction">
-              <strong>Correction</strong> ({correctionDate ?? "updated"}):{" "}
+            <p className="article-correction" lang={contentLocale}>
+              <strong>{t(locale, "article.correction")}</strong> (
+              {correctionDate ?? t(locale, "article.updated")}):{" "}
               {article.corrected_note}
             </p>
           )}
 
           <div className="article-meta">
             <p>
-              BY{" "}
+              {t(locale, "home.by")}{" "}
               {author ? (
                 <Link href={authorPublicPath(author)}>
                   {authorName.toUpperCase()}
@@ -100,20 +131,70 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
               )}
             </p>
 
-            {article.published_at && (
+            {publishedDateLabel && article.published_at && (
               <p>
                 <time dateTime={article.published_at}>
-                  {new Date(article.published_at).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
+                  {publishedDateLabel}
                 </time>
               </p>
             )}
 
-            <p aria-label="Reading time">{readMinutes} min read</p>
+            <p aria-label={t(locale, "article.readingTimeAria")}>
+              {formatReadTime(readMinutes, locale)}
+            </p>
           </div>
+
+          {translationCredit && (
+            <aside
+              className="article-translation-credit"
+              aria-label={t(locale, "credit.heading")}
+              lang={contentLocale}
+            >
+              <p className="article-translation-credit-label">
+                {t(locale, "credit.heading")}
+              </p>
+              <dl>
+                {translationCredit.originalTitle && (
+                  <>
+                    <dt>{t(locale, "credit.originalTitle")}</dt>
+                    <dd>{translationCredit.originalTitle}</dd>
+                  </>
+                )}
+                {translationCredit.originalAuthor && (
+                  <>
+                    <dt>{t(locale, "credit.originalAuthor")}</dt>
+                    <dd>{translationCredit.originalAuthor}</dd>
+                  </>
+                )}
+                {translationCredit.translator && (
+                  <>
+                    <dt>{t(locale, "credit.translator")}</dt>
+                    <dd>{translationCredit.translator}</dd>
+                  </>
+                )}
+                {translationCredit.sourceUrl && (
+                  <>
+                    <dt>{t(locale, "credit.source")}</dt>
+                    <dd>
+                      <a
+                        href={translationCredit.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {translationCredit.sourceUrl}
+                      </a>
+                    </dd>
+                  </>
+                )}
+                {rightsLabel && (
+                  <>
+                    <dt>{t(locale, "credit.rights")}</dt>
+                    <dd>{rightsLabel}</dd>
+                  </>
+                )}
+              </dl>
+            </aside>
+          )}
         </div>
 
         <div className="article-art-column">
@@ -132,13 +213,13 @@ export default async function ArticleIntro({ slug }: { slug: string }) {
             )}
           </div>
 
-          {coverImageUrl && (cover?.caption || cover?.credit) && (
+          {coverImageUrl && (coverCaption || cover?.credit) && (
             <div className="article-image-meta article-intro-meta">
-              <span className="article-image-caption">
-                {cover.caption ?? ""}
+              <span className="article-image-caption" lang={contentLocale}>
+                {coverCaption ?? ""}
               </span>
               <span className="article-image-credit">
-                {cover.credit ?? ""}
+                {cover?.credit ?? ""}
               </span>
             </div>
           )}

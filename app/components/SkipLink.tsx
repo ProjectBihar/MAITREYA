@@ -1,24 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "./LocaleProvider";
 
-/**
- * Skip link — on article pages targets the essay body; elsewhere targets main.
- */
 export default function SkipLink() {
+  const { tr } = useLocale();
   const [target, setTarget] = useState("#main-content");
 
   useEffect(() => {
-    setTarget(
-      document.getElementById("article-content")
-        ? "#article-content"
-        : "#main-content"
-    );
+    const check = () => {
+      setTarget(document.getElementById("article-content") ? "#article-content" : "#main-content");
+    };
+    check();
+    window.addEventListener("popstate", check);
+    return () => window.removeEventListener("popstate", check);
   }, []);
 
   return (
     <a href={target} className="skip-link">
-      Skip to content
+      {tr("site.skipToContent")}
     </a>
   );
 }

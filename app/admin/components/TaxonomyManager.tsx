@@ -9,17 +9,40 @@ import { toast } from "./Toasts";
 export type TaxonomyItem = {
   id: string;
   name: string;
+  name_mai?: string | null;
+  name_bho?: string | null;
+  name_mag?: string | null;
   slug: string | null;
   bio?: string | null;
   short_bio?: string | null;
+  bio_mai?: string | null;
+  bio_bho?: string | null;
+  bio_mag?: string | null;
+  short_bio_mai?: string | null;
+  short_bio_bho?: string | null;
+  short_bio_mag?: string | null;
   avatar_url?: string | null;
   usage: number;
 };
 
-/**
- * Shared CRUD surface for Authors and Sections. Deletion is blocked
- * with a clear explanation while articles still reference the item.
- */
+type LocalizedFields = {
+  name_mai: string;
+  name_bho: string;
+  name_mag: string;
+  bio_mai: string;
+  bio_bho: string;
+  bio_mag: string;
+  short_bio_mai: string;
+  short_bio_bho: string;
+  short_bio_mag: string;
+};
+
+const NON_EN_LOCALES = [
+  { code: "mai", label: "Maithili (मैथिली)" },
+  { code: "bho", label: "Bhojpuri (भोजपुरी)" },
+  { code: "mag", label: "Magahi (मगही)" },
+] as const;
+
 export default function TaxonomyManager({
   kind,
   items,
@@ -44,7 +67,14 @@ export default function TaxonomyManager({
   const visibleItems = items.filter((item) => {
     const needle = filter.trim().toLowerCase();
     if (!needle) return true;
-    return [item.name, item.bio ?? "", item.short_bio ?? ""]
+    return [
+      item.name,
+      item.name_mai ?? "",
+      item.name_bho ?? "",
+      item.name_mag ?? "",
+      item.bio ?? "",
+      item.short_bio ?? "",
+    ]
       .join(" ")
       .toLowerCase()
       .includes(needle);
@@ -62,10 +92,20 @@ export default function TaxonomyManager({
     setBusy(true);
 
     const payload: Record<string, unknown> = isAuthors
-      ? { name: clean, bio: bio.trim() || null, short_bio: shortBio.trim() || null, avatar_url: avatar.trim() || null, slug: slugify(clean) }
+      ? {
+          name: clean,
+          bio: bio.trim() || null,
+          short_bio: shortBio.trim() || null,
+          avatar_url: avatar.trim() || null,
+          slug: slugify(clean),
+        }
       : { name: clean, slug: slugify(clean) };
 
-    const { data: created, error } = await supabase.from(kind).insert(payload).select("id").maybeSingle();
+    const { data: created, error } = await supabase
+      .from(kind)
+      .insert(payload)
+      .select("id")
+      .maybeSingle();
 
     setBusy(false);
 
@@ -82,7 +122,14 @@ export default function TaxonomyManager({
     router.refresh();
   }
 
-  async function updateItem(id: string, nextName: string, nextBio: string, nextShortBio: string, nextAvatar: string) {
+  async function updateItem(
+    id: string,
+    nextName: string,
+    nextBio: string,
+    nextShortBio: string,
+    nextAvatar: string,
+    localized: LocalizedFields
+  ) {
     if (!nextName.trim()) {
       toast(`${label} name cannot be empty.`, "error");
       return;
@@ -90,16 +137,39 @@ export default function TaxonomyManager({
     setBusy(true);
 
     const payload: Record<string, unknown> = isAuthors
-      ? { name: nextName.trim(), bio: nextBio.trim() || null, short_bio: nextShortBio.trim() || null, avatar_url: nextAvatar.trim() || null }
-      : { name: nextName.trim() };
+      ? {
+          name: nextName.trim(),
+          bio: nextBio.trim() || null,
+          short_bio: nextShortBio.trim() || null,
+          avatar_url: nextAvatar.trim() || null,
+          bio_mai: localized.bio_mai.trim() || null,
+          bio_bho: localized.bio_bho.trim() || null,
+          bio_mag: localized.bio_mag.trim() || null,
+          short_bio_mai: localized.short_bio_mai.trim() || null,
+          short_bio_bho: localized.short_bio_bho.trim() || null,
+          short_bio_mag: localized.short_bio_mag.trim() || null,
+        }
+      : {
+          name: nextName.trim(),
+          name_mai: localized.name_mai.trim() || null,
+          name_bho: localized.name_bho.trim() || null,
+          name_mag: localized.name_mag.trim() || null,
+        };
 
     const { data: saved, error } = await supabase
-      .from(kind).update(payload).eq("id", id).select("id").maybeSingle();
+      .from(kind)
+      .update(payload)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
 
     setBusy(false);
 
     if (error || !saved) {
-      toast(error?.message ?? "No record was changed. Refresh and try again.", "error");
+      toast(
+        error?.message ?? "No record was changed. Refresh and try again.",
+        "error"
+      );
       return;
     }
 
@@ -120,13 +190,20 @@ export default function TaxonomyManager({
     setBusy(true);
 
     const { data: deleted, error } = await supabase
-      .from(kind).delete().eq("id", item.id).select("id").maybeSingle();
+      .from(kind)
+      .delete()
+      .eq("id", item.id)
+      .select("id")
+      .maybeSingle();
 
     setBusy(false);
     setConfirming(null);
 
     if (error || !deleted) {
-      toast(error?.message ?? "Nothing was removed. Refresh and try again.", "error");
+      toast(
+        error?.message ?? "Nothing was removed. Refresh and try again.",
+        "error"
+      );
       return;
     }
 
@@ -136,7 +213,10 @@ export default function TaxonomyManager({
 
   return (
     <div className="pj-taxonomy">
-      <form className={`pj-taxonomy-create${isAuthors ? " is-authors" : ""}`} onSubmit={(event) => void create(event)}>
+      <form
+        className={`pj-taxonomy-create${isAuthors ? " is-authors" : ""}`}
+        onSubmit={(event) => void create(event)}
+      >
         {isAuthors ? (
           <>
             <label>
@@ -149,7 +229,7 @@ export default function TaxonomyManager({
               />
             </label>
             <label>
-              <span>Short bio — beside articles (max 220 chars)</span>
+              <span>Short bio (EN) — beside articles (max 220 chars)</span>
               <input
                 value={shortBio}
                 onChange={(event) => setShortBio(event.target.value)}
@@ -158,7 +238,7 @@ export default function TaxonomyManager({
               />
             </label>
             <label>
-              <span>Full bio — author page</span>
+              <span>Full bio (EN) — author page</span>
               <input
                 value={bio}
                 onChange={(event) => setBio(event.target.value)}
@@ -181,7 +261,7 @@ export default function TaxonomyManager({
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder={`New ${label.toLowerCase()} name`}
+            placeholder={`New ${label.toLowerCase()} name (English)`}
             aria-label={`${label} name`}
           />
         )}
@@ -214,7 +294,7 @@ export default function TaxonomyManager({
           {visibleItems.map((item) => (
             <li key={item.id}>
               <EditableRow
-                key={item.id + ":" + item.name + ":" + (item.bio ?? "") + ":" + (item.short_bio ?? "") + ":" + (item.avatar_url ?? "")}
+                key={`${item.id}:${item.name}:${item.name_mai ?? ""}:${item.name_bho ?? ""}:${item.name_mag ?? ""}:${item.bio ?? ""}:${item.short_bio ?? ""}:${item.bio_mai ?? ""}:${item.bio_bho ?? ""}:${item.bio_mag ?? ""}:${item.short_bio_mai ?? ""}:${item.short_bio_bho ?? ""}:${item.short_bio_mag ?? ""}:${item.avatar_url ?? ""}`}
                 item={item}
                 isAuthors={isAuthors}
                 busy={busy}
@@ -222,7 +302,22 @@ export default function TaxonomyManager({
                 onAskDelete={() => setConfirming(item.id)}
                 onCancelDelete={() => setConfirming(null)}
                 onDelete={() => void remove(item)}
-                onSave={(nextName, nextBio, nextShortBio, nextAvatar) => void updateItem(item.id, nextName, nextBio, nextShortBio, nextAvatar)}
+                onSave={(
+                  nextName,
+                  nextBio,
+                  nextShortBio,
+                  nextAvatar,
+                  localized
+                ) =>
+                  void updateItem(
+                    item.id,
+                    nextName,
+                    nextBio,
+                    nextShortBio,
+                    nextAvatar,
+                    localized
+                  )
+                }
               />
             </li>
           ))}
@@ -258,25 +353,76 @@ function EditableRow({
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onDelete: () => void;
-  onSave: (name: string, bio: string, shortBio: string, avatar: string) => void;
+  onSave: (
+    name: string,
+    bio: string,
+    shortBio: string,
+    avatar: string,
+    localized: LocalizedFields
+  ) => void;
 }) {
   const [nameDraft, setNameDraft] = useState(item.name);
   const [bioDraft, setBioDraft] = useState(item.bio ?? "");
   const [shortBioDraft, setShortBioDraft] = useState(item.short_bio ?? "");
   const [avatarDraft, setAvatarDraft] = useState(item.avatar_url ?? "");
 
+  const [localized, setLocalized] = useState<LocalizedFields>({
+    name_mai: item.name_mai ?? "",
+    name_bho: item.name_bho ?? "",
+    name_mag: item.name_mag ?? "",
+    bio_mai: item.bio_mai ?? "",
+    bio_bho: item.bio_bho ?? "",
+    bio_mag: item.bio_mag ?? "",
+    short_bio_mai: item.short_bio_mai ?? "",
+    short_bio_bho: item.short_bio_bho ?? "",
+    short_bio_mag: item.short_bio_mag ?? "",
+  });
+
+  const localizedDirty =
+    localized.name_mai.trim() !== (item.name_mai ?? "") ||
+    localized.name_bho.trim() !== (item.name_bho ?? "") ||
+    localized.name_mag.trim() !== (item.name_mag ?? "") ||
+    localized.bio_mai.trim() !== (item.bio_mai ?? "") ||
+    localized.bio_bho.trim() !== (item.bio_bho ?? "") ||
+    localized.bio_mag.trim() !== (item.bio_mag ?? "") ||
+    localized.short_bio_mai.trim() !== (item.short_bio_mai ?? "") ||
+    localized.short_bio_bho.trim() !== (item.short_bio_bho ?? "") ||
+    localized.short_bio_mag.trim() !== (item.short_bio_mag ?? "");
+
   const nameDirty = nameDraft.trim() !== item.name;
   const bioDirty = isAuthors && bioDraft.trim() !== (item.bio ?? "");
-  const shortBioDirty = isAuthors && shortBioDraft.trim() !== (item.short_bio ?? "");
-  const avatarDirty = isAuthors && avatarDraft.trim() !== (item.avatar_url ?? "");
+  const shortBioDirty =
+    isAuthors && shortBioDraft.trim() !== (item.short_bio ?? "");
+  const avatarDirty =
+    isAuthors && avatarDraft.trim() !== (item.avatar_url ?? "");
 
   const shortStatus = !isAuthors
     ? null
     : (item.short_bio ?? (item.bio ? "No short bio yet" : "No bio yet"));
   const shortMissing = isAuthors && !item.short_bio;
 
+  function resetDrafts() {
+    setNameDraft(item.name);
+    setBioDraft(item.bio ?? "");
+    setShortBioDraft(item.short_bio ?? "");
+    setAvatarDraft(item.avatar_url ?? "");
+    setLocalized({
+      name_mai: item.name_mai ?? "",
+      name_bho: item.name_bho ?? "",
+      name_mag: item.name_mag ?? "",
+      bio_mai: item.bio_mai ?? "",
+      bio_bho: item.bio_bho ?? "",
+      bio_mag: item.bio_mag ?? "",
+      short_bio_mai: item.short_bio_mai ?? "",
+      short_bio_bho: item.short_bio_bho ?? "",
+      short_bio_mag: item.short_bio_mag ?? "",
+    });
+  }
+
   return (
-    <details className={`pj-taxonomy-row${isAuthors ? " pj-taxonomy-row--authors" : ""}`}>
+    <details
+      className={`pj-taxonomy-row${isAuthors ? " pj-taxonomy-row--authors" : ""}`}
+    >
       <summary>
         {isAuthors && (
           <span className="pj-tax-avatar" aria-hidden="true">
@@ -291,20 +437,42 @@ function EditableRow({
         <span className="pj-taxonomy-identity">
           <strong>{item.name}</strong>
           {isAuthors && shortStatus && (
-            <small className={shortMissing ? "pj-tax-missing" : undefined}>{shortStatus}</small>
+            <small className={shortMissing ? "pj-tax-missing" : undefined}>
+              {shortStatus}
+            </small>
           )}
-          {!isAuthors && item.slug && <small>/journal/category/{item.slug}</small>}
+          {!isAuthors && item.slug && (
+            <small>/journal/category/{item.slug}</small>
+          )}
         </span>
         <span className="pj-taxonomy-count">
           {item.usage} article{item.usage === 1 ? "" : "s"}
         </span>
-        <span className="pj-taxonomy-edit-label" aria-hidden="true">Edit <svg className="chev" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+        <span className="pj-taxonomy-edit-label" aria-hidden="true">
+          Edit{" "}
+          <svg
+            className="chev"
+            viewBox="0 0 12 12"
+            width="10"
+            height="10"
+            aria-hidden="true"
+          >
+            <path
+              d="M2.5 4.5 6 8l3.5-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
       </summary>
 
       <div className="pj-taxonomy-edit">
         <div className="pj-taxonomy-fields">
           <label>
-            <span>{isAuthors ? "Author name" : "Section name"}</span>
+            <span>{isAuthors ? "Author name" : "Section name (English)"}</span>
             <input
               value={nameDraft}
               onChange={(event) => setNameDraft(event.target.value)}
@@ -312,10 +480,36 @@ function EditableRow({
             />
           </label>
 
+          {!isAuthors && (
+            <div className="pj-taxonomy-i18n-group">
+              {NON_EN_LOCALES.map(({ code, label }) => {
+                const key = `name_${code}` as keyof LocalizedFields;
+                return (
+                  <label key={code}>
+                    <span>Section name — {label}</span>
+                    <input
+                      lang={code}
+                      value={localized[key]}
+                      placeholder={`${label} name…`}
+                      onChange={(event) =>
+                        setLocalized((prev) => ({
+                          ...prev,
+                          [key]: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
           {isAuthors && (
             <>
               <label>
-                <span>Short bio — beside articles ({shortBioDraft.trim().length}/220)</span>
+                <span>
+                  Short bio (EN) — beside articles ({shortBioDraft.trim().length}/220)
+                </span>
                 <input
                   value={shortBioDraft}
                   placeholder="1–2 sentences…"
@@ -324,7 +518,7 @@ function EditableRow({
                 />
               </label>
               <label>
-                <span>Full biography — author page</span>
+                <span>Full biography (EN) — author page</span>
                 <input
                   value={bioDraft}
                   placeholder="Bio…"
@@ -332,6 +526,47 @@ function EditableRow({
                   aria-label="Author bio"
                 />
               </label>
+
+              <div className="pj-taxonomy-i18n-group">
+                {NON_EN_LOCALES.map(({ code, label }) => {
+                  const shortKey = `short_bio_${code}` as keyof LocalizedFields;
+                  const fullKey = `bio_${code}` as keyof LocalizedFields;
+                  return (
+                    <div key={code} className="pj-taxonomy-i18n-locale">
+                      <p className="pj-taxonomy-i18n-heading">{label}</p>
+                      <label>
+                        <span>Short bio ({code.toUpperCase()})</span>
+                        <input
+                          lang={code}
+                          value={localized[shortKey]}
+                          placeholder="1–2 sentences…"
+                          onChange={(event) =>
+                            setLocalized((prev) => ({
+                              ...prev,
+                              [shortKey]: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        <span>Full biography ({code.toUpperCase()})</span>
+                        <input
+                          lang={code}
+                          value={localized[fullKey]}
+                          placeholder="Full bio…"
+                          onChange={(event) =>
+                            setLocalized((prev) => ({
+                              ...prev,
+                              [fullKey]: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+
               <label>
                 <span>Photo URL — optional</span>
                 {avatarDraft.trim() && (
@@ -340,7 +575,9 @@ function EditableRow({
                     className="pj-tax-avatar-preview"
                     src={avatarDraft.trim()}
                     alt=""
-                    onError={(event) => { event.currentTarget.style.display = "none"; }}
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
                   />
                 )}
                 <input
@@ -360,12 +597,33 @@ function EditableRow({
         )}
 
         <div className="pj-taxonomy-side">
-          {(nameDirty || bioDirty || shortBioDirty || avatarDirty) && (
+          {(nameDirty ||
+            bioDirty ||
+            shortBioDirty ||
+            avatarDirty ||
+            localizedDirty) && (
             <>
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => onSave(nameDraft, bioDraft, shortBioDraft, avatarDraft)}>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={busy}
+                onClick={() =>
+                  onSave(
+                    nameDraft,
+                    bioDraft,
+                    shortBioDraft,
+                    avatarDraft,
+                    localized
+                  )
+                }
+              >
                 Save changes
               </button>
-              <button type="button" className="btn-ghost" onClick={() => { setNameDraft(item.name); setBioDraft(item.bio ?? ""); setShortBioDraft(item.short_bio ?? ""); setAvatarDraft(item.avatar_url ?? ""); }}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={resetDrafts}
+              >
                 Discard edits
               </button>
             </>
@@ -373,18 +631,35 @@ function EditableRow({
 
           {item.usage > 0 && (
             <p className="pj-taxonomy-note">
-              Credited on {item.usage} article{item.usage === 1 ? "" : "s"} - reassign those before removing.
+              Credited on {item.usage} article{item.usage === 1 ? "" : "s"} -
+              reassign those before removing.
             </p>
           )}
           {confirming ? (
             <>
-              <button type="button" className="btn-danger" onClick={onDelete} disabled={busy}>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={onDelete}
+                disabled={busy}
+              >
                 Confirm removal
               </button>
-              <button type="button" className="btn-ghost" onClick={onCancelDelete}>Keep</button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={onCancelDelete}
+              >
+                Keep
+              </button>
             </>
           ) : (
-            <button type="button" className="pj-chip-btn danger-ghost" onClick={onAskDelete} disabled={busy}>
+            <button
+              type="button"
+              className="pj-chip-btn danger-ghost"
+              onClick={onAskDelete}
+              disabled={busy}
+            >
               Remove {isAuthors ? "author" : "section"}…
             </button>
           )}

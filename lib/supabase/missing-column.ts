@@ -21,9 +21,22 @@
  */
 
 const MISSING_COLUMN_CODES = new Set(["PGRST204", "42703"]);
+const MISSING_TABLE_CODES = new Set(["42P01", "PGRST205"]);
 
 export function isMissingColumn(
   error: { code?: string } | null | undefined
 ): boolean {
   return typeof error?.code === "string" && MISSING_COLUMN_CODES.has(error.code);
+}
+
+export function isMissingTable(
+  error: { code?: string } | null | undefined
+): boolean {
+  return typeof error?.code === "string" && MISSING_TABLE_CODES.has(error.code);
+}
+
+export function isMissingSchema(
+  error: { code?: string } | null | undefined
+): boolean {
+  return isMissingColumn(error) || isMissingTable(error);
 }

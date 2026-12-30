@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/server";
+import { isMissingSchema } from "../../../lib/supabase/missing-column";
+import type { Locale } from "../../../lib/i18n/config";
 import type { DashboardRow } from "../../../lib/types";
 import DashboardTable from "../components/DashboardTable";
 import PublishDueOnLoad from "../components/PublishDueOnLoad";
@@ -18,12 +20,6 @@ export default async function AdminDashboard() {
       ])
     : [null, null, null];
 
-  /*
-   * Full select includes Phase 7 fields. If migration 0005 hasn't been
-   * applied yet (no publish_at column), PostgREST rejects the whole
-   * query — so fall back to the pre-Phase-7 shape instead of showing
-   * an error state.
-   */
   const FULL_SELECT = `
         id,
         title,
@@ -94,7 +90,7 @@ export default async function AdminDashboard() {
       new Set(base.map((r) => r.cover_image_id).filter((v): v is string => Boolean(v)))
     );
 
-    const [authorsRes, categoriesRes, coversRes] = await Promise.all([
+    const [authorsRes, categoriesRes, coversRes, transRes] = await Promise.all([
       authorIds.length
         ? supabase.from("authors").select("id, name").in("id", authorIds)
         : Promise.resolve({ data: [] as unknown }),
@@ -104,7 +100,28 @@ export default async function AdminDashboard() {
       coverIds.length
         ? supabase.from("media").select("id, storage_path").in("id", coverIds)
         : Promise.resolve({ data: [] as unknown }),
+      supabase
+        .from("article_translations")
+        .select("article_id, locale, status"),
     ]);
+
+    const translationMap = new Map<
+      string,
+      Partial<Record<Locale, "draft" | "published">>
+    >();
+    if (!transRes.error && transRes.data) {
+      for (const tRow of transRes.data as Array<{
+        article_id: string;
+        locale: Locale;
+        status: "draft" | "published";
+      }>) {
+        const entry = translationMap.get(tRow.article_id) ?? {};
+        entry[tRow.locale] = tRow.status;
+        translationMap.set(tRow.article_id, entry);
+      }
+    } else if (transRes.error && !isMissingSchema(transRes.error)) {
+      console.error("Failed to load translation statuses:", transRes.error.message);
+    }
 
     const authorNames = new Map(
       ((authorsRes.data ?? []) as Array<{ id: string; name: string }>).map(
@@ -137,6 +154,9 @@ export default async function AdminDashboard() {
       coverUrl: row.cover_image_id
         ? (coverUrls.get(row.cover_image_id) ?? null)
         : null,
+      translationStatuses: translationMap.get(row.id) ?? {
+        en: row.status === "published" ? "published" : "draft",
+      },
     }));
   }
 
@@ -158,7 +178,6 @@ export default async function AdminDashboard() {
           <Link href="/admin/new" className="btn-primary">
             + New article
           </Link>
-
         </div>
       </header>
 

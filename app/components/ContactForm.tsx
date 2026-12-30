@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useLocale } from "./LocaleProvider";
 
 export default function ContactForm() {
+  const { tr } = useLocale();
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">(
     "idle"
   );
@@ -11,13 +13,13 @@ export default function ContactForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
-    setMessage("Sending…");
+    setMessage(tr("contact.sending"));
 
     const form = e.currentTarget;
     const name = (form.elements.namedItem("name") as HTMLInputElement).value.trim();
     const email = (form.elements.namedItem("email") as HTMLInputElement).value.trim();
     const body = (form.elements.namedItem("message") as HTMLTextAreaElement).value.trim();
-    const website = (form.elements.namedItem("website") as HTMLInputElement).value;
+    const website = (form.elements.namedItem("website") as HTMLInputElement)?.value ?? "";
 
     try {
       const res = await fetch("/api/contact", {
@@ -30,21 +32,21 @@ export default function ContactForm() {
 
       if (res.ok) {
         setStatus("success");
-        setMessage(data.message ?? "Thank you. We have the note.");
+        setMessage(data.message ?? tr("contact.successFallback"));
         form.reset();
       } else {
         setStatus("error");
-        setMessage(data.error ?? "Something went wrong.");
+        setMessage(data.error ?? tr("contact.errorFallback"));
       }
     } catch {
       setStatus("error");
-      setMessage("Network error. Please try again.");
+      setMessage(tr("contact.networkError"));
     }
   }
 
   return (
     <form className="contact-form" onSubmit={handleSubmit}>
-      <label htmlFor="contact-name">Name</label>
+      <label htmlFor="contact-name">{tr("contact.name")}</label>
       <input
         id="contact-name"
         name="name"
@@ -55,7 +57,7 @@ export default function ContactForm() {
         disabled={status === "loading"}
       />
 
-      <label htmlFor="contact-email">Email</label>
+      <label htmlFor="contact-email">{tr("contact.email")}</label>
       <input
         id="contact-email"
         name="email"
@@ -75,7 +77,7 @@ export default function ContactForm() {
         />
       </div>
 
-      <label htmlFor="contact-message">Message</label>
+      <label htmlFor="contact-message">{tr("contact.message")}</label>
       <textarea
         id="contact-message"
         name="message"
@@ -86,7 +88,7 @@ export default function ContactForm() {
       />
 
       <button type="submit" disabled={status === "loading"}>
-        {status === "loading" ? "Sending…" : "Send"}
+        {status === "loading" ? tr("contact.sending") : tr("contact.send")}
       </button>
 
       {status !== "idle" && (

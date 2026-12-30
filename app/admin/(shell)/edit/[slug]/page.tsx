@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { createClient } from "../../../../../lib/supabase/server";
-import { isMissingColumn } from "../../../../../lib/supabase/missing-column";
-import type { Option } from "../../../../../lib/types";
+import { isMissingColumn, isMissingSchema } from "../../../../../lib/supabase/missing-column";
+import { TRANSLATION_PUBLIC_SELECT } from "../../../../../lib/translations";
+import type { ArticleTranslation, Option } from "../../../../../lib/types";
 import ArticleForm from "../../../components/ArticleForm";
 import type { ExistingArticle } from "../../../components/useArticleForm";
 
 export const dynamic = "force-dynamic";
 
-/* Columns the editor needs, including the SOCIAL CARD fields from 0023. */
 const ARTICLE_SELECT = `
   id,
   title,
@@ -34,7 +34,6 @@ const ARTICLE_SELECT = `
   og_text_align
 `;
 
-/* The same row as it looked before 0023, for the same reason as the OG route. */
 const ARTICLE_SELECT_PRE_0023 = `
   id,
   title,
@@ -74,12 +73,6 @@ export default async function EditArticlePage({
         .eq("slug", params.slug)
         .single();
 
-      /*
-       * PostgREST rejects a select naming a column it has not been told about.
-       * A page deployed ahead of migration 0023 must still let an editor open
-       * the piece — losing the social card is a smaller failure than losing the
-       * editor entirely.
-       */
       if (isMissingColumn(first.error)) {
         return supabase
           .from("articles")
@@ -106,11 +99,6 @@ export default async function EditArticlePage({
   let coverCaption: string | null = null;
   let ogImageUrl: string | null = null;
 
-  /*
-   * The cover and the social image are two separate editorial concerns, so
-   * they are resolved separately even when they happen to be the same asset —
-   * one lookup for both, no assumption that they match.
-   */
   const coverId = article.cover_image_id as string | null;
   const ogImageId = article.og_image_id as string | null;
   const imageIds = [coverId, ogImageId].filter(
@@ -154,6 +142,20 @@ export default async function EditArticlePage({
     og_image_url: ogImageUrl,
   };
 
+  let initialTranslations: ArticleTranslation[] = [];
+  {
+    const { data: transData, error: transError } = await supabase
+      .from("article_translations")
+      .select(TRANSLATION_PUBLIC_SELECT)
+      .eq("article_id", existing.id);
+
+    if (!transError && transData) {
+      initialTranslations = transData as unknown as ArticleTranslation[];
+    } else if (transError && !isMissingSchema(transError)) {
+      console.error("Failed to load article_translations:", transError.message);
+    }
+  }
+
   return (
     <div className="pj-page pj-page-wide pj-editor-page">
       <header className="pj-page-head">
@@ -164,7 +166,7 @@ export default async function EditArticlePage({
 
         <h1>Edit article</h1>
         <p className="pj-page-sub">
-          Autosave is on. Press <kbd>⌘S</kbd> to save, <kbd>⌘↵</kbd> to publish.
+          English autosaves. Use the tabs to edit Maithili, Bhojpuri, and Magahi versions.
         </p>
       </header>
 
@@ -173,6 +175,7 @@ export default async function EditArticlePage({
         authors={(authors ?? []) as Option[]}
         categories={(categories ?? []) as Option[]}
         article={existing}
+        initialTranslations={initialTranslations}
       />
     </div>
   );

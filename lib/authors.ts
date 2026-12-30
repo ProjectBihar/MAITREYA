@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { slugify } from "./slug";
+import { pickLocalizedField, type Locale } from "./i18n";
+import { isMissingColumn } from "./supabase/missing-column";
 
 type AppSupabase = SupabaseClient;
 
@@ -8,9 +10,19 @@ export type PublicAuthor = {
   name: string;
   bio: string | null;
   short_bio: string | null;
+  bio_mai?: string | null;
+  bio_bho?: string | null;
+  bio_mag?: string | null;
+  short_bio_mai?: string | null;
+  short_bio_bho?: string | null;
+  short_bio_mag?: string | null;
   avatar_url: string | null;
   slug: string | null;
 };
+
+const AUTHOR_SELECT =
+  "id, name, bio, short_bio, bio_mai, bio_bho, bio_mag, short_bio_mai, short_bio_bho, short_bio_mag, avatar_url, slug";
+const AUTHOR_SELECT_LEGACY = "id, name, bio, short_bio, avatar_url, slug";
 
 function rowToAuthor(row: Record<string, unknown>): PublicAuthor {
   return {
@@ -18,9 +30,35 @@ function rowToAuthor(row: Record<string, unknown>): PublicAuthor {
     name: String(row.name),
     bio: (row.bio as string | null) ?? null,
     short_bio: (row.short_bio as string | null) ?? null,
+    bio_mai: (row.bio_mai as string | null) ?? null,
+    bio_bho: (row.bio_bho as string | null) ?? null,
+    bio_mag: (row.bio_mag as string | null) ?? null,
+    short_bio_mai: (row.short_bio_mai as string | null) ?? null,
+    short_bio_bho: (row.short_bio_bho as string | null) ?? null,
+    short_bio_mag: (row.short_bio_mag as string | null) ?? null,
     avatar_url: (row.avatar_url as string | null) ?? null,
     slug: (row.slug as string | null) ?? null,
   };
+}
+
+export function localizedAuthorBio(
+  author: PublicAuthor | null | undefined,
+  locale: Locale
+): string | null {
+  if (!author) return null;
+  return pickLocalizedField(author as unknown as Record<string, unknown>, "bio", locale);
+}
+
+export function localizedAuthorShortBio(
+  author: PublicAuthor | null | undefined,
+  locale: Locale
+): string | null {
+  if (!author) return null;
+  return pickLocalizedField(
+    author as unknown as Record<string, unknown>,
+    "short_bio",
+    locale
+  );
 }
 
 function matchesPublicSlug(author: Record<string, unknown>, publicSlug: string): boolean {
@@ -36,6 +74,16 @@ function matchesPublicSlug(author: Record<string, unknown>, publicSlug: string):
   );
 }
 
+async function selectAuthorsQuery<T>(
+  run: (cols: string) => Promise<{ data: T; error: { code?: string } | null }>
+): Promise<{ data: T; error: { code?: string } | null }> {
+  const first = await run(AUTHOR_SELECT);
+  if (isMissingColumn(first.error)) {
+    return run(AUTHOR_SELECT_LEGACY);
+  }
+  return first;
+}
+
 /**
  * Resolve a public /authors/[slug] segment to an author row.
  * Matches stored slug, slugify(name), and slugify(stored slug) so URLs stay
@@ -48,40 +96,33 @@ export async function resolveAuthorByPublicSlug(
   const decoded = decodeURIComponent(publicSlug).trim();
   const normalized = slugify(decoded);
 
-  const { data: bySlug, error: bySlugError } = await supabase
-    .from("authors")
-    .select("id, name, bio, short_bio, avatar_url, slug")
-    .eq("slug", decoded)
-    .maybeSingle();
+  const bySlugRes = await selectAuthorsQuery(async (cols) =>
+    supabase.from("authors").select(cols).eq("slug", decoded).maybeSingle()
+  );
 
-  if (bySlugError) throw bySlugError;
-
-  if (bySlug) {
-    return rowToAuthor(bySlug as Record<string, unknown>);
+  if (bySlugRes.error) throw bySlugRes.error;
+  if (bySlugRes.data) {
+    return rowToAuthor(bySlugRes.data as unknown as Record<string, unknown>);
   }
 
   if (normalized !== decoded) {
-    const { data: byNormalized, error: normalizedError } = await supabase
-      .from("authors")
-      .select("id, name, bio, short_bio, avatar_url, slug")
-      .eq("slug", normalized)
-      .maybeSingle();
+    const byNormRes = await selectAuthorsQuery(async (cols) =>
+      supabase.from("authors").select(cols).eq("slug", normalized).maybeSingle()
+    );
 
-    if (normalizedError) throw normalizedError;
-
-    if (byNormalized) {
-      return rowToAuthor(byNormalized as Record<string, unknown>);
+    if (byNormRes.error) throw byNormRes.error;
+    if (byNormRes.data) {
+      return rowToAuthor(byNormRes.data as unknown as Record<string, unknown>);
     }
   }
 
-  const { data: authors, error: fallbackError } = await supabase
-    .from("authors")
-    .select("id, name, bio, short_bio, avatar_url, slug")
-    .limit(200);
+  const allRes = await selectAuthorsQuery(async (cols) =>
+    supabase.from("authors").select(cols).limit(200)
+  );
 
-  if (fallbackError) throw fallbackError;
+  if (allRes.error) throw allRes.error;
 
-  const match = ((authors ?? []) as Array<Record<string, unknown>>).find(
+  const match = ((allRes.data ?? []) as unknown as Array<Record<string, unknown>>).find(
     (author) => matchesPublicSlug(author, decoded)
   );
 
@@ -92,17 +133,12 @@ export async function getAuthorById(
   supabase: AppSupabase,
   authorId: string
 ): Promise<PublicAuthor | null> {
-  const { data, error } = await supabase
-    .from("authors")
-    .select("id, name, bio, short_bio, avatar_url, slug")
-    .eq("id", authorId)
-    .maybeSingle();
+  const res = await selectAuthorsQuery(async (cols) =>
+    supabase.from("authors").select(cols).eq("id", authorId).maybeSingle()
+  );
 
-  if (error) throw error;
+  if (res.error) throw res.error;
+  if (!res.data) return null;
 
-  if (!data) {
-    return null;
-  }
-
-  return rowToAuthor(data as Record<string, unknown>);
+  return rowToAuthor(res.data as unknown as Record<string, unknown>);
 }

@@ -145,11 +145,15 @@ export default function TiptapEditor({
   onChange,
   editable = true,
   onReady,
+  lang = "en",
+  placeholder,
 }: {
   initialDoc?: unknown;
   onChange: (json: unknown) => void;
   editable?: boolean;
   onReady?: (editor: TiptapCoreEditor) => void;
+  lang?: string;
+  placeholder?: string;
 }) {
   const supabase = createClient();
   const [isReady, setIsReady] = useState(false);
@@ -198,6 +202,7 @@ export default function TiptapEditor({
       }),
       Placeholder.configure({
         placeholder:
+          placeholder ??
           "Write the essay… Type \"/\" for headings, quotes, lists and images.",
       }),
       CharacterCount,
@@ -222,6 +227,14 @@ export default function TiptapEditor({
       attributes: {
         class: "pj-prose",
         spellcheck: "true",
+        lang,
+      },
+      transformPastedHTML(html) {
+        return html
+          .replace(/<h1(\b[^>]*)>/gi, "<h2$1>")
+          .replace(/<\/h1>/gi, "</h2>")
+          .replace(/\s(?:style|class|dir)="[^"]*"/gi, "")
+          .replace(/\s(?:style|class|dir)='[^']*'/gi, "");
       },
       handleKeyDown(_view, event) {
         const current = slashRef.current;

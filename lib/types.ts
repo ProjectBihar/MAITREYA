@@ -10,9 +10,47 @@
  * stay in their respective lib modules.
  */
 
+import type { Locale } from "./i18n/config";
+
 // ===========================================================
 // DATABASE ENTITIES
 // ===========================================================
+
+export type RightsStatus = "public_domain" | "permission_received";
+
+export type TranslationCredit = {
+  originalTitle: string | null;
+  originalAuthor: string | null;
+  sourceUrl: string | null;
+  translator: string | null;
+  rightsStatus: RightsStatus | null;
+};
+
+/** Per-language version row in public.article_translations (migration 0024). */
+export type ArticleTranslation = {
+  id: string;
+  article_id: string;
+  locale: Locale;
+  title: string;
+  summary: string | null;
+  body: unknown;
+  pull_quotes: string[] | null;
+  image_caption: string | null;
+  meta_description: string | null;
+  corrected_note: string | null;
+  original_title: string | null;
+  original_author: string | null;
+  source_url: string | null;
+  translator: string | null;
+  rights_status: RightsStatus | null;
+  status: "draft" | "published";
+  published_at: string | null;
+  created_at?: string;
+  updated_at?: string | null;
+  og_title?: string | null;
+  og_description?: string | null;
+  og_updated_at?: string | null;
+};
 
 /** Full article row as stored in Supabase. */
 export type Article = {
@@ -57,6 +95,13 @@ export type Article = {
    * card changes. Drives the `?v=` cache-buster on the og:image URL.
    */
   og_updated_at?: string | null;
+  /** Resolved translation metadata (migration 0024). */
+  translationLocale?: Locale;
+  requestedLocale?: Locale;
+  isFallbackEnglish?: boolean;
+  pullQuotes?: string[];
+  imageCaption?: string | null;
+  translationCredit?: TranslationCredit | null;
 };
 
 /** Author record. */
@@ -66,6 +111,13 @@ export type Author = {
   bio: string | null;
   /** Migration 0022 — short blurb for the article rail; full bio stays on the author page. */
   short_bio?: string | null;
+  /** Migration 0024 — localized author bios. */
+  bio_mai?: string | null;
+  bio_bho?: string | null;
+  bio_mag?: string | null;
+  short_bio_mai?: string | null;
+  short_bio_bho?: string | null;
+  short_bio_mag?: string | null;
   avatar_url: string | null;
   slug?: string | null;
 };
@@ -75,6 +127,10 @@ export type Category = {
   id: string;
   name: string;
   slug: string;
+  /** Migration 0024 — localized section names. */
+  name_mai?: string | null;
+  name_bho?: string | null;
+  name_mag?: string | null;
 };
 
 /** Media asset record (images uploaded via the media library). */
@@ -105,6 +161,7 @@ export type DashboardRow = Article & {
   authorName: string;
   categoryName: string | null;
   coverUrl: string | null;
+  translationStatuses?: Partial<Record<Locale, "draft" | "published">>;
 };
 
 /** Story card — minimal shape passed to StoryGrid. */
@@ -120,6 +177,8 @@ export type StoryCard = {
   categoryName?: string | null;
   featured?: boolean;
   editorialOrder?: number;
+  contentLocale?: Locale;
+  isFallbackEnglish?: boolean;
 };
 
 /** Dropdown option (authors, categories). */

@@ -1,23 +1,21 @@
 import type { StoryCard } from "../../lib/types";
+import type { Locale } from "../../lib/i18n/config";
 import StoryCardComponent from "./StoryCard";
 
-/**
- * Shared story grid used by the archive, section pages and
- * author pages — one presentation, everywhere (D-13 / C5).
- */
 export default function StoryGrid({
   stories,
-  emptyMessage = "Nothing published here yet.",
+  emptyMessage = "",
   className = "",
   variant = "default",
   prefetchCount,
+  locale = "en",
 }: {
   stories: StoryCard[];
   emptyMessage?: string;
   className?: string;
   variant?: "default" | "home";
-  /** When set, only the first N cards prefetch the article route. */
   prefetchCount?: number;
+  locale?: Locale;
 }) {
   if (stories.length === 0) {
     return <p className="pj-empty">{emptyMessage}</p>;
@@ -31,6 +29,7 @@ export default function StoryGrid({
           story={story}
           variant={variant}
           prefetch={prefetchCount == null || index < prefetchCount}
+          locale={locale}
         />
       ))}
     </div>

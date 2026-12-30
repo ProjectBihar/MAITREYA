@@ -1,17 +1,14 @@
 import { cache } from "react";
 import { createPublicClient } from "./supabase/public";
 import { isMissingColumn } from "./supabase/missing-column";
+import {
+  extractTranslationCredit,
+  fetchPublishedTranslation,
+  parsePullQuotes,
+} from "./translations";
+import type { Locale } from "./i18n/config";
 import type { Article } from "./types";
 
-/*
- * Columns every public article surface needs.
- *
- * The social-card fields come from migration 0023. They are selected together
- * with the rest so the article page can build a versioned og:image URL, but
- * PostgREST rejects the whole select if a column is missing — so a read made
- * before that migration is applied falls back to the older column list rather
- * than taking the article page down with it.
- */
 const BASE_SELECT = `
   id,
   title,
@@ -35,34 +32,80 @@ const SOCIAL_SELECT = `
   og_updated_at
 `;
 
-export const getPublishedArticle = cache(async (slug: string) => {
-  const supabase = createPublicClient();
+export const getPublishedArticle = cache(
+  async (slug: string, locale: Locale = "en"): Promise<Article | null> => {
+    const supabase = createPublicClient();
 
-  const { data, error } = await supabase
-    .from("articles")
-    .select(`${BASE_SELECT}, ${SOCIAL_SELECT}`)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .maybeSingle();
-
-  if (isMissingColumn(error)) {
-    const retry = await supabase
+    const { data, error } = await supabase
       .from("articles")
-      .select(BASE_SELECT)
+      .select(`${BASE_SELECT}, ${SOCIAL_SELECT}`)
       .eq("slug", slug)
       .eq("status", "published")
       .maybeSingle();
 
-    if (retry.error) throw retry.error;
-    if (!retry.data) return null;
-    return retry.data as Article;
+    let baseArticle: Article | null = null;
+
+    if (isMissingColumn(error)) {
+      const retry = await supabase
+        .from("articles")
+        .select(BASE_SELECT)
+        .eq("slug", slug)
+        .eq("status", "published")
+        .maybeSingle();
+
+      if (retry.error) throw retry.error;
+      baseArticle = (retry.data as Article | null) ?? null;
+    } else if (error) {
+      throw error;
+    } else {
+      baseArticle = (data as Article | null) ?? null;
+    }
+
+    if (!baseArticle) return null;
+
+    const resolved = await fetchPublishedTranslation(
+      supabase,
+      baseArticle.id,
+      locale
+    );
+
+    if (!resolved) {
+      // Pre-0024 fallback: treat the base row as English.
+      return {
+        ...baseArticle,
+        translationLocale: "en",
+        requestedLocale: locale,
+        isFallbackEnglish: locale !== "en",
+        pullQuotes: [],
+        imageCaption: null,
+        translationCredit: null,
+      };
+    }
+
+    const tr = resolved.row;
+    const isFallbackEnglish = resolved.isFallbackEnglish;
+
+    return {
+      ...baseArticle,
+      title: tr.title.trim() || baseArticle.title,
+      subtitle: tr.summary ?? baseArticle.subtitle,
+      content: tr.body ?? baseArticle.content,
+      meta_description: tr.meta_description ?? baseArticle.meta_description,
+      corrected_note: tr.corrected_note ?? baseArticle.corrected_note,
+      updated_at: tr.updated_at ?? baseArticle.updated_at,
+      published_at: tr.published_at ?? baseArticle.published_at,
+      og_title: tr.og_title ?? baseArticle.og_title,
+      og_description: tr.og_description ?? baseArticle.og_description,
+      og_updated_at: tr.og_updated_at ?? baseArticle.og_updated_at,
+      translationLocale: resolved.resolvedLocale,
+      requestedLocale: locale,
+      isFallbackEnglish,
+      pullQuotes: parsePullQuotes(tr.pull_quotes),
+      imageCaption: tr.image_caption?.trim() || null,
+      translationCredit: extractTranslationCredit(tr),
+    };
   }
-
-  if (error) throw error;
-  if (!data) return null;
-
-  return data as Article;
-});
+);
 
 export async function getPublishedArticleSlugs(limit = 500): Promise<string[]> {
   const supabase = createPublicClient();

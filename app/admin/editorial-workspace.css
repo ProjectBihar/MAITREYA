@@ -466,8 +466,8 @@
 .pj-dialog { border-radius: 2px; background: var(--desk-paper); }
 .pj-toasts { right: 20px; bottom: 20px; }
 .pj-toast { border-radius: 2px; }
-.pj-toast.success { border-color: color-mix(in srgb, var(--success) 45%, transparent); color: #244f3a; }
-.pj-toast.error { border-color: color-mix(in srgb, var(--error) 45%, transparent); color: #843127; }
+.pj-toast.success { border-color: color-mix(in srgb, var(--success) 45%, transparent); background: #244f3a; color: #fff; }
+.pj-toast.error { border-color: color-mix(in srgb, var(--error) 45%, transparent); background: #843127; color: #fff; }
 
 /* Command palette: warm hover, and .active reads as selected, not hovered. */
 .pj-palette-item:hover { background: #f1eee8; color: var(--ink); }

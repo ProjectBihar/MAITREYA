@@ -6,6 +6,8 @@ import {
 } from "../../../lib/home-lead";
 import { fetchHomeStoryGrid } from "../../../lib/home-grid";
 import { fetchEditorPicks } from "../../../lib/editor-picks";
+import { getRequestLocale } from "../../../lib/i18n/server";
+import { t } from "../../../lib/i18n";
 import { BASE_URL, SITE_NAME } from "../../../lib/site";
 import { SITE_CARD } from "../../../lib/seo";
 import { serializeJsonLd } from "../../../lib/json-ld";
@@ -19,40 +21,46 @@ import {
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "MAITREYA — Ideas, evidence, and stories for Bihar",
-  description:
-    "A serious, world-class home for long-form ideas about Bihar's future. Essays, reportage, and argument that treat the state's trajectory with intellectual seriousness.",
-  openGraph: {
-    title: "MAITREYA",
-    description:
-      "Ideas, evidence, and stories for Bihar's next chapter.",
-    url: BASE_URL,
-    siteName: "MAITREYA",
-    type: "website",
-    images: [SITE_CARD],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "MAITREYA",
-    description:
-      "Ideas, evidence, and stories for Bihar's next chapter.",
-    images: [SITE_CARD.url],
-  },
-  alternates: {
-    canonical: BASE_URL,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = getRequestLocale();
+  const title = `${SITE_NAME} ${t(locale, "site.titleSuffix")}`;
+  const description = t(locale, "site.homeDescription");
+  const ogDesc = t(locale, "site.tagline");
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: SITE_NAME,
+      description: ogDesc,
+      url: BASE_URL,
+      siteName: SITE_NAME,
+      type: "website",
+      images: [SITE_CARD],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: SITE_NAME,
+      description: ogDesc,
+      images: [SITE_CARD.url],
+    },
+    alternates: {
+      canonical: BASE_URL,
+    },
+  };
+}
 
 export default async function Home() {
+  const locale = getRequestLocale();
   const leadRowPromise = fetchLeadArticleRow();
-  const editorPicksPromise = fetchEditorPicks();
+  const editorPicksPromise = fetchEditorPicks(locale);
   const leadPromise = leadRowPromise.then((row) =>
-    row ? hydrateLeadArticle(row) : null
+    row ? hydrateLeadArticle(row, locale) : null
   );
   const gridPromise = leadRowPromise.then((row) =>
     fetchHomeStoryGrid(
-      [row?.id].filter((id): id is string => Boolean(id))
+      [row?.id].filter((id): id is string => Boolean(id)),
+      locale
     )
   );
 
@@ -66,14 +74,14 @@ export default async function Home() {
             "@type": "WebSite",
             name: SITE_NAME,
             url: BASE_URL,
-            description:
-              "Ideas, evidence, and stories for Bihar's next chapter.",
+            inLanguage: locale,
+            description: t(locale, "site.tagline"),
           }),
         }}
       />
 
       <Suspense fallback={<HomeLeadSkeleton />}>
-        <HomeLeadSlot leadPromise={leadPromise} />
+        <HomeLeadSlot leadPromise={leadPromise} locale={locale} />
       </Suspense>
 
       <Suspense fallback={<HomeGridSkeleton />}>
@@ -81,13 +89,14 @@ export default async function Home() {
           gridPromise={gridPromise}
           leadRowPromise={leadRowPromise}
           editorPicksPromise={editorPicksPromise}
+          locale={locale}
         />
       </Suspense>
 
       <section className="newsletter newsletter-quiet" id="letter">
-        <p>STAY WITH MAITREYA</p>
+        <p>{t(locale, "newsletter.kicker")}</p>
 
-        <h2>A thoughtful dispatch from MAITREYA.</h2>
+        <h2>{t(locale, "newsletter.heading")}</h2>
 
         <NewsletterForm />
       </section>

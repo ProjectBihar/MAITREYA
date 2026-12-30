@@ -1,6 +1,9 @@
 import { unstable_cache } from "next/cache";
 import { authorPublicSlug } from "./author-url";
 import { createPublicClient } from "./supabase/public";
+import { isMissingColumn } from "./supabase/missing-column";
+import { fetchPublishedTranslationCards } from "./translations";
+import { pickLocalizedField, type Locale } from "./i18n";
 import type { Article, StoryCard } from "./types";
 
 const ARTICLE_SELECT = `
@@ -9,15 +12,13 @@ const ARTICLE_SELECT = `
 `;
 
 /** Ordered, human-curated collection for the homepage after the opening grid. */
-async function fetchEditorPicksUncached(): Promise<StoryCard[]> {
+async function fetchEditorPicksUncached(locale: Locale): Promise<StoryCard[]> {
   const supabase = createPublicClient();
   const { data: pickRows, error: picksError } = await supabase
     .from("home_editor_picks")
     .select("position, article_id")
     .order("position", { ascending: true });
 
-  // Local previews made before the migration is applied retain the ordinary
-  // homepage instead of failing the whole route.
   if (picksError) {
     if (picksError.code === "42P01" || picksError.code === "PGRST205") {
       return [];
@@ -47,16 +48,29 @@ async function fetchEditorPicksUncached(): Promise<StoryCard[]> {
     new Set(rows.map((row) => row.cover_image_id).filter((id): id is string => Boolean(id)))
   );
 
-  const [authorsRes, categoriesRes, coversRes] = await Promise.all([
+  const [authorsRes, categoriesRes, coversRes, translationsMap] = await Promise.all([
     authorIds.length
       ? supabase.from("authors").select("id, name, slug").in("id", authorIds)
       : Promise.resolve({ data: [] as unknown }),
     categoryIds.length
-      ? supabase.from("categories").select("id, name").in("id", categoryIds)
+      ? (async () => {
+          const first = await supabase
+            .from("categories")
+            .select("id, name, name_mai, name_bho, name_mag")
+            .in("id", categoryIds);
+          if (isMissingColumn(first.error)) {
+            return supabase
+              .from("categories")
+              .select("id, name")
+              .in("id", categoryIds);
+          }
+          return first;
+        })()
       : Promise.resolve({ data: [] as unknown }),
     coverIds.length
       ? supabase.from("media").select("id, storage_path").in("id", coverIds)
       : Promise.resolve({ data: [] as unknown }),
+    fetchPublishedTranslationCards(supabase, orderedIds, locale),
   ]);
 
   const authors = new Map(
@@ -65,9 +79,9 @@ async function fetchEditorPicksUncached(): Promise<StoryCard[]> {
     )
   );
   const categories = new Map(
-    ((categoriesRes.data ?? []) as Array<{ id: string; name: string }>).map((category) => [
-      category.id,
-      category.name,
+    ((categoriesRes.data ?? []) as Array<Record<string, unknown>>).map((category) => [
+      String(category.id),
+      pickLocalizedField(category, "name", locale) ?? String(category.name),
     ])
   );
   const covers = new Map(
@@ -80,12 +94,13 @@ async function fetchEditorPicksUncached(): Promise<StoryCard[]> {
   const byId = new Map<string, StoryCard>(
     rows.map((row) => {
       const author = row.author_id ? authors.get(row.author_id) : undefined;
+      const translated = translationsMap.get(row.id);
       return [
         row.id,
         {
           id: row.id,
-          title: row.title,
-          subtitle: row.subtitle,
+          title: translated?.title ?? row.title,
+          subtitle: translated ? translated.summary : row.subtitle,
           slug: row.slug,
           published_at: row.published_at,
           coverImageUrl: row.cover_image_id ? (covers.get(row.cover_image_id) ?? null) : null,
@@ -96,20 +111,27 @@ async function fetchEditorPicksUncached(): Promise<StoryCard[]> {
           categoryName: row.category_id ? (categories.get(row.category_id) ?? null) : null,
           featured: row.featured,
           editorialOrder: row.editorial_order,
+          contentLocale: translated?.locale ?? "en",
+          isFallbackEnglish: translated
+            ? translated.isFallbackEnglish
+            : locale !== "en",
         },
       ];
     })
   );
 
-  // A pick that ceased to be public is omitted without disturbing the rest.
   return orderedIds
     .map((id) => byId.get(id))
     .filter((story): story is StoryCard => Boolean(story));
 }
 
-export function fetchEditorPicks(): Promise<StoryCard[]> {
-  return unstable_cache(fetchEditorPicksUncached, ["editor-picks"], {
-    tags: ["editor-picks"],
-    revalidate: 60,
-  })();
+export function fetchEditorPicks(locale: Locale = "en"): Promise<StoryCard[]> {
+  return unstable_cache(
+    () => fetchEditorPicksUncached(locale),
+    ["editor-picks", locale],
+    {
+      tags: ["editor-picks"],
+      revalidate: 60,
+    }
+  )();
 }

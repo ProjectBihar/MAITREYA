@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StoryCard } from "../../lib/types";
+import { useLocale } from "./LocaleProvider";
 import StoryCardComponent from "./StoryCard";
 
 const VISIBLE_CARDS = 3;
@@ -9,6 +10,7 @@ const BUFFER_CARDS = VISIBLE_CARDS * 2;
 const CARD_GAP = 20;
 
 export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
+  const { locale, tr } = useLocale();
   const canBrowse = stories.length > VISIBLE_CARDS;
   const firstRealIndex = canBrowse ? BUFFER_CARDS : 0;
   const collectionKey = stories.map((story) => story.id).join(",");
@@ -84,14 +86,14 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
   return (
     <section className="editor-picks" aria-labelledby="editor-picks-heading">
       <div className="editor-picks-shell">
-        <h2 id="editor-picks-heading">EDITOR&apos;S PICKS</h2>
+        <h2 id="editor-picks-heading">{tr("home.editorPicks")}</h2>
 
-        <div className="editor-picks-desktop" aria-label="Editor’s Picks">
+        <div className="editor-picks-desktop" aria-label={tr("home.editorPicks")}>
           {canBrowse && (
             <button
               className="editor-picks-arrow editor-picks-arrow--previous"
               type="button"
-              aria-label="Show the previous three Editor’s Picks"
+              aria-label={tr("home.prevPicksAria")}
               onClick={() => move(-1)}
               disabled={isTransitioning || slideStep === 0}
             >
@@ -127,6 +129,7 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
                       story={story}
                       variant="home"
                       prefetch={isVisible && index < firstRealIndex + VISIBLE_CARDS}
+                      locale={locale}
                     />
                   </div>
                 );
@@ -138,7 +141,7 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
             <button
               className="editor-picks-arrow editor-picks-arrow--next"
               type="button"
-              aria-label="Show the next three Editor’s Picks"
+              aria-label={tr("home.nextPicksAria")}
               onClick={() => move(1)}
               disabled={isTransitioning || slideStep === 0}
             >
@@ -147,7 +150,7 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
           )}
         </div>
 
-        <div className="editor-picks-mobile-viewport" aria-label="Editor’s Picks">
+        <div className="editor-picks-mobile-viewport" aria-label={tr("home.editorPicks")}>
           <div className="editor-picks-mobile-track">
             {stories.map((story, index) => (
               <div className="editor-picks-card" key={story.id}>
@@ -155,6 +158,7 @@ export default function EditorPicks({ stories }: { stories: StoryCard[] }) {
                   story={story}
                   variant="home"
                   prefetch={index < VISIBLE_CARDS}
+                  locale={locale}
                 />
               </div>
             ))}

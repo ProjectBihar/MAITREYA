@@ -1,10 +1,5 @@
 ﻿/**
  * Shared article-content renderer.
- *
- * Renders BOTH storage formats (see lib/content-model.ts) to React,
- * resolving media records (src / alt / caption / credit) from Supabase.
- * Used by the public article page and the admin preview page â€” one
- * renderer, identical output everywhere.
  */
 
 import type { ReactNode } from "react";
@@ -24,6 +19,7 @@ import {
   type TiptapTextNode,
 } from "./content-model";
 import { getSafePublicImageSrc } from "./media-safety";
+import { t, type Locale } from "./i18n";
 
 export type MediaRecord = {
   id: string;
@@ -98,13 +94,10 @@ function renderMarkedText(
   return node;
 }
 
-/* ------------------------------------------------------------------ */
-/* Tiptap JSON rendering                                               */
-/* ------------------------------------------------------------------ */
-
 type RenderContext = {
   supabase: AppSupabase;
   mediaMap: Map<string, MediaRecord>;
+  locale: Locale;
 };
 
 function renderTiptapInline(
@@ -132,7 +125,7 @@ function renderTiptapInline(
           id={`fnref-${number}`}
           className="article-footnote-reference"
         >
-          <a href={`#fn-${number}`} aria-label={`Footnote ${number}`}>
+          <a href={`#fn-${number}`} aria-label={t(ctx.locale, "article.footnoteAria", { number })}>
             {number}
           </a>
         </sup>
@@ -313,7 +306,7 @@ function renderTiptapNode(
     case "editorialNote":
       return (
         <aside key={key} className="article-note">
-          <p className="article-note-label">Note</p>
+          <p className="article-note-label">{t(ctx.locale, "article.noteLabel")}</p>
           <div className="article-note-body">
             {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
           </div>
@@ -323,7 +316,7 @@ function renderTiptapNode(
     case "sourcesBlock":
       return (
         <section key={key} className="article-sources">
-          <h3 className="article-sources-label">Sources</h3>
+          <h3 className="article-sources-label">{t(ctx.locale, "article.sourcesLabel")}</h3>
           <div className="article-sources-body">
             {(node.content ?? []).map((child, i) => renderTiptapNode(child, i, ctx))}
           </div>
@@ -332,8 +325,8 @@ function renderTiptapNode(
 
     case "footnotesBlock":
       return (
-        <section key={key} className="article-footnotes" aria-label="Footnotes">
-          <h3 className="article-footnotes-label">Notes</h3>
+        <section key={key} className="article-footnotes" aria-label={t(ctx.locale, "article.notesLabel")}>
+          <h3 className="article-footnotes-label">{t(ctx.locale, "article.notesLabel")}</h3>
           <ol className="article-footnotes-list">
             {(node.content ?? []).map((note, noteIndex) => {
               const number = noteIndex + 1;
@@ -348,7 +341,7 @@ function renderTiptapNode(
                   <a
                     className="article-footnote-backlink"
                     href={`#fnref-${number}`}
-                    aria-label={`Back to footnote reference ${number}`}
+                    aria-label={t(ctx.locale, "article.footnoteBackAria", { number })}
                   >
                     ↩
                   </a>
@@ -372,10 +365,6 @@ function renderTiptapDoc(doc: TiptapDoc, ctx: RenderContext): ReactNode[] {
     .map((node, index) => renderTiptapNode(node, index, ctx))
     .filter(Boolean);
 }
-
-/* ------------------------------------------------------------------ */
-/* Legacy block rendering (fixed inline parser â€” bold now works)       */
-/* ------------------------------------------------------------------ */
 
 function renderLegacyInline(text: string): ReactNode[] {
   return parseInlineSegments(text).map((segment, index) =>
@@ -435,16 +424,12 @@ function renderLegacyBlock(block: LegacyBlock, index: number): ReactNode {
   }
 }
 
-/**
- * Renders an article's stored content in either format.
- * Legacy image blocks are rendered via their Tiptap conversion so they
- * share the same media-resolution path.
- */
 export async function renderArticleContent(
   content: ArticleContent,
-  supabase: AppSupabase
+  supabase: AppSupabase,
+  locale: Locale = "en"
 ): Promise<ReactNode | null> {
-  const nodes = await renderArticleNodes(content, supabase);
+  const nodes = await renderArticleNodes(content, supabase, locale);
 
   return nodes.length > 0 ? nodes : null;
 }
@@ -462,12 +447,13 @@ function findOpeningParagraphIndex(content: ArticleContent): number {
 
 async function renderArticleNodes(
   content: ArticleContent,
-  supabase: AppSupabase
+  supabase: AppSupabase,
+  locale: Locale
 ): Promise<ReactNode[]> {
   if (!supabase) return [];
 
   const mediaMap = await fetchMediaMap(supabase, content);
-  const ctx: RenderContext = { supabase, mediaMap };
+  const ctx: RenderContext = { supabase, mediaMap, locale };
 
   if (isLegacyBlocks(content)) {
     const legacyNodes: ReactNode[] = [];
@@ -503,29 +489,26 @@ async function renderArticleNodes(
   return renderTiptapDoc(doc, ctx);
 }
 
-/**
- * When the essay opens with a paragraph, split it from the remainder so the
- * opening paragraph can sit beside the author bio without relocating the body.
- */
 export async function renderArticleContentSplit(
   content: ArticleContent,
-  supabase: AppSupabase
+  supabase: AppSupabase,
+  locale: Locale = "en"
 ): Promise<{ opening: ReactNode | null; rest: ReactNode | null }> {
   const paraIndex = findOpeningParagraphIndex(content);
 
   if (paraIndex < 0) {
-    const all = await renderArticleContent(content, supabase);
+    const all = await renderArticleContent(content, supabase, locale);
     return { opening: null, rest: all };
   }
 
-  const nodes = await renderArticleNodes(content, supabase);
+  const nodes = await renderArticleNodes(content, supabase, locale);
 
   if (nodes.length === 0) {
     return { opening: null, rest: null };
   }
 
   if (paraIndex >= nodes.length) {
-    const all = await renderArticleContent(content, supabase);
+    const all = await renderArticleContent(content, supabase, locale);
     return { opening: null, rest: all };
   }
 
@@ -541,5 +524,4 @@ export async function renderArticleContentSplit(
   };
 }
 
-/** Type re-export for pages that need the text-node shape. */
 export type { TiptapTextNode };

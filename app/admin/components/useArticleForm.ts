@@ -96,14 +96,31 @@ async function triggerPublishNotify(articleId: string): Promise<{
   }
 }
 
+export type EnglishSaveInfo = {
+  articleId: string;
+  slug: string;
+  effectiveStatus: "draft" | "published";
+  isScheduled: boolean;
+  title: string;
+  summary: string | null;
+  body: unknown;
+  metaDescription: string | null;
+  correctedNote: string | null;
+  publishedAt: string | null;
+  silent: boolean;
+};
+
 export function useArticleForm(
   mode: "new" | "edit",
   authors: Option[],
   categories: Option[],
-  article?: ExistingArticle
+  article?: ExistingArticle,
+  onEnglishSaved?: (info: EnglishSaveInfo) => Promise<void> | void
 ) {
   const router = useRouter();
   const supabase = createClient() as SupabaseClient;
+  const onEnglishSavedRef = useRef(onEnglishSaved);
+  onEnglishSavedRef.current = onEnglishSaved;
 
   const [title, setTitle] = useState(article?.title ?? "");
   const [subtitle, setSubtitle] = useState(article?.subtitle ?? "");
@@ -484,6 +501,7 @@ export function useArticleForm(
 
         let articleId = article?.id;
         let finalSlug = cleanSlug;
+        let savedPublishedAt: string | null = article?.published_at ?? null;
 
         if (coverId && !uploadedCover) {
           const { error: mediaError } = await supabase
@@ -507,10 +525,11 @@ export function useArticleForm(
           if (mode === "new") {
             payload.featured = false;
             payload.editorial_order = 0;
-            payload.published_at =
+            savedPublishedAt =
               effectiveStatus === "published"
                 ? new Date().toISOString()
                 : null;
+            payload.published_at = savedPublishedAt;
 
             const { data, error: insertError } = await supabase
               .from("articles")
@@ -529,7 +548,8 @@ export function useArticleForm(
               !wasPublished &&
               !article?.published_at
             ) {
-              payload.published_at = new Date().toISOString();
+              savedPublishedAt = new Date().toISOString();
+              payload.published_at = savedPublishedAt;
             }
 
             /* Retire legacy featured flags when an article becomes a draft. */
@@ -667,6 +687,23 @@ export function useArticleForm(
 
         const previousSlug = savedSlugRef.current;
         savedSlugRef.current = finalSlug;
+
+        if (articleId && onEnglishSavedRef.current) {
+          await onEnglishSavedRef.current({
+            articleId,
+            slug: finalSlug,
+            effectiveStatus,
+            isScheduled,
+            title: cleanTitle,
+            summary: subtitle.trim() || null,
+            body: doc,
+            metaDescription: metaDescription.trim() || null,
+            correctedNote: trimmedCorrection || null,
+            publishedAt: savedPublishedAt,
+            silent: Boolean(options.silent),
+          });
+        }
+
         if (mode === "new") {
           router.push(`/admin/edit/${finalSlug}`);
         } else if (previousSlug !== finalSlug) {

@@ -1,12 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-
-/*
- * Newsletter signup — double opt-in when provider is configured.
- */
+import { useLocale } from "./LocaleProvider";
 
 export default function NewsletterForm() {
+  const { tr } = useLocale();
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
@@ -15,17 +13,15 @@ export default function NewsletterForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
-    setMessage("Subscribing…");
+    setMessage(tr("newsletter.subscribing"));
 
     const form = e.currentTarget;
     const email =
-      (
-        form.elements.namedItem("email") as HTMLInputElement
-      ).value.trim();
+      (form.elements.namedItem("email") as HTMLInputElement).value.trim();
 
     if (!email) {
       setStatus("error");
-      setMessage("Please enter your email.");
+      setMessage(tr("newsletter.emptyEmail"));
       return;
     }
 
@@ -40,25 +36,21 @@ export default function NewsletterForm() {
 
       if (res.ok) {
         setStatus("success");
-        setMessage(
-          data.message ?? "You're on the list."
-        );
+        setMessage(data.message ?? tr("newsletter.successFallback"));
       } else {
         setStatus("error");
-        setMessage(
-          data.error ?? "Something went wrong."
-        );
+        setMessage(data.error ?? tr("newsletter.errorFallback"));
       }
     } catch {
       setStatus("error");
-      setMessage("Network error. Please try again.");
+      setMessage(tr("newsletter.networkError"));
     }
   }
 
   return (
     <form onSubmit={handleSubmit}>
       <label className="newsletter-label" htmlFor="newsletter-email">
-        Email address
+        {tr("newsletter.emailLabel")}
       </label>
 
       <div className="newsletter-fields">
@@ -66,11 +58,12 @@ export default function NewsletterForm() {
           id="newsletter-email"
           type="email"
           name="email"
-          placeholder="Email address"
+          placeholder={tr("newsletter.emailPlaceholder")}
           required
           aria-describedby={
             status === "idle" ? undefined : "newsletter-message"
           }
+          aria-invalid={status === "error"}
           disabled={status === "loading"}
         />
 
@@ -79,8 +72,8 @@ export default function NewsletterForm() {
           disabled={status === "loading"}
         >
           {status === "loading"
-            ? "Subscribing..."
-            : "Subscribe"}
+            ? tr("newsletter.subscribing")
+            : tr("newsletter.subscribe")}
         </button>
       </div>
 

@@ -1,35 +1,50 @@
 import { cache } from "react";
 import { createPublicClient } from "./supabase/public";
+import { isMissingColumn } from "./supabase/missing-column";
 import { readingTimeMinutes } from "./content-model";
-import { formatArticleLabel } from "./article-format";
+import {
+  formatArticleFormatLocalized,
+  formatDate,
+  pickLocalizedField,
+  t,
+  type Locale,
+} from "./i18n";
 import { getPublishedArticle } from "./public-article";
 import { makePublicUrl } from "./storage-url";
-import type { Author, Category, Media } from "./types";
+import { getAuthorById } from "./authors";
+import type { Category, Media } from "./types";
 
-export const getArticleIntroData = cache(async (slug: string) => {
-  const article = await getPublishedArticle(slug);
+export const getArticleIntroData = cache(
+  async (slug: string, locale: Locale = "en") => {
+    const article = await getPublishedArticle(slug, locale);
 
-  if (!article) {
-    return null;
-  }
+    if (!article) {
+      return null;
+    }
 
-  const supabase = createPublicClient();
+    const supabase = createPublicClient();
+    const effectiveLocale: Locale = article.translationLocale ?? locale;
 
-  const [{ data: author }, { data: category }, { data: cover }] =
-    await Promise.all([
+    const [author, categoryRes, coverRes] = await Promise.all([
       article.author_id
-        ? supabase
-            .from("authors")
-            .select("id, name, bio, short_bio, avatar_url, slug")
-            .eq("id", article.author_id)
-            .single()
-        : Promise.resolve({ data: null as Author | null }),
+        ? getAuthorById(supabase, article.author_id)
+        : Promise.resolve(null),
       article.category_id
-        ? supabase
-            .from("categories")
-            .select("id, name, slug")
-            .eq("id", article.category_id)
-            .single()
+        ? (async () => {
+            const first = await supabase
+              .from("categories")
+              .select("id, name, name_mai, name_bho, name_mag, slug")
+              .eq("id", article.category_id)
+              .single();
+            if (isMissingColumn(first.error)) {
+              return supabase
+                .from("categories")
+                .select("id, name, slug")
+                .eq("id", article.category_id)
+                .single();
+            }
+            return first;
+          })()
         : Promise.resolve({ data: null as Category | null }),
       article.cover_image_id
         ? supabase
@@ -40,31 +55,45 @@ export const getArticleIntroData = cache(async (slug: string) => {
         : Promise.resolve({ data: null as Media | null }),
     ]);
 
-  const typedAuthor = (author ?? null) as Author | null;
-  const typedCategory = (category ?? null) as Category | null;
-  const typedCover = (cover ?? null) as Media | null;
+    const typedCategory = (categoryRes.data ?? null) as unknown as Record<
+      string,
+      unknown
+    > | null;
+    const typedCover = (coverRes.data ?? null) as Media | null;
 
-  return {
-    article,
-    author: typedAuthor,
-    category: typedCategory,
-    cover: typedCover,
-    coverImageUrl: makePublicUrl(supabase, typedCover?.storage_path ?? null),
-    authorName: typedAuthor?.name ?? "MAITREYA",
-    categoryName: typedCategory?.name ?? "Bihar’s Future",
-    readMinutes: readingTimeMinutes(article.content),
-    seoDescription:
-      (article.meta_description?.trim() || article.subtitle) ?? undefined,
-    correctionDate: article.updated_at
-      ? new Date(article.updated_at).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })
-      : null,
-    formatLabel: formatArticleLabel(article.format),
-  };
-});
+    const categoryName =
+      pickLocalizedField(typedCategory, "name", locale) ??
+      t(locale, "home.defaultSection");
+
+    const localizedCaption =
+      article.imageCaption?.trim() || typedCover?.caption || "";
+
+    return {
+      article,
+      author,
+      category: typedCategory as unknown as Category | null,
+      cover: typedCover,
+      coverCaption: localizedCaption || null,
+      coverImageUrl: makePublicUrl(supabase, typedCover?.storage_path ?? null),
+      authorName: author?.name ?? "MAITREYA",
+      categoryName,
+      readMinutes: readingTimeMinutes(article.content),
+      seoDescription:
+        (article.meta_description?.trim() || article.subtitle) ?? undefined,
+      publishedDateLabel: article.published_at
+        ? formatDate(article.published_at, locale, "long")
+        : null,
+      correctionDate: article.updated_at
+        ? formatDate(article.updated_at, locale, "long")
+        : null,
+      formatLabel: formatArticleFormatLocalized(article.format, locale),
+      contentLocale: effectiveLocale,
+      isFallbackEnglish: Boolean(article.isFallbackEnglish),
+      pullQuotes: article.pullQuotes ?? [],
+      translationCredit: article.translationCredit ?? null,
+    };
+  }
+);
 
 export type ArticleIntroData = NonNullable<
   Awaited<ReturnType<typeof getArticleIntroData>>

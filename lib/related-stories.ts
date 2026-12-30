@@ -1,7 +1,10 @@
 import { authorPublicSlug } from "./author-url";
 import { createPublicClient } from "./supabase/public";
+import { isMissingColumn } from "./supabase/missing-column";
 import { makePublicUrl } from "./storage-url";
-import type { Author, Category, Media, StoryCard } from "./types";
+import { fetchPublishedTranslationCards } from "./translations";
+import { pickLocalizedField, type Locale } from "./i18n";
+import type { Author, Media, StoryCard } from "./types";
 
 type RecommendationRow = {
   id: string;
@@ -23,10 +26,13 @@ const RECOMMENDATION_FIELDS = `
   category_id
 `;
 
-export async function fetchRelatedStories(article: {
-  id: string;
-  category_id: string | null;
-}): Promise<StoryCard[]> {
+export async function fetchRelatedStories(
+  article: {
+    id: string;
+    category_id: string | null;
+  },
+  locale: Locale = "en"
+): Promise<StoryCard[]> {
   const supabase = createPublicClient();
   const collected = new Map<string, RecommendationRow>();
 
@@ -69,6 +75,7 @@ export async function fetchRelatedStories(article: {
   }
 
   const recommendations = Array.from(collected.values());
+  const recIds = recommendations.map((item) => item.id);
 
   const recommendationMediaIds = Array.from(
     new Set(
@@ -94,7 +101,7 @@ export async function fetchRelatedStories(article: {
     )
   );
 
-  const [mediaRes, authorsRes, categoriesRes] = await Promise.all([
+  const [mediaRes, authorsRes, categoriesRes, translationsMap] = await Promise.all([
     recommendationMediaIds.length > 0
       ? supabase
           .from("media")
@@ -108,11 +115,21 @@ export async function fetchRelatedStories(article: {
           .in("id", recommendationAuthorIds)
       : Promise.resolve({ data: [] as Author[] }),
     recommendationCategoryIds.length > 0
-      ? supabase
-          .from("categories")
-          .select("id, name")
-          .in("id", recommendationCategoryIds)
-      : Promise.resolve({ data: [] as Category[] }),
+      ? (async () => {
+          const first = await supabase
+            .from("categories")
+            .select("id, name, name_mai, name_bho, name_mag")
+            .in("id", recommendationCategoryIds);
+          if (isMissingColumn(first.error)) {
+            return supabase
+              .from("categories")
+              .select("id, name")
+              .in("id", recommendationCategoryIds);
+          }
+          return first;
+        })()
+      : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+    fetchPublishedTranslationCards(supabase, recIds, locale),
   ]);
 
   const recommendationMediaMap = new Map(
@@ -122,7 +139,10 @@ export async function fetchRelatedStories(article: {
     ((authorsRes.data ?? []) as Author[]).map((row) => [row.id, row])
   );
   const recommendationCategoryMap = new Map(
-    ((categoriesRes.data ?? []) as Category[]).map((row) => [row.id, row.name])
+    ((categoriesRes.data ?? []) as Array<Record<string, unknown>>).map((row) => [
+      String(row.id),
+      pickLocalizedField(row, "name", locale) ?? String(row.name),
+    ])
   );
 
   return recommendations.map((item) => {
@@ -132,10 +152,11 @@ export async function fetchRelatedStories(article: {
     const author = item.author_id
       ? recommendationAuthorMap.get(item.author_id)
       : undefined;
+    const translated = translationsMap.get(item.id);
 
     return {
       id: item.id,
-      title: item.title,
+      title: translated?.title ?? item.title,
       slug: item.slug,
       subtitle: null,
       published_at: null,
@@ -150,6 +171,10 @@ export async function fetchRelatedStories(article: {
       categoryName: item.category_id
         ? (recommendationCategoryMap.get(item.category_id) ?? null)
         : null,
+      contentLocale: translated?.locale ?? "en",
+      isFallbackEnglish: translated
+        ? translated.isFallbackEnglish
+        : locale !== "en",
     };
   });
 }

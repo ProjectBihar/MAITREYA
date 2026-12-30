@@ -2891,3 +2891,349 @@ a {
     height: 300px;
   }
 }
+
+
+/* =========================================================
+   MULTILINGUAL: LANGUAGE SWITCHER, CREDITS, FALLBACK & DEVANAGARI
+   ========================================================= */
+
+.lang-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: 500 12px/1 var(--body);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.lang-switcher-btn:hover {
+  background: var(--surface-hover);
+}
+
+.lang-switcher-btn[aria-expanded="true"] {
+  background: var(--surface-hover);
+  border-color: var(--line);
+}
+
+.lang-switcher-code {
+  display: inline-block;
+  line-height: 1.2;
+}
+
+.lang-switcher-chevron {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.lang-switcher-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 120;
+  min-width: 156px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.lang-switcher-option {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: 500 14px/1.4 var(--font-noto-devanagari), var(--body);
+  text-align: left;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.lang-switcher-option:hover,
+.lang-switcher-option:focus-visible {
+  background: var(--surface-hover);
+}
+
+.lang-switcher-option.is-active {
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.lang-switcher-sub {
+  font: 400 11px/1.2 var(--body);
+  color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+  .publication-actions {
+    gap: 6px;
+  }
+  .lang-switcher-btn {
+    padding: 0 6px;
+  }
+  .lang-switcher-menu {
+    right: -4px;
+  }
+}
+
+/* English fallback notice */
+.article-fallback-note {
+  display: inline-block;
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-left: 2px solid var(--line-strong);
+  color: var(--text-muted);
+  font: 400 14px/1.5 var(--font-noto-devanagari), var(--body);
+  text-align: left;
+}
+
+/* Translation credit & rights block */
+.article-translation-credit {
+  margin: 22px auto 0;
+  padding: 14px 16px;
+  max-width: 520px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: 400 14px/1.55 var(--font-noto-devanagari), var(--body);
+  color: var(--text-muted);
+}
+
+.article-translation-credit-label {
+  margin: 0 0 8px;
+  font: 600 11px/1.3 var(--body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.article-translation-credit dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.article-translation-credit dt {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.article-translation-credit dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.article-translation-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Separate pull quotes field */
+.article-pull-quotes {
+  margin: 36px 0;
+  padding: 4px 0;
+}
+
+.article-pull-quote {
+  margin: 28px auto;
+}
+
+/* Devanagari typography: Noto Serif Devanagari, taller line-height,
+   no letter-spacing, no drop cap, no italics. */
+:lang(mai),
+:lang(bho),
+:lang(mag) {
+  --serif: var(--font-noto-devanagari), var(--font-mackinac), Georgia, serif;
+  --body: var(--font-noto-devanagari), var(--font-calluna), Georgia, serif;
+  --article-line-height: 1.82;
+  font-family: var(--font-noto-devanagari), var(--font-calluna), Georgia, serif;
+  letter-spacing: 0 !important;
+}
+
+html[lang="mai"] body,
+html[lang="bho"] body,
+html[lang="mag"] body {
+  font-family: var(--font-noto-devanagari), var(--font-calluna), Georgia, serif;
+  line-height: 1.72;
+}
+
+html[lang="mai"] .lead-copy h1:not([lang="en"]),
+html[lang="bho"] .lead-copy h1:not([lang="en"]),
+html[lang="mag"] .lead-copy h1:not([lang="en"]),
+html[lang="mai"] .article-intro h1:not([lang="en"]),
+html[lang="bho"] .article-intro h1:not([lang="en"]),
+html[lang="mag"] .article-intro h1:not([lang="en"]),
+.lead-copy h1:lang(mai),
+.lead-copy h1:lang(bho),
+.lead-copy h1:lang(mag),
+.article-intro h1:lang(mai),
+.article-intro h1:lang(bho),
+.article-intro h1:lang(mag) {
+  font-family: var(--font-noto-devanagari), var(--font-mackinac), Georgia, serif;
+  line-height: 1.32;
+  letter-spacing: 0 !important;
+}
+
+html[lang="mai"] .story h2:not([lang="en"]),
+html[lang="bho"] .story h2:not([lang="en"]),
+html[lang="mag"] .story h2:not([lang="en"]),
+.story h2:lang(mai),
+.story h2:lang(bho),
+.story h2:lang(mag) {
+  font-family: var(--font-noto-devanagari), var(--font-mackinac), Georgia, serif;
+  line-height: 1.42;
+  letter-spacing: 0 !important;
+}
+
+html[lang="mai"] .article-body:not([lang="en"]),
+html[lang="bho"] .article-body:not([lang="en"]),
+html[lang="mag"] .article-body:not([lang="en"]),
+.article-body:lang(mai),
+.article-body:lang(bho),
+.article-body:lang(mag) {
+  line-height: 1.82;
+}
+
+html[lang="mai"] .article-body:not([lang="en"]) h2,
+html[lang="bho"] .article-body:not([lang="en"]) h2,
+html[lang="mag"] .article-body:not([lang="en"]) h2,
+.article-body:lang(mai) h2,
+.article-body:lang(bho) h2,
+.article-body:lang(mag) h2 {
+  line-height: 1.45;
+  letter-spacing: 0 !important;
+}
+
+html[lang="mai"] .article-body:not([lang="en"]) blockquote,
+html[lang="bho"] .article-body:not([lang="en"]) blockquote,
+html[lang="mag"] .article-body:not([lang="en"]) blockquote,
+.article-body:lang(mai) blockquote,
+.article-body:lang(bho) blockquote,
+.article-body:lang(mag) blockquote {
+  line-height: 1.62;
+  font-style: normal;
+}
+
+html[lang="mai"] .lead-summary:not([lang="en"]),
+html[lang="bho"] .lead-summary:not([lang="en"]),
+html[lang="mag"] .lead-summary:not([lang="en"]),
+.lead-summary:lang(mai),
+.lead-summary:lang(bho),
+.lead-summary:lang(mag),
+html[lang="mai"] .article-subtitle:not([lang="en"]),
+html[lang="bho"] .article-subtitle:not([lang="en"]),
+html[lang="mag"] .article-subtitle:not([lang="en"]),
+.article-subtitle:lang(mai),
+.article-subtitle:lang(bho),
+.article-subtitle:lang(mag) {
+  line-height: 1.72;
+}
+
+/* Disable drop cap for Devanagari articles */
+html[lang="mai"] .article-body:not([lang="en"]) .article-opening-text > p:first-of-type::first-letter,
+html[lang="bho"] .article-body:not([lang="en"]) .article-opening-text > p:first-of-type::first-letter,
+html[lang="mag"] .article-body:not([lang="en"]) .article-opening-text > p:first-of-type::first-letter,
+html[lang="mai"] .article-body:not([lang="en"]):not(:has(.article-opening-row)) > p:first-of-type::first-letter,
+html[lang="bho"] .article-body:not([lang="en"]):not(:has(.article-opening-row)) > p:first-of-type::first-letter,
+html[lang="mag"] .article-body:not([lang="en"]):not(:has(.article-opening-row)) > p:first-of-type::first-letter,
+.article-body:lang(mai) .article-opening-text > p:first-of-type::first-letter,
+.article-body:lang(bho) .article-opening-text > p:first-of-type::first-letter,
+.article-body:lang(mag) .article-opening-text > p:first-of-type::first-letter,
+.article-body:lang(mai):not(:has(.article-opening-row)) > p:first-of-type::first-letter,
+.article-body:lang(bho):not(:has(.article-opening-row)) > p:first-of-type::first-letter,
+.article-body:lang(mag):not(:has(.article-opening-row)) > p:first-of-type::first-letter {
+  float: none !important;
+  font-family: inherit !important;
+  font-weight: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  padding: 0 !important;
+}
+
+/* Disable italics in Devanagari (avoid slanted faux-italic matras) */
+:lang(mai) em,
+:lang(bho) em,
+:lang(mag) em,
+:lang(mai) i,
+:lang(bho) i,
+:lang(mag) i {
+  font-style: normal !important;
+}
+
+/* Keep the MAITREYA wordmark itself in Mackinac Latin face with original spacing */
+.publication-logo,
+.publication-footer-wordmark {
+  font-family: var(--font-mackinac), Georgia, serif !important;
+  letter-spacing: -1.6px !important;
+}
+.publication-footer-wordmark {
+  letter-spacing: -0.055em !important;
+}
+
+/* Ensure English fallback article content retains Latin serif & drop cap
+   even when the surrounding UI chrome is in a Devanagari locale. */
+.article-body[lang="en"],
+.article-subtitle[lang="en"],
+.lead-summary[lang="en"] {
+  --serif: var(--font-mackinac), Georgia, serif;
+  --body: var(--font-calluna), Georgia, serif;
+  --article-line-height: 1.5;
+  font-family: var(--font-calluna), Georgia, serif;
+  line-height: 1.5;
+}
+
+.article-intro h1[lang="en"],
+.lead-copy h1[lang="en"] {
+  --serif: var(--font-mackinac), Georgia, serif;
+  --body: var(--font-calluna), Georgia, serif;
+  font-family: var(--font-mackinac), Georgia, serif !important;
+  line-height: 1.05;
+  letter-spacing: -2.7px !important;
+}
+
+.story h2[lang="en"] {
+  --serif: var(--font-mackinac), Georgia, serif;
+  --body: var(--font-calluna), Georgia, serif;
+  font-family: var(--font-mackinac), Georgia, serif !important;
+  line-height: 1.12;
+  letter-spacing: -0.8px !important;
+}
+
+.article-body[lang="en"] .article-opening-text > p:first-of-type::first-letter,
+.article-body[lang="en"]:not(:has(.article-opening-row)) > p:first-of-type::first-letter {
+  float: left !important;
+  font-family: var(--font-mackinac), Georgia, serif !important;
+  font-weight: 500 !important;
+  font-size: 3.4em !important;
+  line-height: 0.82 !important;
+  padding: 0.06em 0.09em 0 0 !important;
+}
+
+.article-body[lang="en"] em,
+.article-body[lang="en"] i {
+  font-style: italic !important;
+}

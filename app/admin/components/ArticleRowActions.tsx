@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../../../lib/supabase/client";
+import { isMissingSchema } from "../../../lib/supabase/missing-column";
 import type { Article } from "../../../lib/types";
 import { revalidateArticle } from "../../../lib/revalidate-client";
 import { toast } from "./Toasts";
@@ -116,6 +117,22 @@ export default function ArticleRowActions({ row }: { row: Article }) {
       return;
     }
 
+    // Keep the English article_translations row aligned with articles.status.
+    const transPayload: Record<string, unknown> = {
+      status: publishing ? "published" : "draft",
+    };
+    if (publishing && !source.published_at && payload.published_at) {
+      transPayload.published_at = payload.published_at;
+    }
+    const { error: transError } = await supabase
+      .from("article_translations")
+      .update(transPayload)
+      .eq("article_id", row.id)
+      .eq("locale", "en");
+    if (transError && !isMissingSchema(transError)) {
+      console.error("Failed to sync English translation status:", transError.message);
+    }
+
     if (publishing) {
       const { error: revisionError } = await supabase
         .from("article_revisions")
@@ -198,8 +215,28 @@ export default function ArticleRowActions({ row }: { row: Article }) {
         editorial_order: 0,
         published_at: null,
       })
-      .select("slug")
+      .select("id, slug")
       .single();
+
+    if (created && !insertError) {
+      const { error: transInsertError } = await supabase
+        .from("article_translations")
+        .upsert(
+          {
+            article_id: created.id,
+            locale: "en",
+            title: `${source.title} (copy)`,
+            summary: source.subtitle,
+            body: source.content,
+            pull_quotes: [],
+            status: "draft",
+          },
+          { onConflict: "article_id,locale" }
+        );
+      if (transInsertError && !isMissingSchema(transInsertError)) {
+        console.error("Failed to duplicate English translation:", transInsertError.message);
+      }
+    }
 
     setBusy(false);
 

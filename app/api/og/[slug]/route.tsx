@@ -1,20 +1,19 @@
-/*
- * `next/og`, not the `@vercel/og` package this project also depends on: Next
- * rewrites that specifier to its own bundled copy
- * (`"@vercel/og$": "next/dist/server/og/image-response"`), so importing it by
- * name buys nothing. That bundled copy is old — it honours `object-fit` but
- * discards `object-position`, always cropping through the middle of the
- * picture. The focal point is therefore applied by the card itself rather than
- * left to the renderer; see `coverSize` in lib/og-card.tsx.
- */
 import { ImageResponse } from "next/og";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createPublicClient } from "../../../../lib/supabase/public";
-import { isMissingColumn } from "../../../../lib/supabase/missing-column";
+import { isMissingColumn, isMissingSchema } from "../../../../lib/supabase/missing-column";
 import { cardTitle } from "../../../../lib/seo";
 import { OgCard, OG_HEIGHT, OG_WIDTH } from "../../../../lib/og-card";
 import { ogFonts } from "../../../../lib/og-fonts";
 import { readImageSize, type ImageSize } from "../../../../lib/image-size";
+import {
+  DEFAULT_LOCALE,
+  LANG_QUERY_PARAM,
+  isDevanagariLocale,
+  isLocale,
+  pickLocalizedField,
+  type Locale,
+} from "../../../../lib/i18n";
 import {
   normaliseOgAlign,
   normaliseOgFocal,
@@ -27,21 +26,8 @@ import {
 
 export const runtime = "edge";
 
-/*
- * Per-article share card. Cover art when the piece has one, otherwise the same
- * layout running full width -- never a different-looking card, because scrapers
- * cache whatever they are first handed.
- *
- * An editor may shape this card from the SOCIAL CARD section of the article
- * form: headline, standfirst, image, focal point, alignment. Every one of them
- * is optional and every one of them falls back to what the card does today, so
- * a piece nobody has ever configured renders exactly as it did before the
- * feature existed. The rules live in lib/social-card.ts so this route, the
- * admin preview and the page metadata cannot drift apart.
- */
-
-/* The columns the card reads. */
 const CARD_SELECT = `
+  id,
   title,
   subtitle,
   format,
@@ -55,8 +41,8 @@ const CARD_SELECT = `
   og_text_align
 `;
 
-/* The same card, as the row looked before migration 0023. */
 const CARD_SELECT_PRE_0023 = `
+  id,
   title,
   subtitle,
   format,
@@ -65,6 +51,7 @@ const CARD_SELECT_PRE_0023 = `
 `;
 
 type CardRow = {
+  id: string;
   title: string;
   subtitle: string | null;
   format: string | null;
@@ -78,15 +65,8 @@ type CardRow = {
   og_text_align?: string | null;
 };
 
-/**
- * Read the published row this card is drawn from.
- *
- * PostgREST rejects a select naming a column it does not know yet, which would
- * otherwise turn every share card into a 404 if this route shipped ahead of
- * migration 0023. The admin already tolerates that shape of mismatch when it
- * creates an author, so the same recovery applies: retry once without the
- * newer columns and render the house card from the old ones.
- */
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
 async function readCardRow(
   supabase: SupabaseClient,
   slug: string
@@ -112,19 +92,54 @@ async function readCardRow(
   return (retry.data as CardRow | null) ?? null;
 }
 
+async function readTranslatedCard(
+  supabase: SupabaseClient,
+  articleId: string,
+  locale: Locale
+): Promise<{
+  title: string;
+  summary: string | null;
+  og_title: string | null;
+  og_description: string | null;
+  locale: Locale;
+} | null> {
+  const locales = locale === "en" ? ["en"] : [locale, "en"];
+  const { data, error } = await supabase
+    .from("article_translations")
+    .select("locale, title, summary, og_title, og_description")
+    .eq("article_id", articleId)
+    .eq("status", "published")
+    .in("locale", locales);
+
+  if (error) {
+    if (isMissingSchema(error)) return null;
+    throw error;
+  }
+
+  const rows = (data ?? []) as Array<{
+    locale: Locale;
+    title: string;
+    summary: string | null;
+    og_title: string | null;
+    og_description: string | null;
+  }>;
+
+  const exact = rows.find((r) => r.locale === locale);
+  if (exact) return exact;
+  return rows.find((r) => r.locale === "en") ?? null;
+}
+
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: { slug: string } }
 ) {
+  const url = new URL(request.url);
+  const queryLang = url.searchParams.get(LANG_QUERY_PARAM);
+  const requestedLocale: Locale = isLocale(queryLang) ? queryLang : DEFAULT_LOCALE;
+
   const supabase = createPublicClient();
   const article = await readCardRow(supabase, params.slug);
 
-  /*
-   * No published article under this slug. 404 rather than render a card: the
-   * article page itself 404s, and a fabricated card for a dead URL gets cached
-   * by scrapers indefinitely. The 404 page inherits the root layout, so those
-   * visitors still get the house card from /api/og/site.
-   */
   if (!article) {
     return new Response("Not found", {
       status: 404,
@@ -132,36 +147,44 @@ export async function GET(
     });
   }
 
-  const title = article.title;
-  const deck = article.subtitle ?? null;
+  const translated = await readTranslatedCard(
+    supabase,
+    article.id,
+    requestedLocale
+  );
+
+  const effectiveLocale: Locale = translated?.locale ?? "en";
+  const title = translated?.title?.trim() || article.title;
+  const deck = translated ? translated.summary : (article.subtitle ?? null);
+  const rawOgTitle = translated?.og_title ?? article.og_title;
+  const rawOgDescription = translated?.og_description ?? article.og_description;
   const categoryId = article.category_id;
 
-  // The kicker doubles as the section label when the piece is filed under one.
   let sectionName = "";
   if (categoryId) {
-    const { data: category } = await supabase
+    const first = await supabase
       .from("categories")
-      .select("name")
+      .select("name, name_mai, name_bho, name_mag")
       .eq("id", categoryId)
       .maybeSingle();
-    sectionName = category?.name ?? "";
+
+    let catRow: Record<string, unknown> | null = null;
+    if (isMissingColumn(first.error)) {
+      const retry = await supabase
+        .from("categories")
+        .select("name")
+        .eq("id", categoryId)
+        .maybeSingle();
+      catRow = (retry.data as unknown as Record<string, unknown> | null) ?? null;
+    } else {
+      catRow = (first.data as unknown as Record<string, unknown> | null) ?? null;
+    }
+
+    sectionName = pickLocalizedField(catRow, "name", effectiveLocale) ?? "";
   }
 
-  /*
-   * Resolution, in the order the specification asks for:
-   *
-   *   title        og_title       ?? article.title
-   *   description  og_description ?? article.subtitle
-   *   image        og_image       ?? article.cover_image
-   *   position     stored focal   ?? centre
-   *   alignment    stored         ?? the house alignment
-   *
-   * Blank overrides are stored as NULL by the form; trimOrNull() is applied
-   * again on the way out so an empty string written by any other client
-   * cannot blank the card instead of inheriting from the article.
-   */
-  const socialTitle = resolveOgTitle(article.og_title, title);
-  const socialDeck = resolveOgDescription(article.og_description, deck);
+  const socialTitle = resolveOgTitle(rawOgTitle, title);
+  const socialDeck = resolveOgDescription(rawOgDescription, deck);
   const align = normaliseOgAlign(article.og_text_align);
   const focal = normaliseOgFocal(article.og_image_x, article.og_image_y);
   const imageId = resolveOgImageId(article.og_image_id, article.cover_image_id);
@@ -182,15 +205,35 @@ export async function GET(
     }
   }
 
-  /*
-   * The rasteriser crops `cover` through the middle of the picture and drops
-   * `object-position`, so an off-centre focal point is applied by the card
-   * itself from the source dimensions (see `coverSize` in lib/og-card.tsx).
-   * The header probe costs one extra fetch, so it only runs when the focal
-   * point is actually off centre — at 50/50 the card is byte-for-byte the one
-   * that has always shipped, with no probe at all. Any failure (no cover,
-   * unreadable bytes, unknown format) resolves to the same centred crop.
-   */
+  const hasDevanagari =
+    isDevanagariLocale(effectiveLocale) ||
+    DEVANAGARI_RE.test(socialTitle) ||
+    DEVANAGARI_RE.test(socialDeck ?? "");
+
+  if (hasDevanagari) {
+    if (coverUrl) {
+      try {
+        const imgRes = await fetch(coverUrl);
+        if (imgRes.ok) {
+          const contentType = imgRes.headers.get("content-type") ?? "image/jpeg";
+          return new Response(imgRes.body, {
+            status: 200,
+            headers: {
+              "content-type": contentType,
+              "cache-control": "public, max-age=3600, s-maxage=86400",
+            },
+          });
+        }
+      } catch {
+        return Response.redirect(coverUrl, 302);
+      }
+      return Response.redirect(coverUrl, 302);
+    }
+
+    const siteCardUrl = new URL("/api/og/site", url.origin).toString();
+    return Response.redirect(siteCardUrl, 302);
+  }
+
   let coverSize: ImageSize | null = null;
   if (coverUrl && (focal.x !== 50 || focal.y !== 50)) {
     coverSize = await readImageSize(coverUrl);

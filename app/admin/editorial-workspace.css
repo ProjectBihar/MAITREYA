@@ -762,3 +762,150 @@
   }
   .pj-home-picks-selected .pj-home-picks-story strong { white-space: normal; }
 }
+
+
+/* =========================================================
+   MULTILINGUAL EDITOR, BADGES & TAXONOMY
+   ========================================================= */
+
+.pj-lang-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pj-lang-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 13px/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.pj-lang-tab.is-active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.pj-lang-tab-code {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.pj-lang-tab-status {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.pj-lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.pj-lang-dot.is-published {
+  background: var(--good);
+}
+
+.pj-lang-dot.is-draft {
+  background: var(--warn);
+}
+
+.pj-lang-notice {
+  margin: -12px 0 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pj-row-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pj-lang-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 600 11px/1.3 var(--ui);
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  background: var(--bg);
+}
+
+.pj-lang-badge.is-published {
+  border-color: var(--good);
+  color: var(--good);
+  background: var(--good-soft);
+}
+
+.pj-lang-badge.is-draft {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.pj-pull-quotes-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pj-pull-quotes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pj-pull-quotes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pj-pull-quote-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.pj-pull-quote-row textarea {
+  flex: 1;
+}
+
+.pj-taxonomy-i18n-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.pj-taxonomy-i18n-locale {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pj-taxonomy-i18n-heading {
+  margin: 0;
+  font: 600 12px/1.3 var(--ui);
+  color: var(--text-muted);
+}

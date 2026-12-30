@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StoryGrid from "../../../../../components/StoryGrid";
 import { createPublicClient } from "../../../../../../lib/supabase/public";
+import { isMissingColumn } from "../../../../../../lib/supabase/missing-column";
 import { fetchStoryCards, pagerFor } from "../../../../../../lib/stories";
 import { cardTitle, listingCanonical, SITE_CARD } from "../../../../../../lib/seo";
+import { getRequestLocale } from "../../../../../../lib/i18n/server";
+import { pickLocalizedField, t } from "../../../../../../lib/i18n";
 
 type Params = { slug: string };
 type SearchParams = { page?: string };
@@ -20,40 +23,46 @@ export async function generateMetadata({
   params: Params;
   searchParams: SearchParams;
 }): Promise<Metadata> {
+  const locale = getRequestLocale();
   const supabase = createPublicClient();
   const page = Math.max(1, Number(searchParams.page) || 1);
 
-  const { data: category } = await supabase
+  const first = await supabase
     .from("categories")
-    .select("name")
+    .select("name, name_mai, name_bho, name_mag")
     .eq("slug", params.slug)
     .single();
 
-  if (!category) {
-    /*
-     * This route reads searchParams, so it renders dynamically and the response
-     * streams: notFound() below still paints the 404 page but the status is
-     * already committed as 200. noindex is what actually keeps these out of the
-     * index.
-     */
+  let catRow: Record<string, unknown> | null = null;
+  if (isMissingColumn(first.error)) {
+    const retry = await supabase
+      .from("categories")
+      .select("name")
+      .eq("slug", params.slug)
+      .single();
+    catRow = (retry.data as unknown as Record<string, unknown> | null) ?? null;
+  } else {
+    catRow = (first.data as unknown as Record<string, unknown> | null) ?? null;
+  }
+
+  if (!catRow) {
     return {
-      title: "Section Not Found \u2014 MAITREYA",
+      title: `${t(locale, "section.notFoundTitle")} ${t(locale, "site.titleSuffix")}`,
       robots: { index: false, follow: false },
     };
   }
 
-  const canonical = listingCanonical(
-    `/journal/category/${params.slug}`,
-    page
-  );
+  const name = pickLocalizedField(catRow, "name", locale) ?? String(catRow.name);
+  const description = t(locale, "section.description", { name });
+  const canonical = listingCanonical(`/journal/category/${params.slug}`, page);
 
   return {
-    title: `${category.name} — MAITREYA`,
-    description: `Essays and reporting in the ${category.name} section.`,
+    title: `${name} ${t(locale, "site.titleSuffix")}`,
+    description,
     alternates: { canonical },
     openGraph: {
-      title: cardTitle(category.name),
-      description: `Essays and reporting in the ${category.name} section.`,
+      title: cardTitle(name),
+      description,
       url: canonical,
       siteName: "MAITREYA",
       type: "website",
@@ -61,7 +70,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: cardTitle(category.name),
+      title: cardTitle(name),
       images: [SITE_CARD.url],
     },
   };
@@ -74,6 +83,7 @@ export default async function CategoryPage({
   params: Params;
   searchParams: SearchParams;
 }) {
+  const locale = getRequestLocale();
   const supabase = createPublicClient();
 
   const page = Math.max(1, Number(searchParams.page) || 1);
@@ -83,6 +93,7 @@ export default async function CategoryPage({
     page,
     perPage: PER_PAGE,
     categorySlug: params.slug,
+    locale,
   });
 
   if (!category) {
@@ -101,40 +112,41 @@ export default async function CategoryPage({
   return (
     <main id="main-content">
       <section className="publication-width pj-archive-head">
-        <p className="kicker">SECTION</p>
+        <p className="kicker">{t(locale, "section.kicker")}</p>
 
         <h1>{category.name}</h1>
 
         <p className="pj-archive-count">
           {total === 0
-            ? "No pieces in this section yet."
-            : `${first}–${last} of ${total}`}
+            ? t(locale, "section.emptyCount")
+            : t(locale, "section.rangeCount", { first, last, total })}
         </p>
       </section>
 
       <div className="publication-width">
         <StoryGrid
           stories={stories}
-          emptyMessage={`Nothing has been published in ${category.name} yet.`}
+          emptyMessage={t(locale, "section.emptyMessage", { name: category.name })}
+          locale={locale}
         />
 
         {totalPages > 1 && (
-          <nav className="pj-pager" aria-label="Pagination">
+          <nav className="pj-pager" aria-label={t(locale, "pager.aria")}>
             {hasPrev ? (
               <Link href={hrefFor(page - 1)} className="btn-secondary">
-                ← Newer
+                {t(locale, "pager.newer")}
               </Link>
             ) : (
               <span />
             )}
 
             <span className="pj-pager-state">
-              Page {page} of {totalPages}
+              {t(locale, "pager.state", { page, totalPages })}
             </span>
 
             {hasNext ? (
               <Link href={hrefFor(page + 1)} className="btn-secondary">
-                Older →
+                {t(locale, "pager.older")}
               </Link>
             ) : (
               <span />

@@ -4,12 +4,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StoryGrid from "../../../../components/StoryGrid";
 import { createPublicClient } from "../../../../../lib/supabase/public";
-import { resolveAuthorByPublicSlug } from "../../../../../lib/authors";
+import {
+  localizedAuthorBio,
+  resolveAuthorByPublicSlug,
+} from "../../../../../lib/authors";
 import { fetchStoryCards, pagerFor } from "../../../../../lib/stories";
 import { cardTitle, listingCanonical, SITE_CARD } from "../../../../../lib/seo";
 import { BASE_URL } from "../../../../../lib/site";
 import { serializeJsonLd } from "../../../../../lib/json-ld";
 import { authorPublicPath } from "../../../../../lib/author-url";
+import { getRequestLocale } from "../../../../../lib/i18n/server";
+import { t } from "../../../../../lib/i18n";
 
 type Params = { slug: string };
 type SearchParams = { page?: string };
@@ -25,31 +30,30 @@ export async function generateMetadata({
   params: Params;
   searchParams: SearchParams;
 }): Promise<Metadata> {
+  const locale = getRequestLocale();
   const supabase = createPublicClient();
   const page = Math.max(1, Number(searchParams.page) || 1);
 
   const author = await resolveAuthorByPublicSlug(supabase, params.slug);
 
   if (!author) {
-    /* See the note in journal/category/[slug]/page.tsx: dynamic render, so the
-     * status is committed as 200 before notFound() can set a 404. */
     return {
-      title: "Author Not Found \u2014 MAITREYA",
+      title: `${t(locale, "author.notFoundTitle")} ${t(locale, "site.titleSuffix")}`,
       robots: { index: false, follow: false },
     };
   }
 
+  const bio = localizedAuthorBio(author, locale);
+  const description = bio ?? t(locale, "author.description", { name: author.name });
   const canonical = listingCanonical(`/authors/${params.slug}`, page);
 
   return {
-    title: `${author.name} — MAITREYA`,
-    description:
-      author.bio ?? `Essays and reporting by ${author.name}.`,
+    title: `${author.name} ${t(locale, "site.titleSuffix")}`,
+    description,
     alternates: { canonical },
     openGraph: {
       title: cardTitle(author.name),
-      description:
-        author.bio ?? `Essays and reporting by ${author.name}.`,
+      description,
       url: canonical,
       siteName: "MAITREYA",
       type: "profile",
@@ -70,6 +74,7 @@ export default async function AuthorPage({
   params: Params;
   searchParams: SearchParams;
 }) {
+  const locale = getRequestLocale();
   const supabase = createPublicClient();
 
   const page = Math.max(1, Number(searchParams.page) || 1);
@@ -79,11 +84,17 @@ export default async function AuthorPage({
     page,
     perPage: PER_PAGE,
     authorSlug: params.slug,
+    locale,
   });
 
   if (!author) {
     notFound();
   }
+
+  const fullBio = localizedAuthorBio(
+    { ...author, short_bio: author.short_bio ?? null, slug: params.slug },
+    locale
+  );
 
   const { totalPages, hasPrev, hasNext } = pagerFor(total, page, PER_PAGE);
 
@@ -103,7 +114,7 @@ export default async function AuthorPage({
             "@context": "https://schema.org",
             "@type": "Person",
             name: author.name,
-            description: author.bio ?? undefined,
+            description: fullBio ?? undefined,
             url: `${BASE_URL}${authorPublicPath(author)}`,
             image: author.avatar_url ?? undefined,
           }),
@@ -122,18 +133,18 @@ export default async function AuthorPage({
         )}
 
         <div>
-          <p className="kicker">AUTHOR</p>
+          <p className="kicker">{t(locale, "author.kicker")}</p>
 
           <h1>{author.name}</h1>
 
-          {author.bio && (
-            <p className="pj-author-bio">{author.bio}</p>
+          {fullBio && (
+            <p className="pj-author-bio">{fullBio}</p>
           )}
 
           <p className="pj-archive-count">
             {total === 0
-              ? "No pieces yet."
-              : `${first}–${last} of ${total}`}
+              ? t(locale, "author.emptyCount")
+              : t(locale, "author.rangeCount", { first, last, total })}
           </p>
         </div>
       </section>
@@ -141,26 +152,27 @@ export default async function AuthorPage({
       <div className="publication-width">
         <StoryGrid
           stories={stories}
-          emptyMessage={`Nothing published by ${author.name} yet.`}
+          emptyMessage={t(locale, "author.emptyMessage", { name: author.name })}
+          locale={locale}
         />
 
         {totalPages > 1 && (
-          <nav className="pj-pager" aria-label="Pagination">
+          <nav className="pj-pager" aria-label={t(locale, "pager.aria")}>
             {hasPrev ? (
               <Link href={hrefFor(page - 1)} className="btn-secondary">
-                ← Newer
+                {t(locale, "pager.newer")}
               </Link>
             ) : (
               <span />
             )}
 
             <span className="pj-pager-state">
-              Page {page} of {totalPages}
+              {t(locale, "pager.state", { page, totalPages })}
             </span>
 
             {hasNext ? (
               <Link href={hrefFor(page + 1)} className="btn-secondary">
-                Older →
+                {t(locale, "pager.older")}
               </Link>
             ) : (
               <span />

@@ -1,20 +1,19 @@
 import { BASE_URL } from "../../lib/site";
+import { appendLangParam, t, type Locale } from "../../lib/i18n";
 
-/*
- * Compact, fully-rounded share row for article pages.
- * Each button deep-links straight into the platform's share intent —
- * no JS, no popups, no third-party scripts.
- */
+type Props = { slug: string; title: string; locale?: Locale };
 
-type Props = { slug: string; title: string };
-
-export default function ShareButtons({ slug, title }: Props) {
-  const url = encodeURIComponent(`${BASE_URL}/journal/${slug}`);
+export default function ShareButtons({ slug, title, locale = "en" }: Props) {
+  const shareUrl =
+    locale === "en"
+      ? `${BASE_URL}/journal/${slug}`
+      : appendLangParam(`${BASE_URL}/journal/${slug}`, locale);
+  const url = encodeURIComponent(shareUrl);
   const text = encodeURIComponent(title);
 
   const links = [
     {
-      name: "Share on X",
+      name: t(locale, "share.x"),
       href: `https://twitter.com/intent/tweet?url=${url}&text=${text}`,
       icon: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -23,7 +22,7 @@ export default function ShareButtons({ slug, title }: Props) {
       ),
     },
     {
-      name: "Share on Facebook",
+      name: t(locale, "share.facebook"),
       href: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
       icon: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -32,7 +31,7 @@ export default function ShareButtons({ slug, title }: Props) {
       ),
     },
     {
-      name: "Share on WhatsApp",
+      name: t(locale, "share.whatsapp"),
       href: `https://wa.me/?text=${text}%20${url}`,
       icon: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -41,7 +40,7 @@ export default function ShareButtons({ slug, title }: Props) {
       ),
     },
     {
-      name: "Share on LinkedIn",
+      name: t(locale, "share.linkedin"),
       href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
       icon: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -52,7 +51,7 @@ export default function ShareButtons({ slug, title }: Props) {
   ];
 
   return (
-    <div className="share-row" aria-label="Share this article">
+    <div className="share-row" aria-label={t(locale, "share.aria")}>
       {links.map((link) => (
         <a
           key={link.name}

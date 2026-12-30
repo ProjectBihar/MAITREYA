@@ -1,11 +1,14 @@
 "use client";
 import { useTheme } from "./ThemeProvider";
+import { useLocale } from "./LocaleProvider";
 
 export function ThemeToggle(){
   const { theme, toggleTheme } = useTheme();
+  const { tr } = useLocale();
+  const label = tr("header.toggleTheme");
   return (
     <button type="button" className="theme-toggle"
-      aria-pressed={theme === "dark"} aria-label="Toggle theme" title="Toggle theme"
+      aria-pressed={theme === "dark"} aria-label={label} title={label}
       data-theme={theme} onClick={toggleTheme}>
       <span className="theme-icon-wrap" aria-hidden="true">
         <svg className="theme-icon-sun" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" viewBox="0 0 24 24">

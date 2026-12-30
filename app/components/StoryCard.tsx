@@ -2,30 +2,19 @@ import Image from "next/image";
 import PrefetchOnHoverLink from "./PrefetchOnHoverLink";
 import { authorPublicPath } from "../../lib/author-url";
 import { slugify } from "../../lib/slug";
+import { formatDate, type Locale } from "../../lib/i18n";
 import type { StoryCard as StoryCardData } from "../../lib/types";
 
-function formatDate(value: string | null): string {
-  if (!value) return "";
-
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-/**
- * Single story card — one primary link per card (Phase D2).
- * Homepage cards share one compact treatment beneath the lead.
- */
 export default function StoryCard({
   story,
   variant = "default",
   prefetch = true,
+  locale = "en",
 }: {
   story: StoryCardData;
   variant?: "default" | "home";
   prefetch?: boolean;
+  locale?: Locale;
 }) {
   const isHome = variant === "home";
   const authorHref = story.authorName
@@ -36,6 +25,8 @@ export default function StoryCard({
     : null;
 
   const articleHref = `/journal/${story.slug}`;
+  const formattedDate = formatDate(story.published_at, locale, "short");
+  const contentLang = story.contentLocale ?? locale;
 
   return (
     <article className="story">
@@ -62,29 +53,28 @@ export default function StoryCard({
           {story.categoryName && <span>{story.categoryName.toUpperCase()}</span>}
         </div>
 
-        <h2>{story.title}</h2>
+        <h2 lang={contentLang}>{story.title}</h2>
 
         {!isHome && story.subtitle && (
-          <p className="story-standfirst">{story.subtitle}</p>
+          <p className="story-standfirst" lang={contentLang}>
+            {story.subtitle}
+          </p>
         )}
       </PrefetchOnHoverLink>
 
       <p className="story-author">
         {authorHref ? (
-          <PrefetchOnHoverLink
-            href={authorHref}
-            prefetch={isHome ? false : prefetch}
-          >
+          <PrefetchOnHoverLink href={authorHref} prefetch={false}>
             {story.authorName}
           </PrefetchOnHoverLink>
         ) : (
           (story.authorName ?? "")
         )}
-        {!isHome && formatDate(story.published_at) && (
+        {!isHome && formattedDate && (
           <>
             {" "}
             <time dateTime={story.published_at ?? undefined}>
-              {formatDate(story.published_at)}
+              {formattedDate}
             </time>
           </>
         )}

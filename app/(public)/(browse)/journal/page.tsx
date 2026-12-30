@@ -4,6 +4,8 @@ import StoryGrid from "../../../components/StoryGrid";
 import { createPublicClient } from "../../../../lib/supabase/public";
 import { fetchStoryCards, pagerFor } from "../../../../lib/stories";
 import { cardTitle, listingCanonical, SITE_CARD } from "../../../../lib/seo";
+import { getRequestLocale } from "../../../../lib/i18n/server";
+import { t } from "../../../../lib/i18n";
 
 type SearchParams = { page?: string };
 
@@ -16,19 +18,20 @@ export async function generateMetadata({
 }: {
   searchParams: SearchParams;
 }): Promise<Metadata> {
+  const locale = getRequestLocale();
   const page = Math.max(1, Number(searchParams.page) || 1);
+  const title = t(locale, "archive.title");
+  const description = t(locale, "archive.description");
 
   return {
-    title: "Archive — MAITREYA",
-    description:
-      "Every published essay, reportage and argument from MAITREYA, newest first.",
+    title: `${title} ${t(locale, "site.titleSuffix")}`,
+    description,
     alternates: {
       canonical: listingCanonical("/journal", page),
     },
     openGraph: {
-      title: cardTitle("Archive"),
-      description:
-        "Every published essay, reportage and argument from MAITREYA, newest first.",
+      title: cardTitle(title),
+      description,
       url: listingCanonical("/journal", page),
       siteName: "MAITREYA",
       type: "website",
@@ -36,7 +39,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: cardTitle("Archive"),
+      title: cardTitle(title),
       images: [SITE_CARD.url],
     },
   };
@@ -51,6 +54,7 @@ export default async function JournalArchive({
 }: {
   searchParams: SearchParams;
 }) {
+  const locale = getRequestLocale();
   const supabase = createPublicClient();
 
   const page = Math.max(1, Number(searchParams.page) || 1);
@@ -59,6 +63,7 @@ export default async function JournalArchive({
     supabase,
     page,
     perPage: PER_PAGE,
+    locale,
   });
 
   const { totalPages, hasPrev, hasNext } = pagerFor(total, page, PER_PAGE);
@@ -69,40 +74,41 @@ export default async function JournalArchive({
   return (
     <main id="main-content">
       <section className="publication-width pj-archive-head">
-        <p className="kicker">ARCHIVE</p>
+        <p className="kicker">{t(locale, "archive.kicker")}</p>
 
-        <h1>Everything we have published.</h1>
+        <h1>{t(locale, "archive.heading")}</h1>
 
         <p className="pj-archive-count">
           {total === 0
-            ? "No pieces yet."
-            : `${first}–${last} of ${total} · newest first`}
+            ? t(locale, "archive.emptyCount")
+            : t(locale, "archive.rangeCount", { first, last, total })}
         </p>
       </section>
 
       <div className="publication-width">
         <StoryGrid
           stories={stories}
-          emptyMessage="Nothing has been published yet."
+          emptyMessage={t(locale, "archive.emptyMessage")}
+          locale={locale}
         />
 
         {totalPages > 1 && (
-          <nav className="pj-pager" aria-label="Pagination">
+          <nav className="pj-pager" aria-label={t(locale, "pager.aria")}>
             {hasPrev ? (
               <Link href={hrefFor(page - 1)} className="btn-secondary">
-                ← Newer
+                {t(locale, "pager.newer")}
               </Link>
             ) : (
               <span />
             )}
 
             <span className="pj-pager-state">
-              Page {page} of {totalPages}
+              {t(locale, "pager.state", { page, totalPages })}
             </span>
 
             {hasNext ? (
               <Link href={hrefFor(page + 1)} className="btn-secondary">
-                Older →
+                {t(locale, "pager.older")}
               </Link>
             ) : (
               <span />

@@ -2,17 +2,12 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { BASE_URL, SITE_NAME } from "../lib/site";
 import { SITE_CARD } from "../lib/seo";
+import { getRequestLocale } from "../lib/i18n/server";
 import SkipLink from "./components/SkipLink";
 import PlausibleAnalytics from "./components/PlausibleAnalytics";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { LocaleProvider } from "./components/LocaleProvider";
 import "./globals.css";
-
-/*
- * Founder pairing (D-17 / craft Phase A):
- *  - Headlines: P22 Mackinac Book, registered as weight 500
- *  - Body: Calluna Regular
- * Both self-hosted via next/font (no render-blocking CDN).
- */
 
 const calluna = localFont({
   src: "../fonts/Calluna-Regular.woff2",
@@ -29,6 +24,14 @@ const mackinac = localFont({
   display: "swap",
   fallback: ["Georgia", "Times New Roman", "serif"],
   adjustFontFallback: "Times New Roman",
+});
+
+const notoDevanagari = localFont({
+  src: "../fonts/NotoSerifDevanagari-devanagari.woff2",
+  weight: "400 600",
+  variable: "--font-noto-devanagari",
+  display: "swap",
+  fallback: ["Georgia", "serif"],
 });
 
 export const metadata: Metadata = {
@@ -59,18 +62,22 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = getRequestLocale();
+
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
-      className={`${calluna.variable} ${mackinac.variable}`}
+      className={`${calluna.variable} ${mackinac.variable} ${notoDevanagari.variable}`}
     >
       <body className={calluna.className}>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <ThemeProvider>
-          <SkipLink />
-          <PlausibleAnalytics />
-          {children}
+          <LocaleProvider locale={locale}>
+            <SkipLink />
+            <PlausibleAnalytics />
+            {children}
+          </LocaleProvider>
         </ThemeProvider>
       </body>
     </html>

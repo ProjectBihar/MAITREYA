@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createRequestSupabase, requireAdmin } from "../../../lib/admin-api";
 import { notifyArticlePublished } from "../../../lib/newsletter/notify-publish";
 import { createServiceClient } from "../../../lib/supabase/service";
+import { isMissingSchema } from "../../../lib/supabase/missing-column";
 import { publicationProblem } from "../../../lib/publication-validation";
 
 /*
@@ -106,6 +107,19 @@ async function runPublishDue(supabase: DueClient) {
       .maybeSingle();
 
     if (upErr || !changed) continue;
+
+    // Promote the English translation row alongside the scheduled article.
+    const { error: transErr } = await supabase
+      .from("article_translations")
+      .update({
+        status: "published",
+        published_at: now,
+      })
+      .eq("article_id", r.id)
+      .eq("locale", "en");
+    if (transErr && !isMissingSchema(transErr)) {
+      console.error("publish-due: translation promote failed", r.id, transErr);
+    }
 
     // Snapshot the promoted state so scheduled publishes are restorable too.
     const { error: revisionError } = await supabase

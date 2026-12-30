@@ -1,4 +1,5 @@
 import type { StoryCard } from "../../lib/types";
+import { t, type Locale } from "../../lib/i18n";
 import HomeMoreIsland from "./HomeMoreIsland";
 import StoryCardComponent from "./StoryCard";
 import EditorPicks from "./EditorPicks";
@@ -10,16 +11,18 @@ export default function HomeStoryFeed({
   total,
   excludeArticleId,
   editorPicks,
+  locale = "en",
 }: {
   initialStories: StoryCard[];
   total: number;
   excludeArticleId?: string;
   editorPicks: StoryCard[];
+  locale?: Locale;
 }) {
   if (initialStories.length === 0) {
     return (
       <p className="publication-width pj-empty home-empty">
-        Nothing published yet.
+        {t(locale, "home.empty")}
       </p>
     );
   }
@@ -30,8 +33,6 @@ export default function HomeStoryFeed({
     (id): id is string => Boolean(id)
   );
   const showEditorPicks = editorPicks.length >= 3;
-  // The opening is deliberately edited as two equal runs: six stories, the
-  // curated interruption, then six further stories before the archive begins.
   const openingStories = showEditorPicks ? initialStories.slice(0, 6) : initialStories;
   const remainingStories = showEditorPicks ? initialStories.slice(6) : [];
 
@@ -44,6 +45,7 @@ export default function HomeStoryFeed({
             story={story}
             variant="home"
             prefetch={index < HOME_PREFETCH_COUNT}
+            locale={locale}
           />
         ))}
         {hasMore && (
@@ -66,6 +68,7 @@ export default function HomeStoryFeed({
             story={story}
             variant="home"
             prefetch={index < HOME_PREFETCH_COUNT}
+            locale={locale}
           />
         ))}
       </div>
@@ -79,6 +82,7 @@ export default function HomeStoryFeed({
             story={story}
             variant="home"
             prefetch={openingStories.length + index < HOME_PREFETCH_COUNT}
+            locale={locale}
           />
         ))}
         {hasMore && (

@@ -266,12 +266,17 @@ export function useArticleTranslations({
       return true;
     } catch (error) {
       if (!silent) {
-        toast(
+        const msg =
           error instanceof Error
             ? error.message
-            : `Could not save ${LOCALE_META[locale].englishName}.`,
-          "error"
-        );
+            : typeof error === "object" &&
+                error !== null &&
+                "message" in error &&
+                typeof (error as { message?: unknown }).message === "string" &&
+                (error as { message: string }).message.trim() !== ""
+              ? (error as { message: string }).message
+              : `Could not save ${LOCALE_META[locale].englishName}.`;
+        toast(msg, "error");
       }
       return false;
     } finally {
